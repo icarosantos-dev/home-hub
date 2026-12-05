@@ -49,7 +49,7 @@ Mapa interativo e detalhado das integrações: Floorplan (ver `13-mapa-de-integr
 | D1 linhas escritas | 100 mil/dia | < 1 mil/dia |
 | D1 armazenamento | 5 GB total (500 MB por banco) | < 50 MB em anos |
 | Cron Triggers | incluído | não usado por enquanto |
-| D1 consultas por requisição | 50 | sync limitado a 10 mutações por lote (≈ 30 consultas); teste falha acima de 40 |
+| D1 consultas por requisição | 50 | cada `db.batch()` conta 1; sync com lotes de 10 mutações ≈ 10 consultas (≈ 20 no pior caso, lote que falha no banco); teste falha acima de 40 |
 | D1 bancos por conta | 10 | 1 (produção) |
 
 Desde set/2026 a Cloudflare bloqueia (em vez de cobrar) ao estourar o limite diário do D1; o Worker também para de responder ao passar de 100 mil requisições no dia (volta à meia-noite UTC). Um ataque poderia usar isso para tirar o app do ar, por isso as defesas de `07-autenticacao-e-seguranca.md` › Resistência a ataques (proteção DDoS, rate limiting no WAF, nada de D1 sem sessão) e o funcionamento offline (SEG-08). Arquivos estáticos são gratuitos, ilimitados e não executam o Worker. Regras para não chegar perto:

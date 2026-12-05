@@ -19,7 +19,7 @@ Abordagem simples, sem custo e sem automação extra: **exportação manual pelo
 
 ## Restauração
 - **Até 7 dias:** Time Travel (`wrangler d1 time-travel restore`).
-- **Mais antigo:** `scripts/restore-from-json.ts <arquivo>` (rodado pelo dono) recria os dados num banco D1 novo, recria as contas com senha temporária, valida as contagens e gera uma época nova; depois o Worker é apontado para ele.
+- **Mais antigo:** `scripts/restore-from-json.ts <arquivo>` (rodado pelo dono) recria os dados num banco D1 novo, recria as contas com senha temporária, valida as contagens, mantém os `server_seq` do arquivo com o contador no maior deles (ver `04-modelo-de-dados.md` › Época do banco) e gera uma época nova; depois o Worker é apontado para ele.
 - Toda restauração troca a **época do banco** para os aparelhos baixarem tudo de novo (ver `04-modelo-de-dados.md`). Passo a passo em [`runbooks/restaurar-backup.md`](runbooks/restaurar-backup.md).
 - **Teste obrigatório (ida e volta):** exportar → restaurar num D1 local vazio → os dados são idênticos. Roda no CI sempre que o modelo de dados muda.
 
