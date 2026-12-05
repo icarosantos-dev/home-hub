@@ -5,6 +5,8 @@ export interface SmokeObservation {
   healthBody: string;
   pageStatus: number;
   pageContentType: string;
+  /** Value of the `cf-mitigated` header on either response ('' when absent). */
+  edgeMitigation: string;
 }
 
 const EXPECTED_HEALTH_BODY = '{"status":"ok"}';
@@ -29,6 +31,16 @@ export function evaluateSmoke(observation: SmokeObservation): string[] {
   return problems;
 }
 
+/**
+ * Tells whether Cloudflare's own bot protection answered instead of the app.
+ * Bot Fight Mode cannot be skipped on the free plan, so GitHub's data-center IPs get challenged:
+ * the result says nothing about the app's health and must not trigger a rollback.
+ */
+export function isBlockedByEdgeProtection(observation: SmokeObservation): boolean {
+  const wasChallenged = observation.healthStatus === 403 || observation.pageStatus === 403;
+  return observation.edgeMitigation !== '' && wasChallenged;
+}
+
 /** Fetches health and the home page of the deployed app, without ever printing the address. */
 async function observeDeployment(baseUrl: string): Promise<SmokeObservation> {
   const health = await fetch(new URL('/api/health', baseUrl));
@@ -38,6 +50,7 @@ async function observeDeployment(baseUrl: string): Promise<SmokeObservation> {
     healthBody: await health.text(),
     pageStatus: page.status,
     pageContentType: page.headers.get('content-type') ?? '',
+    edgeMitigation: health.headers.get('cf-mitigated') ?? page.headers.get('cf-mitigated') ?? '',
   };
 }
 
@@ -45,33 +58,48 @@ async function observeDeployment(baseUrl: string): Promise<SmokeObservation> {
 const SMOKE_ATTEMPTS = 4;
 const SMOKE_RETRY_DELAY_MS = 5000;
 
-/** Observes and judges the deployment, retrying while it is not healthy yet; returns the last problems. */
-async function runSmokeWithRetries(baseUrl: string): Promise<string[]> {
-  let problems: string[] = ['not attempted'];
-  for (let attempt = 1; attempt <= SMOKE_ATTEMPTS && problems.length > 0; attempt += 1) {
-    if (attempt > 1) await new Promise((resolve) => setTimeout(resolve, SMOKE_RETRY_DELAY_MS));
-    try {
-      problems = evaluateSmoke(await observeDeployment(baseUrl));
-    } catch {
-      problems = ['request error'];
-    }
+type SmokeVerdict =
+  { kind: 'ok' } | { kind: 'inconclusive' } | { kind: 'failed'; problems: string[] };
+
+/** Observes and judges the deployment once, turning network errors into a failure verdict. */
+async function judgeOnce(baseUrl: string): Promise<SmokeVerdict> {
+  try {
+    const observation = await observeDeployment(baseUrl);
+    if (isBlockedByEdgeProtection(observation)) return { kind: 'inconclusive' };
+    const problems = evaluateSmoke(observation);
+    return problems.length === 0 ? { kind: 'ok' } : { kind: 'failed', problems };
+  } catch {
+    return { kind: 'failed', problems: ['request error'] };
   }
-  return problems;
 }
 
-/** CLI entry: reads PROD_URL, prints only ok/failed plus status codes, exits non-zero on failure. */
+/** Judges the deployment, retrying only real failures while the new version warms up. */
+async function runSmokeWithRetries(baseUrl: string): Promise<SmokeVerdict> {
+  let verdict: SmokeVerdict = { kind: 'failed', problems: ['not attempted'] };
+  for (let attempt = 1; attempt <= SMOKE_ATTEMPTS && verdict.kind === 'failed'; attempt += 1) {
+    if (attempt > 1) await new Promise((resolve) => setTimeout(resolve, SMOKE_RETRY_DELAY_MS));
+    verdict = await judgeOnce(baseUrl);
+  }
+  return verdict;
+}
+
+/** CLI entry: reads PROD_URL, prints only the verdict and status codes; exits non-zero on real failures. */
 async function main(): Promise<void> {
   const baseUrl = process.env.PROD_URL;
   if (!baseUrl) {
     process.stderr.write('smoke test failed: PROD_URL is missing\n');
     process.exit(1);
   }
-  const problems = await runSmokeWithRetries(baseUrl);
-  if (problems.length > 0) {
-    process.stderr.write(`smoke test failed: ${problems.join('; ')}\n`);
+  const verdict = await runSmokeWithRetries(baseUrl);
+  if (verdict.kind === 'failed') {
+    process.stderr.write(`smoke test failed: ${verdict.problems.join('; ')}\n`);
     process.exit(1);
   }
-  process.stdout.write('smoke test ok\n');
+  const message =
+    verdict.kind === 'ok'
+      ? 'smoke test ok'
+      : 'smoke test inconclusive: challenged by Cloudflare bot protection; run pnpm smoke from a trusted network';
+  process.stdout.write(`${message}\n`);
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) await main();
