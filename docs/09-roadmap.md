@@ -4,15 +4,15 @@ Cada fase termina com deploy em produção e o módulo **em uso real**. Toda fas
 
 Ordem revisada em 2026-12-05 (revisão técnica): a lista de compras vem antes das finanças para ser o **piloto do sync** com dados de baixo risco; finanças já nascem com cartão mínimo, para o mês ficar completo; afazeres, que são pequenos, vêm logo depois.
 
-## Fase 0 — Especificação (atual)
+## Fase 0 — Especificação (concluída em 2026-12-05)
 - [x] Docs revisados e decisões dos ADRs aceitas
 - [x] Detalhar a lista de compras (entrevista feita em 05/12/2026)
 - [x] Detalhar os afazeres (entrevista feita em 05/12/2026)
 - [x] **Antes de qualquer código (pedido do dono):** definir o visual dos dois temas (D-03) — ver `08-temas-e-ui.md`
 - [x] Revisões técnicas das specs aplicadas (duas rodadas, 05/12/2026)
-- [ ] Repositório público criado no GitHub com esta estrutura (autor dos commits com e-mail `noreply` do GitHub; ver `10-convencoes.md` › Dados sensíveis)
+- [x] Repositório público criado no GitHub com esta estrutura (autor dos commits com e-mail `noreply` do GitHub; ver `10-convencoes.md` › Dados sensíveis)
 
-## Fase 1 — Base instalável
+## Fase 1 — Base instalável (atual)
 ### 1a — Infraestrutura mínima
 Objetivo: um "olá mundo" em produção com o pipeline funcionando. Sem funcionalidade de usuário.
 - [ ] Projeto Vite + React + TS + Tailwind; Worker Hono servindo a SPA; `/api/health`
