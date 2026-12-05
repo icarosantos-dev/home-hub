@@ -9,6 +9,7 @@ IDs estáveis (`AUTH-01`, `FIN-03`...) para referenciar em issues, PRs e testes.
 - **GER-04** Todo registro mostra quem criou/alterou.
 - **GER-05** Exportar dados (backup manual) em JSON restaurável e CSV, a partir de Configurações (fase 2, antes de qualquer dado real). Detalhes em `14-backup.md`.
   - Aceite: exportar → restaurar com o script num banco vazio → dados idênticos.
+- **GER-06** Nome, cores e tema padrão do app vêm de configuração fora do repositório (`.env.dev` local; Secrets no deploy; ver `15-configuracao-local.md`). Chave obrigatória ausente ou inválida falha com mensagem que cita só o nome da chave, nunca o valor.
 
 ## Contas e autenticação (fase 1b)
 - **AUTH-01** Login com e-mail e senha. **Só entra quem foi autorizado pelo dono do projeto**: não existe cadastro público nem tela de criar conta. Qualquer e-mail que não esteja na tabela `users` é recusado com a mesma mensagem genérica de senha errada e no mesmo tempo de resposta (ver `07-autenticacao-e-seguranca.md`).
