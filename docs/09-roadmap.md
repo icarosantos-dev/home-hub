@@ -15,12 +15,12 @@ Ordem revisada em 2026-12-05 (revisão técnica): a lista de compras vem antes d
 ## Fase 1 — Base instalável (atual)
 ### 1a — Infraestrutura mínima
 Objetivo: um "olá mundo" em produção com o pipeline funcionando. Sem funcionalidade de usuário.
-- [ ] Projeto Vite + React + TS + Tailwind; Worker Hono servindo a SPA; `/api/health`
+- [x] Projeto Vite + React + TS + Tailwind; Worker Hono servindo a SPA; `/api/health`
 - [ ] `.env.dev`/`.env.prod` e **Secrets** do ambiente `production` no GitHub (`15-configuracao-local.md`); domínio no painel da Cloudflare
 - [ ] Lint/format (ESLint + Prettier, D-01), typecheck, Vitest; hooks locais (lefthook) com gitleaks e lista de palavras proibidas
 - [ ] Validar o risco R-05 (domínio x deploy) com um exemplo mínimo
 - [ ] CI (lint, typecheck, testes, build, dados pessoais, `check:docs`, `pnpm audit`) com actions fixadas por SHA e `permissions` mínimas (SEG-09), e deploy automático do `main` com migrations, smoke test e rollback, **sem imprimir URL nem valores no log**; `main` protegida
-- [ ] `pnpm dev:phone` (túnel HTTPS temporário para testar no celular)
+- [x] `pnpm dev:phone` (túnel HTTPS temporário para testar no celular; falta o dono instalar o `cloudflared` e preencher `DEV_TUNNEL_ALLOWED_MAIL`)
 **Pronto quando:** um PR de exemplo passa pelos portões e vai para produção sozinho, e o log do workflow não mostra domínio nem nome do app.
 
 ### 1b — Login, temas e PWA
