@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { evaluateSmoke, type SmokeObservation } from './smoke-test';
+import { evaluateSmoke, isBlockedByEdgeProtection, type SmokeObservation } from './smoke-test';
 
 /** A healthy observation, overridable per test. */
 function healthy(overrides: Partial<SmokeObservation> = {}): SmokeObservation {
@@ -8,6 +8,7 @@ function healthy(overrides: Partial<SmokeObservation> = {}): SmokeObservation {
     healthBody: '{"status":"ok"}',
     pageStatus: 200,
     pageContentType: 'text/html; charset=utf-8',
+    edgeMitigation: '',
     ...overrides,
   };
 }
@@ -38,5 +39,21 @@ describe('evaluateSmoke', () => {
     const problems = evaluateSmoke(healthy({ healthBody: 'https://casa.example.com/segredo' }));
 
     expect(problems.join(' ')).not.toMatch(/casa\.example|segredo/);
+  });
+});
+
+describe('isBlockedByEdgeProtection', () => {
+  it('SEG-07: recognises a Cloudflare challenge (403 with cf-mitigated) as inconclusive', () => {
+    const blocked = healthy({ healthStatus: 403, pageStatus: 403, edgeMitigation: 'challenge' });
+
+    expect(isBlockedByEdgeProtection(blocked)).toBe(true);
+  });
+
+  it('SEG-07: a plain 403 from the app without the header is a real failure', () => {
+    expect(isBlockedByEdgeProtection(healthy({ healthStatus: 403 }))).toBe(false);
+  });
+
+  it('SEG-07: the header on a successful response does not hide anything', () => {
+    expect(isBlockedByEdgeProtection(healthy({ edgeMitigation: 'challenge' }))).toBe(false);
   });
 });
