@@ -38,6 +38,13 @@ describe('checkDocs', () => {
     expect(checkDocs(input)).toEqual([]);
   });
 
+  it('GER-08: accepts a link to a directory that holds files', () => {
+    const input = buildInput({ documents: { 'docs/a.md': '[pasta](sub/)' } });
+    input.existingPaths = new Set([...input.existingPaths, 'docs/sub/f.md']);
+
+    expect(checkDocs(input)).toEqual([]);
+  });
+
   it('GER-08: reports a backtick path that does not exist and is not planned', () => {
     const input = buildInput({ documents: { 'docs/a.md': 'Usa `src/shared/nada.ts`.' } });
 

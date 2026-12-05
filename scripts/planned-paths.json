@@ -1,0 +1,19 @@
+[
+  "CLAUDE.local.md",
+  "architecture.json",
+  "contract.ts",
+  "floorplan/architecture.json",
+  "meta.ts",
+  "scripts/create-user.ts",
+  "scripts/disable-user.ts",
+  "scripts/seed-dev.ts",
+  "src/client/sw.ts",
+  "src/shared/balances.ts",
+  "src/shared/date.ts",
+  "src/shared/invoice.ts",
+  "src/shared/recurrence.ts",
+  "src/shared/schema-version.ts",
+  "src/shared/shopping.ts",
+  "src/worker/db/schema.ts",
+  "tests/fixtures/attack-payloads.ts"
+]
