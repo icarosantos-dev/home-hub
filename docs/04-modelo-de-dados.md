@@ -26,7 +26,10 @@ A hora de gravação não serve como cursor: duas gravações quase simultâneas
 - **Vale a edição mais recente feita pela pessoa**, por registro: o servidor só aplica um upsert se `client_updated_at` da mutação for maior que o do registro gravado; senão responde `ignored`. A regra fica **no próprio SQL**, sem leitura prévia (evita corrida entre ler e gravar e economiza consultas):
   `INSERT ... ON CONFLICT(id) DO UPDATE SET ... WHERE <tabela>.household_id = :household AND <tabela>.deleted_at IS NULL AND excluded.client_updated_at > <tabela>.client_updated_at`. O número de linhas alteradas (`meta.changes`) diz se foi `applied` ou `ignored`. O filtro por `household_id` impede que um `id` de outro lar seja sobrescrito.
   Isso cobre, com uma coluna só, dois casos que "vale a última que chegou" quebraria: um celular que passou horas offline e envia uma edição velha, e um reenvio atrasado (resposta perdida na rede) de algo que o outro membro já alterou depois.
-- **Referências do mesmo lar:** ids citados no registro (`account_id`, `to_account_id`, `card_id`, `category_id`, `list_id`, `chore_id`, `recurring_rule_id`, `tag_ids`) precisam existir no mesmo household; senão a mutação é `rejected`. Teste obrigatório.
+- **Referências do mesmo lar:** ids citados no registro (`account_id`, `to_account_id`, `card_id`, `category_id`, `list_id`, `chore_id`, `recurring_rule_id`, `tag_ids`) precisam existir no mesmo household **ou ser criados por uma mutação anterior do mesmo lote**; senão a mutação é `rejected`. Teste obrigatório.
+  - A `outbox` envia as mutações na ordem em que foram criadas, então o pai (lista, categoria, etiqueta) sempre vai antes do filho, no mesmo lote ou num lote anterior.
+  - Teste obrigatório: criar offline a lista fixa e 3 itens nela (ou uma categoria e uma despesa nela) e enviar tudo num lote só: todas as mutações `applied`.
+- **A regra vale para o registro inteiro, não por campo:** o aparelho envia o registro como o conhece. Se dois membros editarem campos diferentes do mesmo registro offline (A muda o valor, B muda a categoria), a edição mais recente grava o registro inteiro e a mudança da outra se perde, sem aviso. Aceito: com 2 pessoas é raro. Se incomodar, a solução é conflito por campo (ADR novo).
 - **Idempotente:** reenviar a mesma mutação tem o mesmo `client_updated_at`, então é ignorada na segunda vez.
 - **Só os campos enviados são gravados.** O upsert envia o registro como o aparelho conhece, e o servidor atualiza apenas as colunas presentes no payload. Assim, um app com versão um pouco antiga (que não conhece uma coluna nova) não apaga o valor que a versão nova gravou.
 - **Exclusão também filtra o lar no SQL:** `UPDATE <tabela> SET deleted_at = ?, server_seq = (...) WHERE id = ? AND household_id = :household AND deleted_at IS NULL`. Teste obrigatório: excluir um id de outro lar não altera nada.
@@ -45,7 +48,7 @@ Valores monetários: `INTEGER` em centavos. Datas de calendário: `TEXT 'YYYY-MM
 
 **users** — `id`, `household_id`, `email` (UNIQUE, minúsculo), `display_name`, `password_hash`, `password_salt`, `password_iterations`, `color` (cor de identificação), `theme` (JSON: `{ themeId }`; `mode` entra com o modo complementar), `must_change_password` (0/1), `disabled_at`, `created_at`, `updated_at`.
 
-**sessions** — `id` (SHA-256 do token; o token em si só existe no cookie), `user_id`, `expires_at`, `created_at`, `last_seen_at`, `user_agent`. Sessões expiradas do usuário são apagadas a cada login (sem Cron).
+**sessions** — `id` (SHA-256 do token; o token em si só existe no cookie), `user_id`, `expires_at`, `created_at`, `last_seen_at` (atualizado só ao renovar a sessão, ver `07-autenticacao-e-seguranca.md`), `user_agent`. Sessões expiradas do usuário são apagadas a cada login (sem Cron).
 
 **login_attempts** — `key` (hash do e-mail de uma conta existente), `count`, `window_start` (rate limit por conta; o limite por IP fica na regra do WAF em `/api/*`; ver `07-autenticacao-e-seguranca.md`). Janelas vencidas são apagadas no próprio login.
 

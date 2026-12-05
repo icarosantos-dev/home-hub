@@ -20,7 +20,7 @@
 ## Sessões
 - Token aleatório de 32 bytes (base64url) no cookie `__Host-session`: `HttpOnly; Secure; SameSite=Lax; Path=/; Max-Age=30 dias`, sem `Domain` (o prefixo `__Host-` obriga isso e prende o cookie a esta origem exata).
 - No D1 guarda-se apenas o SHA-256 do token.
-- Expiração deslizante: renovada quando faltar < 15 dias.
+- Expiração deslizante: renovada quando faltar < 15 dias. `last_seen_at` é gravado **só nessa renovação**, nunca a cada requisição: uma escrita no D1 por chamada gastaria a cota diária de escritas e facilitaria esgotá-la (SEG-07).
 - Rate limit do login em duas camadas:
   - **Por IP, fora do Worker:** a regra de rate limiting gratuita do WAF da Cloudflare (o plano Free tem **uma**, por IP, janela de 10 s), aplicada a todo `/api/*` (ver Resistência a ataques). Barra robôs antes de chegarem ao Worker e ao D1. Configurada uma vez no painel (passo da fase 1b).
   - **Por conta, no D1** (`login_attempts`, chave = hash do e-mail): 20 falhas / hora, qualquer IP. Só conta e-mails que existem em `users`, então e-mails aleatórios não geram escrita. Acima do limite, a resposta é a mesma mensagem genérica.
