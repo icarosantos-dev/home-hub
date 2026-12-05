@@ -41,6 +41,24 @@ async function observeDeployment(baseUrl: string): Promise<SmokeObservation> {
   };
 }
 
+/** Attempts and pause between them: a freshly deployed version may take a few seconds to answer. */
+const SMOKE_ATTEMPTS = 4;
+const SMOKE_RETRY_DELAY_MS = 5000;
+
+/** Observes and judges the deployment, retrying while it is not healthy yet; returns the last problems. */
+async function runSmokeWithRetries(baseUrl: string): Promise<string[]> {
+  let problems: string[] = ['not attempted'];
+  for (let attempt = 1; attempt <= SMOKE_ATTEMPTS && problems.length > 0; attempt += 1) {
+    if (attempt > 1) await new Promise((resolve) => setTimeout(resolve, SMOKE_RETRY_DELAY_MS));
+    try {
+      problems = evaluateSmoke(await observeDeployment(baseUrl));
+    } catch {
+      problems = ['request error'];
+    }
+  }
+  return problems;
+}
+
 /** CLI entry: reads PROD_URL, prints only ok/failed plus status codes, exits non-zero on failure. */
 async function main(): Promise<void> {
   const baseUrl = process.env.PROD_URL;
@@ -48,17 +66,12 @@ async function main(): Promise<void> {
     process.stderr.write('smoke test failed: PROD_URL is missing\n');
     process.exit(1);
   }
-  try {
-    const problems = evaluateSmoke(await observeDeployment(baseUrl));
-    if (problems.length > 0) {
-      process.stderr.write(`smoke test failed: ${problems.join('; ')}\n`);
-      process.exit(1);
-    }
-    process.stdout.write('smoke test ok\n');
-  } catch {
-    process.stderr.write('smoke test failed: request error\n');
+  const problems = await runSmokeWithRetries(baseUrl);
+  if (problems.length > 0) {
+    process.stderr.write(`smoke test failed: ${problems.join('; ')}\n`);
     process.exit(1);
   }
+  process.stdout.write('smoke test ok\n');
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) await main();
