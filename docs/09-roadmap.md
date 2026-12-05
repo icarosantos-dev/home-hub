@@ -88,7 +88,7 @@ Objetivo: um "olá mundo" em produção com o pipeline funcionando. Sem funciona
 | R-02 | Floorplan não ligar telas às rotas Hono | Fase 1b | Ajustar `floorplan/architecture.json` à mão e registrar em `13-...` |
 | R-03 | Regra de fechamento de fatura diferente nos cartões reais | Fase 3 | Campo por cartão para o comportamento no dia do fechamento |
 | R-05 | Domínio configurado no painel ser removido ou alterado por um `wrangler deploy` | Fase 1a | Declarar o domínio no `wrangler.jsonc` a partir de um **Secret** do CI (nunca Variable), sem imprimi-lo no log, mantendo-o fora do repositório |
-| R-06 | PBKDF2 com 100 mil iterações passar do limite de 10 ms de CPU por requisição do plano gratuito | Início da fase 1b | Reduzir as iterações até caber, senha mínima de 16 caracteres e limite de tentativas por conta (`07-autenticacao-e-seguranca.md`) |
+| R-06 | PBKDF2 com 100 mil iterações passar do limite de 10 ms de CPU por requisição do plano gratuito | Início da fase 1b | Reduzir as iterações até caber (senha mínima fica em 12 caracteres) e manter o limite de tentativas por conta (`07-autenticacao-e-seguranca.md`) |
 
 Riscos encerrados na revisão de 2026-12-05: R-01 (Stryker com o pool de Workers) deixou de existir, porque a mutação ficou só em `src/shared` (Node puro); R-04 (limpeza do armazenamento local) virou padrão na fase 1b (`navigator.storage.persist()`).
 

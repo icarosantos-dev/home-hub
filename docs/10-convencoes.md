@@ -33,7 +33,7 @@ O código segue os princípios de Clean Code, aplicados de forma pragmática a u
 - DRY com bom senso: extraia na terceira repetição, não na primeira.
 
 **Comentários e código morto**
-- O código explica o "o quê"; comentário só para o "por quê" (decisão, limite do plano grátis, ID do requisito).
+- **Toda função leva um comentário curto dizendo o que ela faz** (decisão do dono, exceção consciente ao Clean Code). Quando a razão não for óbvia, o comentário diz também o "porquê" (decisão, limite do plano grátis, ID do requisito). Nada de comentário que só repete o nome da função: explique o propósito, as entradas e o resultado esperado.
 - Sem código comentado, `console.log` esquecido ou funções não usadas (o lint e a mutação ajudam a achar). No Worker, log só via `logEvent` (ver Dados sensíveis).
 
 **Erros**
