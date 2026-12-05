@@ -1,0 +1,17 @@
+# Monthly and grouped: one PR per month, passing through the same gates (docs/12 > Regras do repositório).
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: monthly
+    groups:
+      all-dependencies:
+        patterns: ['*']
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+    groups:
+      all-actions:
+        patterns: ['*']

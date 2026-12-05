@@ -1,0 +1,29 @@
+# Local hooks (docs/10 > Git). Fast checks before CI; never bypass with --no-verify.
+pre-commit:
+  parallel: true
+  commands:
+    personal-data:
+      run: pnpm check:personal-data --staged
+    secrets:
+      # gitleaks must be installed locally (see README). Skipped with a warning if missing.
+      run: |
+        if command -v gitleaks >/dev/null; then
+          gitleaks git --staged --redact --no-banner
+        else
+          echo "gitleaks not installed, skipping local secret scan"
+        fi
+    lint:
+      glob: '*.{ts,tsx,js}'
+      run: pnpm exec eslint {staged_files}
+    format:
+      glob: '*.{ts,tsx,js,json,css,html,yml}'
+      run: pnpm exec prettier --check {staged_files}
+
+pre-push:
+  commands:
+    typecheck:
+      run: pnpm typecheck
+    test:
+      run: pnpm test
+    docs:
+      run: pnpm check:docs
