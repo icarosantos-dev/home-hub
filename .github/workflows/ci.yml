@@ -40,11 +40,14 @@ jobs:
         env:
           PERSONAL_DATA_DENYLIST: ${{ secrets.PERSONAL_DATA_DENYLIST }}
           BASE_REF: ${{ github.base_ref }}
-        run: pnpm check:personal-data --require-list --history "origin/${BASE_REF}..HEAD"
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: pnpm check:personal-data --require-list --history "origin/${BASE_REF}..${HEAD_SHA}"
+      # The checkout is GitHub's synthetic merge commit; ranges stop at the PR head so only real commits are judged.
       - name: Commit authors must use the GitHub noreply address (prints only shas)
         env:
           BASE_REF: ${{ github.base_ref }}
-        run: pnpm check:authors "origin/${BASE_REF}..HEAD"
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: pnpm check:authors "origin/${BASE_REF}..${HEAD_SHA}"
       - name: Secret scan (gitleaks, pinned version and checksum)
         run: bash scripts/ci/run-gitleaks.sh
       - run: pnpm audit:prod
