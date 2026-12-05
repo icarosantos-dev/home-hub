@@ -49,7 +49,8 @@ jobs:
           if pnpm exec wrangler deploy > "$RUNNER_TEMP/deploy.log" 2>&1; then
             echo "deploy ok"
           else
-            echo "deploy failed (output withheld: it may contain the published address)"
+            echo "deploy failed; error lines only, addresses replaced (full output withheld)"
+            grep -E "ERROR|code:" "$RUNNER_TEMP/deploy.log" | sed -E 's#https?://[^ )]+#<url>#g' | head -n 10 || true
             exit 1
           fi
       - name: Smoke test
