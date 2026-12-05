@@ -32,6 +32,7 @@ Não há scripts de geração de configuração: o Vite lê `.env.dev` no desenv
 | `PERSONAL_DATA_DENYLIST` | `nome1,nome2` | palavras que nunca podem aparecer no repositório (hook local); no CI vem de um Secret do GitHub |
 
 Regras:
+- Nos arquivos `.env`, valores com `#` (as cores) vão entre aspas (`APP_THEME_COLOR="#c2185b"`): sem aspas o `#` vira comentário e o valor fica vazio. Nos Secrets do GitHub, sem aspas.
 - Toda chave nova entra primeiro no `.example` (com valor genérico) e nesta tabela.
 - O código falha com mensagem clara se uma chave obrigatória estiver faltando.
 - O que o navegador recebe (nome, cores) fica visível para quem abre o app. Isso é esperado; o objetivo é não deixar no repositório nem nos logs.
