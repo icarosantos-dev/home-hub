@@ -4,7 +4,10 @@
 - Autenticação própria e mínima (ver [ADR-0003](adr/0003-autenticacao-propria.md)): e-mail + senha, sessão em D1, cookie.
 - **Acesso só para quem o dono autorizar.** Não há cadastro público, convite nem rota de criação de conta na API.
 - Contas criadas apenas por `scripts/create-user.ts`, rodado pelo dono na própria máquina (executa SQL no D1 via `wrangler`, que exige login na conta Cloudflare). Ou seja: para criar uma conta é preciso ter acesso à conta Cloudflare do projeto.
-- O script recebe e-mail, nome de exibição e household por argumento (nada fica gravado no repositório), gera senha temporária e marca `must_change_password = 1`.
+- O script recebe e-mail e nome de exibição por argumento (nada fica gravado no repositório), gera senha temporária e marca `must_change_password = 1`.
+  - Primeiro membro: `--new-household` cria o lar (nome genérico "Casa", fuso e moeda de `HOUSEHOLD_TIMEZONE`/`HOUSEHOLD_CURRENCY` do `.env.prod`) e mostra o id do lar.
+  - Demais membros: `--household <id>` adiciona ao lar existente.
+  - Cada membro recebe uma cor de identificação padrão diferente da dos outros (AUTH-04).
 - `scripts/disable-user.ts` desativa a conta (`disabled_at`) e apaga suas sessões. Login de conta desativada é recusado.
 - Login de e-mail inexistente e senha errada retornam a mesma resposta genérica **no mesmo tempo**: quando o e-mail não existe, o servidor calcula um PBKDF2 contra um hash fictício fixo, para a resposta não ser mais rápida (senão o tempo revelaria quem tem conta). Teste obrigatório.
 

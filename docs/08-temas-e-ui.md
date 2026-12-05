@@ -76,7 +76,7 @@ Novos temas = nova pasta em `themes/`, sem mexer em componentes.
 ## Navegação (mobile-first)
 - Barra inferior com 4 abas: **Início** (resumo do mês + pendências), **Finanças**, **Compras**, **Afazeres**. Configurações pelo avatar no topo.
 - Botão flutuante "+" contextual (nova despesa, novo item, nova tarefa).
-- Desktop (só consulta): o mesmo layout mobile, centralizado com largura máxima (~480 px). Sem layout próprio para desktop.
+- Desktop (funciona por inteiro, mas não é otimizado): o mesmo layout mobile, centralizado com largura máxima (~480 px). Sem layout próprio para desktop.
 
 ## Telas principais
 | Tela | Conteúdo |
@@ -88,7 +88,7 @@ Novos temas = nova pasta em `themes/`, sem mexer em componentes.
 | Novo lançamento | teclado numérico grande, tipo (despesa/receita/transferência), conta ou cartão, chips de categoria, etiquetas, parcelas |
 | Compras | listas (Mercado, Farmácia, outras) → itens em ordem alfabética com check grande, comprados riscados no fim, "limpar comprados", sugestões ao digitar, frequentes, puxar para atualizar |
 | Afazeres | lista única (atrasados, hoje, futuros, sem data), marcar como feito com desfazer, tela "Feitos" |
-| Configurações | perfil, tema, trocar senha, categorias, instalar app, exportar dados, "Não enviadas" (alterações recusadas pelo servidor, para revisar; só aparece se houver), sair |
+| Configurações | perfil, tema, trocar senha, categorias, instalar app, exportar dados, "Não enviadas" (alterações recusadas pelo servidor: o que foi tentado, o motivo e o botão "Dispensar" com confirmação; só aparece se houver), sair |
 
 ## Acessibilidade e interação
 - Alvos de toque ≥ 44 px; foco visível; rótulos em todos os campos.

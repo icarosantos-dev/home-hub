@@ -1,7 +1,7 @@
 # 11 — Estrutura de diretórios
 
 ```
-home-web-app/
+home-hub/
 ├── CLAUDE.md                    # guia para o Claude Code
 ├── README.md
 ├── docs/                        # especificações (este diretório)
@@ -35,7 +35,7 @@ home-web-app/
 │   │   └── sw.ts                # service worker (injectManifest)
 │   ├── worker/                  # Cloudflare Worker (API)
 │   │   ├── index.ts             # app Hono, monta rotas e serve assets
-│   │   ├── routes/              # auth, me, sync, transactions...
+│   │   ├── routes/              # auth, me, sync, health (sem rotas por recurso; ver 05-api.md)
 │   │   ├── middleware/          # session, errors, security headers, rate limit
 │   │   ├── services/            # regras de negócio
 │   │   └── db/                  # schema Drizzle + helpers

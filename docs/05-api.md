@@ -10,7 +10,7 @@ Toda requisição envia `X-Client-Schema`; versão incompatível recebe **426 `C
 |---|---|---|
 | POST | `/api/auth/login` | `{ email, password }` → cria sessão, define cookie |
 | POST | `/api/auth/logout` | encerra a sessão |
-| GET | `/api/me` | usuário atual, household e membros |
+| GET | `/api/me` | usuário atual, household e membros (id, e-mail, nome, cor, tema; usados também pelo backup JSON) |
 | PATCH | `/api/me` | `display_name`, `color`, `theme` |
 | POST | `/api/me/password` | `{ current, next }` |
 
@@ -46,7 +46,7 @@ Enquanto `must_change_password = 1`, a sessão só pode chamar `/api/me`, `/api/
 ] }
 ```
 Resposta: `{ "results": [ { "id": "...", "status": "applied" | "ignored" | "rejected", "error"?: {...}, "current"?: { ...registro no servidor } | null } ], "cursor": 18350 }`
-- `ignored`: registro já excluído, ou o servidor já tem uma edição mais recente (`client_updated_at`). `rejected`: falhou na validação ou cita um id de outro lar. Em `ignored` e `rejected` vem `current` (a versão do servidor, ou `null`), que o cliente grava por cima da local. A mutação rejeitada sai da fila de envio mas vai para a lista "Não enviadas" em Configurações (nunca é apagada em silêncio). Relógio adiantado nunca causa `rejected` (ver `04-modelo-de-dados.md`). A mensagem de erro nunca repete dados do registro (ver `10-convencoes.md` › Dados sensíveis).
+- `ignored`: registro já excluído, ou o servidor já tem uma edição mais recente (`client_updated_at`). `rejected`: falhou na validação ou cita um id de outro lar. Em `ignored` e `rejected` vem `current` (a versão do servidor, ou `null`), que o cliente grava por cima da local. A mutação rejeitada sai da fila de envio mas vai para a lista "Não enviadas" em Configurações (nunca é apagada em silêncio): cada item mostra o que foi tentado e o motivo, e só sai da lista quando o usuário o dispensa, com confirmação. Enquanto a lista não estiver vazia, logout e login de outro usuário ficam bloqueados (AUTH-03). Relógio adiantado nunca causa `rejected` (ver `04-modelo-de-dados.md`). A mensagem de erro nunca repete dados do registro (ver `10-convencoes.md` › Dados sensíveis).
 - Regras de gravação (vale a edição mais recente, só campos enviados, exclusão definitiva, época do banco) em `04-modelo-de-dados.md`.
 - Servidor define `household_id`, `server_seq`, `updated_at`, `updated_by`; ignora esses campos vindos do cliente.
 - Lote executado com `db.batch()` (transação implícita do D1).

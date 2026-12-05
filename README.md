@@ -1,4 +1,4 @@
-# Home Web App
+# Home Hub
 
 PWA para gerenciamento da casa: finanças da família, lista de compras e afazeres.
 Mobile-first, offline, hospedado de graça na Cloudflare (Workers + D1).

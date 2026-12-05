@@ -62,7 +62,7 @@ Desde set/2026 a Cloudflare bloqueia (em vez de cobrar) ao estourar o limite di�
 |---|---|---|---|
 | **local** | `pnpm dev` (wrangler, simula Workers e D1 na máquina) | D1 local em `.wrangler/` | desenvolvimento e testes automáticos; sem custo nem uso da conta |
 | **celular (teste)** | `pnpm dev:phone`: o mesmo ambiente local, exposto por um túnel HTTPS temporário | D1 local, só dados fictícios | testar no celular de verdade: instalação, offline, tema |
-| **produção** | Worker `home-web-app` | D1 `home-web-app` | uso real |
+| **produção** | Worker `home-hub` | D1 `home-hub` | uso real |
 
 Domínio: produção usa um **subdomínio** de um domínio já gerenciado na Cloudflare, ligado ao Worker como *Custom Domain* (certificado HTTPS e DNS automáticos, sem custo). O domínio é configurado uma vez no painel da Cloudflare, não no repositório. O endereço `*.workers.dev` é desativado com `"workers_dev": false` no `wrangler.jsonc` (senão cada deploy o reativa), para existir uma única origem (cookies e checagem de `Origin`, que compara o `Origin` da requisição com o host dela, sem precisar saber o domínio).
 

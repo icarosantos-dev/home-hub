@@ -28,6 +28,6 @@ O Floorplan tem uma checagem de erros comuns de segurança. Rodar ao fechar cada
 
 ## Como escrever o código para o mapa ficar fiel
 O Floorplan liga cada requisição do front ao endpoint que a atende seguindo imports e rotas. Hono não aparece na lista de frameworks citados no README (Express, Next.js, Flask, FastAPI...). Por isso:
-- Declare rotas de forma explícita e literal (`app.get('/api/transactions', ...)`), um arquivo por recurso; evite montar caminhos dinamicamente.
-- O cliente HTTP usa caminhos literais iguais aos da API (`api.get('/api/transactions')`), centralizados em `src/client/lib/api/`.
+- Declare rotas de forma explícita e literal (`app.post('/api/sync', ...)`), um arquivo por grupo de rotas (`auth`, `me`, `sync`, `health`); não existem rotas por recurso (ver `05-api.md`); evite montar caminhos dinamicamente.
+- O cliente HTTP usa caminhos literais iguais aos da API (`api.post('/api/sync')`), centralizados em `src/client/lib/api/`.
 - **A validar na fase 1b (risco R-02):** se o mapa liga corretamente front → rotas Hono. Se não ligar, ajustar `floorplan/architecture.json` à mão ou registrar a limitação aqui.

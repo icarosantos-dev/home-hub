@@ -14,12 +14,12 @@
 - Uma tabela local para cada tabela sincronizável + `outbox` + `meta` (cursor, usuário, tema).
 - A UI lê só do banco local (reatividade com `useLiveQuery`).
 - **Um usuário por aparelho.** Cada membro usa o próprio celular; não há troca de usuário com dados de outro na fila.
-- Logout apaga o banco local **somente depois** que a `outbox` estiver vazia (ver AUTH-03). Sem rede e com pendências, o logout fica bloqueado.
+- Logout apaga o banco local **somente depois** que a `outbox` e a lista "Não enviadas" estiverem vazias (ver AUTH-03). Sem rede e com pendências, ou com itens recusados ainda não dispensados, o logout fica bloqueado.
 - Sessão expirada ou inválida (resposta 401): o app mantém banco local e `outbox` intactos, pede login e retoma o envio. Se entrar outro usuário com a `outbox` ainda cheia, o login é recusado com a mensagem do AUTH-03 (nada é descartado).
 - Na primeira abertura após o login o app pede `navigator.storage.persist()`, para o Android não limpar o banco local por falta de espaço.
 
 ## Outbox e sincronização
-1. Ação do usuário → grava no Dexie **e** adiciona mutação na `outbox` (mesma transação local). Exclusões ficam retidas na `outbox` até acabar a janela de "desfazer" (`UNDO_WINDOW_MS`, ex.: 5 s); desfazer dentro da janela só remove a mutação local, sem nada ir ao servidor.
+1. Ação do usuário → grava no Dexie **e** adiciona mutação na `outbox` (mesma transação local). Exclusões ficam retidas na `outbox` até acabar a janela de "desfazer" (`UNDO_WINDOW_MS = 5000`, 5 s, o mesmo para todo "desfazer"); desfazer dentro da janela só remove a mutação local, sem nada ir ao servidor.
 2. `SyncManager` dispara: ao abrir, ao ficar online (`online` event), ao voltar foco, após cada mutação (debounce 1 s) e ao **puxar a tela para baixo**. Sem atualização periódica (COMP-10).
 3. Envia a outbox em lotes (`POST /api/sync`) → remove da fila as mutações respondidas; em `ignored`/`rejected`, grava por cima da local a versão `current` do servidor; `rejected` vai para a lista "Não enviadas" em Configurações → busca mudanças (`GET /api/sync?since=`) → aplica localmente → salva novo cursor.
 4. Falha de rede ou servidor indisponível (sem resposta, 429, 5xx, erro da Cloudflare): trata como offline e tenta de novo com backoff exponencial, sem perder a fila e sem travar a UI (SEG-08). Background Sync (enviar com o app fechado) fica como ideia futura: os gatilhos acima já cobrem o uso normal.
@@ -43,6 +43,6 @@ O app fica em cache no celular e pode ficar dias sem atualizar, enquanto o servi
 Se o servidor responder com `epoch` diferente do guardado, o app envia a `outbox`, limpa os dados sincronizados e baixa tudo de novo. Ver `04-modelo-de-dados.md`.
 
 ## Por fase
-- **Fase 1b:** app shell offline + login + tema em cache. Perfil e tema usam a API direto (`/api/me`), sem outbox.
+- **Fase 1b:** app shell offline + login + tema em cache. Perfil e tema usam a API direto (`/api/me`), sem outbox; sem internet, essas opções ficam desativadas ("Conecte-se para alterar").
 - **Fase 2 (lista de compras):** sync completo nasce aqui, com dados de baixo risco: outbox, cursor por janela, época, lotes, backoff, retenção de exclusões, versão do app (426) e os testes de cenários offline (modo avião, dois aparelhos, reenvio atrasado, restauração).
 - **Fases 3–7:** cada módulo nasce usando o banco local e o sync já validado.

@@ -6,7 +6,7 @@
 
 ## Código
 - TypeScript `strict`. Sem `any` sem justificativa.
-- Lint/format: uma única ferramenta (decisão D-01 em `09-roadmap.md`).
+- Lint/format: ESLint (flat config) + Prettier (decisão D-01 em `09-roadmap.md`).
 - Organização por **feature** no cliente (`features/finances/{components,hooks,pages,db.ts}`).
 - Componentes de UI genéricos em `src/client/components/ui/`.
 - Funções puras de regra de negócio (dinheiro, datas, recorrência, agregações) em `src/shared/` com testes unitários.
@@ -34,6 +34,9 @@ O código segue os princípios de Clean Code, aplicados de forma pragmática a u
 
 **Comentários e código morto**
 - **Toda função leva um comentário curto dizendo o que ela faz** (decisão do dono, exceção consciente ao Clean Code). Quando a razão não for óbvia, o comentário diz também o "porquê" (decisão, limite do plano grátis, ID do requisito). Nada de comentário que só repete o nome da função: explique o propósito, as entradas e o resultado esperado.
+  - Vale para toda função declarada, método e componente React, exportados ou não, em `src/` e `scripts/`. Formato JSDoc (`/** ... */`), que aparece no hover do editor.
+  - Dispensados: callbacks inline (`items.map((item) => ...)`), testes e arquivos gerados.
+  - Fiscalizado pelo lint (`jsdoc/require-jsdoc`).
 - Sem código comentado, `console.log` esquecido ou funções não usadas (o lint e a mutação ajudam a achar). No Worker, log só via `logEvent` (ver Dados sensíveis).
 
 **Erros**
@@ -41,7 +44,7 @@ O código segue os princípios de Clean Code, aplicados de forma pragmática a u
 - Tipos em vez de `null` mágico: `Result`/união discriminada onde o erro faz parte do fluxo.
 
 **Como é verificado**
-- Lint (D-01) com regras de complexidade cognitiva, sem variáveis/imports não usados, sem `any`, sem `console`.
+- ESLint (D-01) com regras de complexidade cognitiva (`sonarjs`), sem variáveis/imports não usados, sem `any`, sem `console`, e `jsdoc/require-jsdoc` para o comentário obrigatório em funções.
 - Limite de dependências entre camadas checado no lint (imports proibidos).
 - Regras de segurança no lint (SEG-01, SEG-03): proibido `sql.raw`, SQL montado com template string ou concatenação, `dangerouslySetInnerHTML`, `innerHTML`, `eval` e `new Function`.
 - Mutação e test first já forçam funções pequenas e testáveis.

@@ -10,7 +10,7 @@ Nome do app, cores e outros detalhes de identidade **não ficam no repositório 
 | Modelos com valores genéricos | `.env.dev.example`, `.env.prod.example` | sim |
 | Valores de produção usados no deploy (`APP_*`, `PROD_URL`) e segredos do deploy | **Secrets** do ambiente `production` no GitHub (cadastrados uma vez, à mão, copiando do `.env.prod`). **Nunca Variables**: Variables aparecem em texto puro no log do Actions, que é público em repositório público; Secrets são mascarados | não |
 | Domínio | Configurado **uma vez no painel da Cloudflare** (Workers → Custom Domain) | não |
-| Nome do Worker, nome e id do banco | `wrangler.jsonc`, com nomes genéricos (`home-web-app`) | sim (não identificam ninguém; o id do banco não dá acesso sem a conta) |
+| Nome do Worker, nome e id do banco | `wrangler.jsonc`, com nomes genéricos (`home-hub`) | sim (não identificam ninguém; o id do banco não dá acesso sem a conta) |
 | `account_id` da Cloudflare | Secret `CLOUDFLARE_ACCOUNT_ID` no CI; na máquina do dono, o login do `wrangler` | não |
 | Proteções da Cloudflare (rate limiting em `/api/*`, Free Managed Ruleset, HTTPS/HSTS, alerta de DDoS) | Configuradas **uma vez no painel da Cloudflare** (`07-autenticacao-e-seguranca.md` › Resistência a ataques) | não |
 

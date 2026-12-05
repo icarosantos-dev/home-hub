@@ -67,7 +67,7 @@ Roteiro mínimo (registrar no PR): instalar o app no Android → abrir → ativa
 Os demais PRs não precisam. Ver `03-arquitetura.md` (túnel HTTPS temporário, sem ambiente extra).
 
 ### Em `main` (`deploy.yml`)
-1. Repetir os portões 1–6 (ou reaproveitar o resultado do commit do PR)
+1. Repetir os portões 1–6 (sempre: o rebase merge muda os SHAs e o Actions é grátis em repositório público)
 2. `wrangler d1 migrations apply --remote` (migrations só aditivas/compatíveis com a versão anterior)
 3. `wrangler deploy`
 4. Smoke test pós-deploy (`/api/health`, carga da página e cabeçalhos de segurança em `/` e em `/api/health`: CSP, HSTS, `nosniff`, `Referrer-Policy`; SEG-10)

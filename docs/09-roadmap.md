@@ -17,7 +17,7 @@ Ordem revisada em 2026-12-05 (revisão técnica): a lista de compras vem antes d
 Objetivo: um "olá mundo" em produção com o pipeline funcionando. Sem funcionalidade de usuário.
 - [ ] Projeto Vite + React + TS + Tailwind; Worker Hono servindo a SPA; `/api/health`
 - [ ] `.env.dev`/`.env.prod` e **Secrets** do ambiente `production` no GitHub (`15-configuracao-local.md`); domínio no painel da Cloudflare
-- [ ] Lint/format (decisão D-01), typecheck, Vitest; hooks locais (lefthook) com gitleaks e lista de palavras proibidas
+- [ ] Lint/format (ESLint + Prettier, D-01), typecheck, Vitest; hooks locais (lefthook) com gitleaks e lista de palavras proibidas
 - [ ] Validar o risco R-05 (domínio x deploy) com um exemplo mínimo
 - [ ] CI (lint, typecheck, testes, build, dados pessoais, `check:docs`, `pnpm audit`) com actions fixadas por SHA e `permissions` mínimas (SEG-09), e deploy automático do `main` com migrations, smoke test e rollback, **sem imprimir URL nem valores no log**; `main` protegida
 - [ ] `pnpm dev:phone` (túnel HTTPS temporário para testar no celular)
@@ -45,7 +45,7 @@ Objetivo: um "olá mundo" em produção com o pipeline funcionando. Sem funciona
 **Pronto quando:** o teste de ida e volta da restauração passa e dois aparelhos convergem nos testes offline.
 
 ### 2b — Lista de compras
-- [ ] Listas fixas (criadas pelo cliente, ver `04-modelo-de-dados.md`) e próprias, itens, marcar e limpar comprados (COMP-01..05)
+- [ ] Listas fixas (criadas pelo cliente, ver `04-modelo-de-dados.md`) e próprias, itens (editar e excluir), marcar e limpar comprados (COMP-01..05, COMP-11)
 - [ ] Sugestões, frequentes e aviso de repetido (COMP-06..08)
 - [ ] Offline total e puxar para atualizar (COMP-09, COMP-10)
 **Pronto quando:** uma ida ao mercado sem sinal funciona do começo ao fim, e o outro celular vê as mudanças depois.
@@ -95,7 +95,7 @@ Riscos encerrados na revisão de 2026-12-05: R-01 (Stryker com o pool de Workers
 ## Decisões em aberto
 | ID | Decisão | Prazo | Recomendação atual |
 |---|---|---|---|
-| D-01 | ESLint + Prettier ou Biome | Início da fase 1a | Biome (uma ferramenta, mais rápido, menos CI), se cobrir as regras de clean code de `10-convencoes.md` (complexidade, imports entre camadas); senão ESLint |
+| D-01 | ESLint + Prettier ou Biome | **Decidido** (2026-12-05) | ESLint (flat config) + Prettier: cobre com plugins prontos todas as regras de `10-convencoes.md` (complexidade, imports entre camadas, SQL e `innerHTML` proibidos, `console` só em `logEvent`, comentário obrigatório em funções); o Biome exigiria plugins GritQL escritos à mão |
 | D-02 | Biblioteca de gráficos | Fase 7 (o painel da fase 3 não precisa de gráfico) | SVG próprio para barras/rosca simples; lib < 30 KB só se precisar |
 | D-03 | Visual dos dois temas | **Decidido** (2026-12-05) | `tema-a` Rosa (claro) e `tema-b` Grafite (escuro), mesmo layout; ver `08-temas-e-ui.md` |
 | D-04 | Domínio | **Decidido** | Usar um subdomínio do domínio que o dono já tem na Cloudflare (Workers Custom Domain, HTTPS automático, sem custo extra). Sem ambiente de preview: teste no celular via túnel temporário (`pnpm dev:phone`). Domínio configurado no painel da Cloudflare, fora do repositório e fora dos logs. |

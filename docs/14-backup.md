@@ -11,7 +11,7 @@ Abordagem simples, sem custo e sem automação extra: **exportação manual pelo
 
 ## Exportação (requisito GER-05)
 - Em Configurações, "Exportar dados" oferece:
-  - **JSON completo** (backup restaurável): todas as tabelas do lar, incluindo excluídos (soft delete; o banco local guarda os registros excluídos justamente para isso), com `exportedAt`, versão do app e versão do formato (`schemaVersion`). **Não contém senhas nem sessões**: na restauração, as contas são recriadas com senha temporária.
+  - **JSON completo** (backup restaurável): todas as tabelas do lar, incluindo excluídos (soft delete; o banco local guarda os registros excluídos justamente para isso), com `exportedAt`, versão do app e versão do formato (`schemaVersion`). Inclui o lar e os membros (id, e-mail, nome, cor, tema, vindos de `/api/me`). **Não contém senhas nem sessões**: na restauração, as contas são recriadas com os mesmos ids e senha temporária.
   - **CSV** (para abrir em planilha): um arquivo por tipo (lançamentos, contas, cartões, categorias...) dentro de um `.zip`. Não serve para restaurar.
 - Gerado **no próprio celular** a partir do banco local (zero leituras no D1). Antes de gerar, o app sincroniza; se houver pendências ou estiver offline, avisa e não exporta, para o arquivo não ficar incompleto.
 - Nome do arquivo genérico com data (`backup-AAAA-MM-DD.json`). O app avisa que o arquivo contém dados financeiros e deve ser guardado em local seguro.

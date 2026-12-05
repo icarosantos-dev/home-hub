@@ -1,4 +1,4 @@
-# CLAUDE.md — Home Web App
+# CLAUDE.md — Home Hub
 
 PWA privado para os membros de um lar gerenciarem **finanças** (prioridade), **lista de compras** e **afazeres**. Mobile-first, instalável, offline. Cloudflare Workers + D1, plano gratuito.
 Detalhes ficam em `docs/` (índice em `docs/README.md`). Este arquivo tem só as regras e onde procurar.
@@ -18,7 +18,7 @@ Detalhes ficam em `docs/` (índice em `docs/README.md`). Este arquivo tem só as
 7. **Segurança e resistência a ataques.** Resistir a ataques comuns (injeção de SQL, XSS, CSRF, força bruta, DDoS, dependências comprometidas) é requisito do sistema: SEG-01..12 em `docs/02-requisitos.md`, defesas em `docs/07-autenticacao-e-seguranca.md`. Só consultas parametrizadas; nunca HTML a partir de texto do usuário; toda entrada validada e limitada. Toda rota (exceto login e health) exige sessão e filtra pelo `household_id` da sessão; nunca confie no do cliente. Toda escrita do sync confere, no próprio SQL, que o registro e os ids referenciados são do mesmo lar. Contas só por script do dono.
 8. **Nunca perder dados.** Nada apaga a `outbox` com pendências (nem logout, nem sessão expirada, nem atualização do app). Migrations só adicionam (nunca renomear ou apagar coluna/tabela). Exportação JSON e restauração testadas antes de dados reais; registre o bookmark do Time Travel antes de toda migration (`docs/14-backup.md`).
 9. **Integrações visíveis.** Rotas da API e chamadas do cliente sempre com caminhos literais (para o Floorplan conseguir mapear). O mapa é atualizado ao fechar cada fase (`docs/13-mapa-de-integracoes-floorplan.md`).
-10. **Clean code.** Nomes que revelam intenção (glossário), funções pequenas com uma responsabilidade, sem números mágicos, sem código morto, erros tratados explicitamente, refatorar depois do verde. **Exceção pedida pelo dono (contraria um pouco o Clean Code):** toda função leva um comentário curto explicando o que ela faz (e o porquê, quando não for óbvio). Detalhes e glossário em `docs/10-convencoes.md`.
+10. **Clean code.** Nomes que revelam intenção (glossário), funções pequenas com uma responsabilidade, sem números mágicos, sem código morto, erros tratados explicitamente, refatorar depois do verde. **Exceção pedida pelo dono (contraria um pouco o Clean Code):** toda função, método e componente leva um comentário JSDoc curto explicando o que faz (e o porquê, quando não for óbvio); dispensados callbacks inline, testes e gerados (`docs/10-convencoes.md`). Detalhes e glossário em `docs/10-convencoes.md`.
 11. **`docs/temp/`** é referência temporária: pode ler quando a tarefa pedir; nunca commitar, importar no código ou copiar dados pessoais; não apagar sem o dono pedir.
 
 ## Onde procurar
