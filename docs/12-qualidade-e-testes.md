@@ -72,6 +72,8 @@ Os demais PRs não precisam. Ver `03-arquitetura.md` (túnel HTTPS temporário, 
 3. `wrangler deploy`
 4. Smoke test pós-deploy (`/api/health`, carga da página e cabeçalhos de segurança em `/` e em `/api/health`: CSP, HSTS, `nosniff`, `Referrer-Policy`; SEG-10)
 5. Falhou o smoke test → `wrangler rollback` automático e workflow vermelho
+   - **Limitação conhecida:** o Bot Fight Mode da Cloudflare não pode ser liberado por regra no plano grátis, e a zona pode hospedar outros sites, então ele fica ligado. Os IPs do GitHub Actions são desafiados (403 com o cabeçalho `cf-mitigated`). O smoke test reconhece isso, imprime "inconclusivo" e **não** faz rollback, porque o resultado não diz nada sobre a saúde do app. Falhas reais (outro status, corpo errado, erro de rede) continuam derrubando o deploy.
+   - **Por isso, depois de cada deploy, rodar `pnpm smoke` da máquina do dono** (com `PROD_URL` do `.env.prod`) e conferir que imprime "ok". Registrar no PR. A falha da checagem automática não é motivo para pular esta.
 
 **Higiene do log (repositório público = log público):**
 - Valores de produção (`APP_*`, `PROD_URL`) vêm de **Secrets** do ambiente `production` (mascarados), nunca de Variables.
