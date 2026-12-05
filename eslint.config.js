@@ -1,0 +1,123 @@
+import js from '@eslint/js';
+import prettier from 'eslint-config-prettier';
+import jsdoc from 'eslint-plugin-jsdoc';
+import reactHooks from 'eslint-plugin-react-hooks';
+import sonarjs from 'eslint-plugin-sonarjs';
+import globals from 'globals';
+import tseslint from 'typescript-eslint';
+
+/** Syntax selectors banned for security (SEG-01, SEG-03): raw SQL, dynamic code and HTML injection. */
+const SECURITY_BANS = [
+  {
+    selector: "CallExpression[callee.property.name='raw']",
+    message: 'sql.raw is forbidden (SEG-01).',
+  },
+  { selector: "CallExpression[callee.name='eval']", message: 'eval is forbidden (SEG-03).' },
+  {
+    selector: "NewExpression[callee.name='Function']",
+    message: 'new Function is forbidden (SEG-03).',
+  },
+  {
+    selector: "AssignmentExpression[left.property.name='innerHTML']",
+    message: 'innerHTML is forbidden (SEG-03).',
+  },
+  {
+    selector: "AssignmentExpression[left.property.name='outerHTML']",
+    message: 'outerHTML is forbidden (SEG-03).',
+  },
+  {
+    selector: "JSXAttribute[name.name='dangerouslySetInnerHTML']",
+    message: 'dangerouslySetInnerHTML is forbidden (SEG-03).',
+  },
+];
+
+/** Layering: shared never imports from client or worker; client and worker never import each other. */
+const layerBan = (pattern, message) => ({
+  patterns: [{ group: [pattern], message }],
+});
+
+export default tseslint.config(
+  {
+    ignores: [
+      'dist/',
+      'node_modules/',
+      '.wrangler/',
+      'coverage/',
+      'docs/',
+      'floorplan/',
+      'reports/',
+    ],
+  },
+  js.configs.recommended,
+  ...tseslint.configs.recommended,
+  sonarjs.configs.recommended,
+  prettier,
+  {
+    languageOptions: { globals: { ...globals.browser, ...globals.node } },
+    rules: {
+      'no-console': 'error',
+      '@typescript-eslint/no-explicit-any': 'error',
+      'no-restricted-syntax': ['error', ...SECURITY_BANS],
+    },
+  },
+  {
+    files: ['src/**/*.{ts,tsx}', 'scripts/**/*.ts'],
+    ignores: ['**/*.test.{ts,tsx}', '**/*.d.ts'],
+    plugins: { jsdoc },
+    rules: {
+      'jsdoc/require-jsdoc': [
+        'error',
+        {
+          publicOnly: false,
+          require: {
+            FunctionDeclaration: true,
+            MethodDefinition: true,
+            ArrowFunctionExpression: false,
+            FunctionExpression: false,
+          },
+          contexts: ['VariableDeclarator > ArrowFunctionExpression'],
+        },
+      ],
+    },
+  },
+  {
+    files: ['src/client/**/*.{ts,tsx}'],
+    plugins: { 'react-hooks': reactHooks },
+    rules: {
+      ...reactHooks.configs.recommended.rules,
+      'no-restricted-imports': [
+        'error',
+        layerBan('**/worker/**', 'Client must not import the Worker.'),
+      ],
+    },
+  },
+  {
+    files: ['src/worker/**/*.ts'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        layerBan('**/client/**', 'Worker must not import the client.'),
+      ],
+    },
+  },
+  {
+    files: ['src/shared/**/*.ts'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          patterns: [
+            {
+              group: ['**/client/**', '**/worker/**'],
+              message: 'shared must not import client or worker.',
+            },
+          ],
+        },
+      ],
+    },
+  },
+  {
+    files: ['**/*.test.{ts,tsx}'],
+    rules: { 'sonarjs/no-duplicate-string': 'off' },
+  },
+);
