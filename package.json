@@ -30,6 +30,7 @@
     "eslint-plugin-sonarjs": "^4.2.3",
     "globals": "^17.15.0",
     "jsdom": "^31.0.1",
+    "lefthook": "^2.3.1",
     "prettier": "^3.10.2",
     "tailwindcss": "^4.3.5",
     "tsx": "^4.23.15",
