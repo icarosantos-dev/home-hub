@@ -75,7 +75,7 @@ Os demais PRs não precisam. Ver `03-arquitetura.md` (túnel HTTPS temporário, 
 
 **Higiene do log (repositório público = log público):**
 - Valores de produção (`APP_*`, `PROD_URL`) vêm de **Secrets** do ambiente `production` (mascarados), nunca de Variables.
-- A saída do `wrangler deploy` é redirecionada para arquivo e só o resultado (ok/erro) vai para o log, porque ela imprime a URL publicada.
+- A saída do `wrangler deploy` é redirecionada para arquivo e só o resultado (ok/erro) vai para o log, porque ela imprime a URL publicada. Em caso de erro, vão até 10 linhas de erro (`ERROR`/`code:`) com qualquer endereço trocado por `<url>`; os Secrets já saem mascarados pelo GitHub.
 - O smoke test lê a URL de `PROD_URL` e imprime só "ok"/"falhou" e o status HTTP; nunca `curl -v` nem a URL.
 - Nada de `set -x`, `env` ou `printenv` nos passos que usam segredos.
 - Ao revisar um PR que mexe em workflow, ler o log da primeira execução procurando dado sensível.
