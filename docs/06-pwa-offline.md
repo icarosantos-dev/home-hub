@@ -21,7 +21,9 @@
 ## Outbox e sincronização
 1. Ação do usuário → grava no Dexie **e** adiciona mutação na `outbox` (mesma transação local). Exclusões ficam retidas na `outbox` até acabar a janela de "desfazer" (`UNDO_WINDOW_MS = 5000`, 5 s, o mesmo para todo "desfazer"); desfazer dentro da janela só remove a mutação local, sem nada ir ao servidor.
 2. `SyncManager` dispara: ao abrir, ao ficar online (`online` event), ao voltar foco, após cada mutação (debounce 1 s) e ao **puxar a tela para baixo**. Sem atualização periódica (COMP-10).
-3. Envia a outbox em lotes (`POST /api/sync`) → remove da fila as mutações respondidas; em `ignored`/`rejected`, grava por cima da local a versão `current` do servidor; `rejected` vai para a lista "Não enviadas" em Configurações → busca mudanças (`GET /api/sync?since=`) → aplica localmente → salva novo cursor.
+3. Envia a outbox em lotes (`POST /api/sync`) → remove da fila as mutações respondidas; em `ignored`/`rejected`, grava por cima da local a versão `current` do servidor; `rejected` vai para a lista "Não enviadas" em Configurações → busca mudanças (`GET /api/sync?since=`) → aplica localmente → salva novo cursor (só o `cursor` do GET; a resposta do POST não tem cursor).
+   - **Ao aplicar** (`current` ou GET), registros com mutação ainda na `outbox` são pulados: a versão local vence até a mutação ser respondida (`04-modelo-de-dados.md` › Regras de gravação). Teste obrigatório: excluir um item, sincronizar durante a janela do "desfazer" e o item não reaparece; editar um registro enquanto um POST está em andamento e a edição não volta atrás.
+   - GET respondendo 409 `RESYNC_REQUIRED` é tratado como época trocada (ver Restauração do banco).
 4. Falha de rede ou servidor indisponível (sem resposta, 429, 5xx, erro da Cloudflare): trata como offline e tenta de novo com backoff exponencial, sem perder a fila e sem travar a UI (SEG-08). Uma mutação com problema nunca trava a fila: o servidor isola a que falhou e a devolve como `rejected` (ver `05-api.md` › lote que falha no banco). Defesa extra no cliente: se o **mesmo** lote receber 500 três vezes seguidas, o cliente passa a enviá-lo uma mutação por vez, para o resto da fila andar. Background Sync (enviar com o app fechado) fica como ideia futura: os gatilhos acima já cobrem o uso normal.
 5. Indicador discreto na UI: "sincronizado", "pendente (3)", "offline".
 
@@ -40,9 +42,9 @@ O app fica em cache no celular e pode ficar dias sem atualizar, enquanto o servi
 - Depois de enviar, o cliente grava `current` das mutações não aplicadas e baixa as mudanças (`GET /api/sync`), então os dois aparelhos convergem para o mesmo estado.
 
 ## Restauração do banco
-Se o servidor responder com `epoch` diferente do guardado, o app envia a `outbox`, limpa os dados sincronizados e baixa tudo de novo. Ver `04-modelo-de-dados.md`.
+Se o servidor responder com `epoch` diferente do guardado (ou com 409 `RESYNC_REQUIRED`), o app envia a `outbox`, limpa os dados sincronizados e baixa tudo de novo. A `outbox` e a lista "Não enviadas" nunca são limpas nesse processo. Ver `04-modelo-de-dados.md`.
 
 ## Por fase
 - **Fase 1b:** app shell offline + login + tema em cache. Perfil e tema usam a API direto (`/api/me`), sem outbox; sem internet, essas opções ficam desativadas ("Conecte-se para alterar").
-- **Fase 2 (lista de compras):** sync completo nasce aqui, com dados de baixo risco: outbox, cursor por janela, época, lotes, backoff, retenção de exclusões, versão do app (426) e os testes de cenários offline (modo avião, dois aparelhos, reenvio atrasado, restauração).
+- **Fase 2 (lista de compras):** sync completo nasce aqui, com dados de baixo risco: outbox, paginação por linhas, época, lotes, backoff, retenção de exclusões, versão do app (426) e os testes de cenários offline (modo avião, dois aparelhos, reenvio atrasado, restauração).
 - **Fases 3–7:** cada módulo nasce usando o banco local e o sync já validado.

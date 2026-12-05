@@ -19,7 +19,8 @@ Toda tabela **sincronizável** tem:
 ### Cursor do sync: `server_seq`, nunca a hora
 A hora de gravação não serve como cursor: duas gravações quase simultâneas podem ser lidas fora de ordem e uma alteração seria pulada para sempre. Por isso:
 - Tabela **sync_counter** (`household_id` PK, `value` INTEGER, `epoch` TEXT). Dentro de um `db.batch()` (transação única do D1, escritas serializadas) as consultas são preparadas antes, então o resultado de uma (`RETURNING`) **não** pode alimentar a seguinte. Por isso, para cada mutação o lote tem duas consultas: `UPDATE sync_counter SET value = value + 1 WHERE household_id = ?` e o upsert com `server_seq = (SELECT value FROM sync_counter WHERE household_id = ?)`. Mutação ignorada deixa um número sem uso; buracos são inofensivos, porque o cliente pede sempre `server_seq > cursor`.
-- `GET /api/sync?since=<seq>` devolve registros numa **janela** de `server_seq` (ver `05-api.md`); como o número é único no lar inteiro, a janela nunca pula linhas, mesmo com 10 tabelas.
+- `GET /api/sync?since=<seq>` devolve registros paginados por linhas, em ordem de `server_seq` (ver `05-api.md`); como o número é único no lar inteiro, a página nunca pula linhas, mesmo com 10 tabelas.
+- O cursor do cliente só avança pelo `cursor` do GET, nunca por outro número (a resposta do POST não traz cursor).
 - Teste obrigatório: gravações concorrentes nunca produzem `server_seq` repetido nem buracos que o cliente pule.
 
 ### Regras de gravação do sync (sem tabela extra)
@@ -27,6 +28,8 @@ A hora de gravação não serve como cursor: duas gravações quase simultâneas
   `INSERT ... ON CONFLICT(id) DO UPDATE SET ... WHERE <tabela>.household_id = :household AND <tabela>.deleted_at IS NULL AND excluded.client_updated_at > <tabela>.client_updated_at`. O número de linhas alteradas (`meta.changes`) diz se foi `applied` ou `ignored`. O filtro por `household_id` impede que um `id` de outro lar seja sobrescrito.
   Isso cobre, com uma coluna só, dois casos que "vale a última que chegou" quebraria: um celular que passou horas offline e envia uma edição velha, e um reenvio atrasado (resposta perdida na rede) de algo que o outro membro já alterou depois.
 - **Referências do mesmo lar:** ids citados no registro (`account_id`, `to_account_id`, `card_id`, `category_id`, `list_id`, `chore_id`, `recurring_rule_id`, `tag_ids`) precisam existir no mesmo household **ou ser criados por uma mutação anterior do mesmo lote**; senão a mutação é `rejected`. Teste obrigatório.
+  - **Pai já excluído** (ex.: A apaga uma lista enquanto B adiciona itens nela offline; A exclui um afazer enquanto B o marca como feito): a mutação é `ignored`, não `rejected`, com `current` (ou `null`). A exclusão vence, como em "exclusão é definitiva", e nada vai para "Não enviadas" (que bloquearia o logout por um caso normal). A leitura de validação já traz `deleted_at`, sem consulta extra. Teste obrigatório para lista de compras e afazer.
+  - Pai **arquivado** (conta, cartão, categoria, etiqueta) continua válido: arquivar não apaga.
   - A `outbox` envia as mutações na ordem em que foram criadas, então o pai (lista, categoria, etiqueta) sempre vai antes do filho, no mesmo lote ou num lote anterior.
   - Teste obrigatório: criar offline a lista fixa e 3 itens nela (ou uma categoria e uma despesa nela) e enviar tudo num lote só: todas as mutações `applied`.
 - **A regra vale para o registro inteiro, não por campo:** o aparelho envia o registro como o conhece. Se dois membros editarem campos diferentes do mesmo registro offline (A muda o valor, B muda a categoria), a edição mais recente grava o registro inteiro e a mudança da outra se perde, sem aviso. Aceito: com 2 pessoas é raro. Se incomodar, a solução é conflito por campo (ADR novo).
@@ -36,11 +39,14 @@ A hora de gravação não serve como cursor: duas gravações quase simultâneas
 - **Exclusão é definitiva:** upsert para registro já excluído é ignorado. Por isso o "desfazer" nunca depende de reverter uma exclusão no servidor: a `outbox` **segura exclusões até acabar a janela de desfazer** (`UNDO_WINDOW_MS`), e o desfazer só cancela a mutação local. Ações que se desfazem e refazem com o mesmo id (conclusão de afazer) usam um campo de estado (`undone_at`), não exclusão.
 - **Relógio do aparelho:** o cliente sempre usa `client_updated_at = max(agora, client_updated_at atual do registro + 1 ms)`, então editar algo que o aparelho já viu sempre vence, mesmo com o relógio um pouco atrasado. O servidor **nunca rejeita** por causa do relógio: valor no futuro é limitado à hora do servidor (`min(client_updated_at, agora)`) e gravado. Rejeitar tiraria a mutação da fila e perderia dados (regra 8 do `CLAUDE.md`).
 - **Sem divergência silenciosa:** para `ignored` e `rejected`, a resposta do POST traz a versão atual do registro no servidor (ou `null`, se ele não existir), e o cliente grava essa versão por cima da local. Assim o aparelho nunca fica mostrando uma edição que o servidor não aceitou. Teste obrigatório.
+- **Pendência local vence o que vem do servidor:** ao aplicar `current` ou as mudanças do GET, o cliente **pula** os registros que ainda têm mutação na `outbox` (edição feita durante o sync, exclusão retida na janela do "desfazer"). A versão local continua na tela até a mutação ser respondida; aí vale a resposta. Sem isso, o item excluído reapareceria durante os 5 s do "desfazer" e uma edição feita com o sync em andamento voltaria atrás. Ver `06-pwa-offline.md`.
 
 ### Época do banco (restaurações)
-- `sync_counter` tem também `epoch` (UUID). Toda resposta de `/api/sync` devolve o `epoch`, e o cliente o guarda junto com o cursor.
+- `sync_counter` tem também `epoch` (UUID). Toda resposta de `/api/sync` (GET e POST) devolve o `epoch`, e o cliente o guarda junto com o cursor.
 - Restaurar o banco (Time Travel ou arquivo JSON) volta o contador para trás; sem isso, os aparelhos pulariam as alterações novas e manteriam dados que o servidor não tem mais. Por isso **toda restauração gera um `epoch` novo** (passo do runbook).
 - Cliente que recebe `epoch` diferente: envia a `outbox`, apaga os dados locais sincronizados e baixa tudo de novo (`since` vazio).
+- Toda restauração deixa `sync_counter.value` **≥ maior `server_seq`** das tabelas restauradas (o `restore-from-json` mantém os `server_seq` do arquivo e grava o contador com o máximo deles). Senão, linhas com número maior que o contador nunca entrariam numa página do GET.
+- Rede de segurança: GET com `since` maior que o contador responde 409 `RESYNC_REQUIRED`, e o cliente age como se a época tivesse mudado. Cobre o intervalo entre o restore e o `new-epoch` e um restore em que o passo da época foi esquecido. Teste obrigatório.
 Valores monetários: `INTEGER` em centavos. Datas de calendário: `TEXT 'YYYY-MM-DD'`.
 
 ## Núcleo (fase 1b)
@@ -62,7 +68,10 @@ Fases indicadas por tabela/coluna. Colunas de fases futuras só entram na migrat
 **categories** (fase 3) — comuns + `name`, `kind` (`'expense'|'income'`), `icon`, `color`, `sort_order`, `archived_at`. Sem subcategorias.
 Seed: despesas — Mercado, Moradia, Contas da casa, Transporte, Saúde, Lazer, Restaurantes, Compras, Educação, Pets, Assinaturas, Outros; receitas — Salário, Extra, Rendimentos, Outros.
 
-**tags** (fase 3) — comuns + `name` (único por household, normalizado em minúsculas), `color`.
+**tags** (fase 3) — comuns + `name`, `name_key` (normalizado como em `shopping_items`: minúsculas, sem acentos e espaços extras), `color`, `archived_at`.
+- **Id determinístico:** UUID v5 de `household_id + name_key`. Se os dois membros criarem "viagem" offline, é o mesmo registro e a segunda gravação é `ignored`. Por isso **não há restrição UNIQUE de nome no banco**: com ela, a segunda criação falharia (`WRITE_FAILED`) e levaria junto, como referência inexistente, os lançamentos que citam a etiqueta.
+- O nome não muda depois de criado (FIN-07 não pede renomear): o id depende dele. Só a cor pode ser editada.
+- **Arquivar, nunca excluir:** como o id é determinístico e a exclusão é definitiva, uma etiqueta excluída nunca mais poderia ser criada com o mesmo nome. Arquivar (`archived_at`) a tira das sugestões; digitar o mesmo nome de novo grava o mesmo id com `archived_at` nulo e `client_updated_at` novo, e ela volta com os vínculos.
 
 **credit_cards** (fase 3, cartão mínimo) — comuns + `name`, `closing_day` (1–31), `due_day` (1–31), `payment_account_id`, `limit_cents` (opcional), `color`, `archived_at`.
 
@@ -102,13 +111,14 @@ Um ajuste é um **ponto de conferência**: "no fim do dia D, o saldo desta conta
 - `created_at` é a hora do aparelho em que o registro nasceu (enviada pelo cliente e nunca alterada depois).
 - A "diferença do ajuste" exibida na UI = valor informado − saldo calculado sem esse ajuste. É derivada, nunca armazenada.
 - Dois ajustes no mesmo dia: vale o de `created_at` mais recente.
+- **Risco aceito (relógio):** "criado antes ou depois do ajuste" compara `created_at` de aparelhos diferentes. Se o relógio de um celular estiver alguns minutos atrasado, um gasto lançado logo depois do ajuste do outro membro pode contar como "dentro" do ajuste e não reduzir o saldo. Com Android sincronizando a hora pela rede é raro, e o próximo ajuste corrige. Se incomodar, a solução é ordenar pela chegada ao servidor (ADR novo).
 - Testes obrigatórios para: lançamento atrasado antes do ajuste, depois do ajuste, no mesmo dia criado antes e criado depois do ajuste, ajuste excluído.
 
 Índices extras: `(household_id, date)`, `(household_id, account_id, date)`, `(household_id, card_id, invoice_month)`.
 
 ### Etiquetas: limitações aceitas
 `tag_ids` como lista dentro do lançamento foi escolhido por simplicidade de sync. Consequências conhecidas e aceitas:
-- Excluir etiqueta = soft delete na tabela `tags`; os lançamentos mantêm o id, e a UI e os relatórios ignoram ids de etiquetas excluídas ou desconhecidas. Restaurar a etiqueta faz os vínculos voltarem.
+- "Excluir" etiqueta na UI = arquivar (`archived_at`; ver **tags** acima); os lançamentos mantêm o id. A UI e os relatórios ignoram ids de etiquetas arquivadas ou desconhecidas. Criar de novo uma etiqueta com o mesmo nome a desarquiva, e os vínculos voltam.
 - Se os dois membros editarem as etiquetas **do mesmo lançamento** ao mesmo tempo offline, vale a última edição inteira (sem mesclar). Raro para 2 usuários.
 - Se um dia isso incomodar, migrar para tabela de ligação `transaction_tags` (ADR novo).
 

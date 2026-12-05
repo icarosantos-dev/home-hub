@@ -38,8 +38,8 @@ Objetivo: um "olá mundo" em produção com o pipeline funcionando. Sem funciona
 
 ## Fase 2 — Sync e lista de compras
 ### 2a — Sync e backup
-- [ ] Sync completo (SYNC-01): Dexie + outbox + `/api/sync` com cursor por janela, época, lotes de 10, backoff, retenção de exclusões para o "desfazer", versão do app (426, sem loop), `current` em `ignored`/`rejected` e lista "Não enviadas"
-- [ ] Testes de cenários offline: modo avião, dois aparelhos, reenvio atrasado, edição antiga, relógio adiantado e atrasado, restauração (época nova), API respondendo 429/503 (SEG-08), pai e filho criados no mesmo lote, lote com uma mutação que falha no banco
+- [ ] Sync completo (SYNC-01): Dexie + outbox + `/api/sync` com paginação por linhas, época (e 409 `RESYNC_REQUIRED`), lotes de 10, backoff, retenção de exclusões para o "desfazer", versão do app (426, sem loop), `current` em `ignored`/`rejected` (sem sobrescrever registro com pendência na `outbox`), pai excluído como `ignored` e lista "Não enviadas"
+- [ ] Testes de cenários offline: modo avião, dois aparelhos, reenvio atrasado, edição antiga, relógio adiantado e atrasado, restauração (época nova), API respondendo 429/503 (SEG-08), pai e filho criados no mesmo lote, lote com uma mutação que falha no banco, item adicionado offline numa lista apagada pelo outro, exclusão sincronizada durante a janela do "desfazer", carga inicial com muitos buracos na numeração
 - [ ] Testes de segurança do sync (SEG-01, 02, 06, 07)
 - [ ] **Exportação JSON/CSV + `restore-from-json` com teste de ida e volta** (GER-05, `14-backup.md`), genérica para todas as tabelas, antes de qualquer dado real
 **Pronto quando:** o teste de ida e volta da restauração passa e dois aparelhos convergem nos testes offline.

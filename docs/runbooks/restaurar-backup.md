@@ -13,7 +13,7 @@
 ## B. A partir de um arquivo exportado (JSON)
 1. `wrangler d1 create <banco>-restore`
 2. Aplicar as migrations no banco novo: `wrangler d1 migrations apply <banco>-restore --remote`
-3. `pnpm tsx scripts/restore-from-json.ts --db <banco>-restore --file backup-AAAA-MM-DD.json`. O script confere `schemaVersion` e as contagens, gera uma época nova e recria as contas de usuário com os mesmos ids e **senha temporária** (o arquivo exportado não contém senhas). Anote as senhas temporárias que ele mostra.
+3. `pnpm tsx scripts/restore-from-json.ts --db <banco>-restore --file backup-AAAA-MM-DD.json`. O script confere `schemaVersion` e as contagens, mantém os `server_seq` do arquivo, grava o contador com o maior deles, gera uma época nova e recria as contas de usuário com os mesmos ids e **senha temporária** (o arquivo exportado não contém senhas). Anote as senhas temporárias que ele mostra.
 4. Trocar o `database_id` em `wrangler.jsonc` para o banco restaurado (PR normal) e deixar o deploy publicar.
 5. Nos celulares: abrir o app; ele detecta a época nova e baixa tudo de novo. Entrar com a senha temporária e definir uma nova.
 6. Guardar o arquivo de volta em local seguro; não deixar cópia no repositório.
