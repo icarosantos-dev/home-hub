@@ -1,0 +1,152 @@
+# 04 — Modelo de dados (D1 / SQLite)
+
+## Regras comuns
+Toda tabela **sincronizável** tem:
+| Coluna | Tipo | Nota |
+|---|---|---|
+| `id` | TEXT PK | UUID v7 gerado no cliente (permite criar offline) |
+| `household_id` | TEXT NOT NULL | sempre definido pelo servidor a partir da sessão |
+| `created_by` | TEXT NOT NULL | user id |
+| `created_at` | TEXT | ISO UTC, hora do aparelho em que o registro nasceu; nunca muda |
+| `updated_at` | TEXT NOT NULL | ISO UTC, definido pelo **servidor** ao gravar (só para exibição) |
+| `server_seq` | INTEGER NOT NULL | número sequencial do servidor, **cursor do sync** (ver abaixo) |
+| `updated_by` | TEXT | user id |
+| `client_updated_at` | TEXT NOT NULL | ISO UTC, momento em que a pessoa editou no aparelho; decide qual edição vale (ver abaixo) |
+| `deleted_at` | TEXT NULL | soft delete (necessário para propagar exclusões no sync) |
+
+Índice obrigatório: `(household_id, server_seq)`.
+
+### Cursor do sync: `server_seq`, nunca a hora
+A hora de gravação não serve como cursor: duas gravações quase simultâneas podem ser lidas fora de ordem e uma alteração seria pulada para sempre. Por isso:
+- Tabela **sync_counter** (`household_id` PK, `value` INTEGER, `epoch` TEXT). Dentro de um `db.batch()` (transação única do D1, escritas serializadas) as consultas são preparadas antes, então o resultado de uma (`RETURNING`) **não** pode alimentar a seguinte. Por isso, para cada mutação o lote tem duas consultas: `UPDATE sync_counter SET value = value + 1 WHERE household_id = ?` e o upsert com `server_seq = (SELECT value FROM sync_counter WHERE household_id = ?)`. Mutação ignorada deixa um número sem uso; buracos são inofensivos, porque o cliente pede sempre `server_seq > cursor`.
+- `GET /api/sync?since=<seq>` devolve registros numa **janela** de `server_seq` (ver `05-api.md`); como o número é único no lar inteiro, a janela nunca pula linhas, mesmo com 10 tabelas.
+- Teste obrigatório: gravações concorrentes nunca produzem `server_seq` repetido nem buracos que o cliente pule.
+
+### Regras de gravação do sync (sem tabela extra)
+- **Vale a edição mais recente feita pela pessoa**, por registro: o servidor só aplica um upsert se `client_updated_at` da mutação for maior que o do registro gravado; senão responde `ignored`. A regra fica **no próprio SQL**, sem leitura prévia (evita corrida entre ler e gravar e economiza consultas):
+  `INSERT ... ON CONFLICT(id) DO UPDATE SET ... WHERE <tabela>.household_id = :household AND <tabela>.deleted_at IS NULL AND excluded.client_updated_at > <tabela>.client_updated_at`. O número de linhas alteradas (`meta.changes`) diz se foi `applied` ou `ignored`. O filtro por `household_id` impede que um `id` de outro lar seja sobrescrito.
+  Isso cobre, com uma coluna só, dois casos que "vale a última que chegou" quebraria: um celular que passou horas offline e envia uma edição velha, e um reenvio atrasado (resposta perdida na rede) de algo que o outro membro já alterou depois.
+- **Referências do mesmo lar:** ids citados no registro (`account_id`, `to_account_id`, `card_id`, `category_id`, `list_id`, `chore_id`, `recurring_rule_id`, `tag_ids`) precisam existir no mesmo household; senão a mutação é `rejected`. Teste obrigatório.
+- **Idempotente:** reenviar a mesma mutação tem o mesmo `client_updated_at`, então é ignorada na segunda vez.
+- **Só os campos enviados são gravados.** O upsert envia o registro como o aparelho conhece, e o servidor atualiza apenas as colunas presentes no payload. Assim, um app com versão um pouco antiga (que não conhece uma coluna nova) não apaga o valor que a versão nova gravou.
+- **Exclusão também filtra o lar no SQL:** `UPDATE <tabela> SET deleted_at = ?, server_seq = (...) WHERE id = ? AND household_id = :household AND deleted_at IS NULL`. Teste obrigatório: excluir um id de outro lar não altera nada.
+- **Exclusão é definitiva:** upsert para registro já excluído é ignorado. Por isso o "desfazer" nunca depende de reverter uma exclusão no servidor: a `outbox` **segura exclusões até acabar a janela de desfazer** (`UNDO_WINDOW_MS`), e o desfazer só cancela a mutação local. Ações que se desfazem e refazem com o mesmo id (conclusão de afazer) usam um campo de estado (`undone_at`), não exclusão.
+- **Relógio do aparelho:** o cliente sempre usa `client_updated_at = max(agora, client_updated_at atual do registro + 1 ms)`, então editar algo que o aparelho já viu sempre vence, mesmo com o relógio um pouco atrasado. O servidor **nunca rejeita** por causa do relógio: valor no futuro é limitado à hora do servidor (`min(client_updated_at, agora)`) e gravado. Rejeitar tiraria a mutação da fila e perderia dados (regra 8 do `CLAUDE.md`).
+- **Sem divergência silenciosa:** para `ignored` e `rejected`, a resposta do POST traz a versão atual do registro no servidor (ou `null`, se ele não existir), e o cliente grava essa versão por cima da local. Assim o aparelho nunca fica mostrando uma edição que o servidor não aceitou. Teste obrigatório.
+
+### Época do banco (restaurações)
+- `sync_counter` tem também `epoch` (UUID). Toda resposta de `/api/sync` devolve o `epoch`, e o cliente o guarda junto com o cursor.
+- Restaurar o banco (Time Travel ou arquivo JSON) volta o contador para trás; sem isso, os aparelhos pulariam as alterações novas e manteriam dados que o servidor não tem mais. Por isso **toda restauração gera um `epoch` novo** (passo do runbook).
+- Cliente que recebe `epoch` diferente: envia a `outbox`, apaga os dados locais sincronizados e baixa tudo de novo (`since` vazio).
+Valores monetários: `INTEGER` em centavos. Datas de calendário: `TEXT 'YYYY-MM-DD'`.
+
+## Núcleo (fase 1b)
+**households** — `id`, `name`, `currency` (`'BRL'`), `timezone` (IANA, definido ao criar o lar via script), `created_at`.
+
+**users** — `id`, `household_id`, `email` (UNIQUE, minúsculo), `display_name`, `password_hash`, `password_salt`, `password_iterations`, `color` (cor de identificação), `theme` (JSON: `{ themeId }`; `mode` entra com o modo complementar), `must_change_password` (0/1), `disabled_at`, `created_at`, `updated_at`.
+
+**sessions** — `id` (SHA-256 do token; o token em si só existe no cookie), `user_id`, `expires_at`, `created_at`, `last_seen_at`, `user_agent`. Sessões expiradas do usuário são apagadas a cada login (sem Cron).
+
+**login_attempts** — `key` (hash do e-mail de uma conta existente), `count`, `window_start` (rate limit por conta; o limite por IP fica na regra do WAF em `/api/*`; ver `07-autenticacao-e-seguranca.md`). Janelas vencidas são apagadas no próprio login.
+
+Não existe tabela de convites: contas só nascem pelo script do dono.
+
+## Finanças
+Fases indicadas por tabela/coluna. Colunas de fases futuras só entram na migration da fase correspondente.
+
+**accounts** (fase 3) — comuns + `name`, `type` (`checking|savings|wallet|other`), `opening_balance_cents` (INTEGER, pode ser negativo), `opening_date`, `color`, `sort_order`, `archived_at`.
+
+**categories** (fase 3) — comuns + `name`, `kind` (`'expense'|'income'`), `icon`, `color`, `sort_order`, `archived_at`. Sem subcategorias.
+Seed: despesas — Mercado, Moradia, Contas da casa, Transporte, Saúde, Lazer, Restaurantes, Compras, Educação, Pets, Assinaturas, Outros; receitas — Salário, Extra, Rendimentos, Outros.
+
+**tags** (fase 3) — comuns + `name` (único por household, normalizado em minúsculas), `color`.
+
+**credit_cards** (fase 3, cartão mínimo) — comuns + `name`, `closing_day` (1–31), `due_day` (1–31), `payment_account_id`, `limit_cents` (opcional), `color`, `archived_at`.
+
+**transactions** (fase 3, colunas extras nas fases 5–7) — comuns +
+| Coluna | Tipo | Fase | Nota |
+|---|---|---|---|
+| `kind` | TEXT | 3 | `expense`, `income`, `transfer`, `adjustment`, `card_payment` |
+| `amount_cents` | INTEGER NULL | 3 | > 0; **nulo** em `adjustment` (a diferença é calculada, nunca gravada) |
+| `reported_balance_cents` | INTEGER NULL | 3 | só em `adjustment`: saldo informado pelo usuário (pode ser negativo) |
+| `date` | TEXT | 3 | `YYYY-MM-DD`; data da compra/movimento |
+| `account_id` | TEXT NULL | 3 | conta de origem (despesa, transferência, pagamento de fatura) ou destino (receita, ajuste) |
+| `to_account_id` | TEXT NULL | 3 | destino da transferência |
+| `card_id` | TEXT NULL | 3 | cartão (despesa no cartão ou destino do pagamento de fatura) |
+| `invoice_month` | TEXT NULL | 3 | `YYYY-MM` da fatura (mês de vencimento), calculado na criação e recalculado na edição |
+| `installment_group_id` | TEXT NULL | 5 | agrupa as parcelas da mesma compra |
+| `installment_number` / `installment_count` | INTEGER NULL | 5 | ex.: 3 / 10 |
+| `category_id` | TEXT NULL | 3 | obrigatório para `expense` e `income` |
+| `tag_ids` | TEXT | 3 | JSON array de ids de `tags` (agregação por etiqueta é feita no cliente; limitações abaixo) |
+| `member_id` | TEXT | 3 | quem pagou / recebeu |
+| `description`, `notes` | TEXT | 3 | opcionais |
+| `status` | TEXT | 3 | `confirmed` (padrão) ou `planned` (fase 6) |
+| `recurring_rule_id` | TEXT NULL | 6 | origem do previsto |
+| `reconciled_at`, `reconciled_by` | TEXT NULL | 7 | conferência com o extrato |
+
+Regras de integridade (validadas por Zod e testadas):
+- `expense`: exatamente um entre `account_id` e `card_id`.
+- `income`: `account_id` obrigatório, `card_id` nulo.
+- `adjustment`: `account_id` e `reported_balance_cents` obrigatórios; `amount_cents`, categoria e cartão nulos.
+- `transfer`: `account_id` ≠ `to_account_id`, ambos obrigatórios, sem categoria.
+- `card_payment`: `account_id` (de onde sai) + `card_id` + `invoice_month`, sem categoria.
+- Totais do painel (receitas/despesas) consideram só `income` e `expense` confirmados; `transfer`, `card_payment` e `adjustment` nunca entram neles.
+
+### Saldo de conta e ajustes (`src/shared/balances.ts`)
+Um ajuste é um **ponto de conferência**: "no fim do dia D, o saldo desta conta era X".
+- Saldo em qualquer data = `reported_balance_cents` do último ajuste com data ≤ essa data (ou o saldo inicial, se não houver ajuste) + movimentos confirmados com data **posterior** ao ajuste + movimentos **da mesma data** criados (`created_at`) **depois** do ajuste.
+- Movimentos com data anterior ao ajuste, ou da mesma data e criados antes dele, já estão "dentro" do valor informado. Isso torna o ajuste correto quando o outro celular sincroniza depois um lançamento antigo (offline) e evita que um gasto de hoje, lançado depois do ajuste de hoje, "suma" do saldo.
+- `created_at` é a hora do aparelho em que o registro nasceu (enviada pelo cliente e nunca alterada depois).
+- A "diferença do ajuste" exibida na UI = valor informado − saldo calculado sem esse ajuste. É derivada, nunca armazenada.
+- Dois ajustes no mesmo dia: vale o de `created_at` mais recente.
+- Testes obrigatórios para: lançamento atrasado antes do ajuste, depois do ajuste, no mesmo dia criado antes e criado depois do ajuste, ajuste excluído.
+
+Índices extras: `(household_id, date)`, `(household_id, account_id, date)`, `(household_id, card_id, invoice_month)`.
+
+### Etiquetas: limitações aceitas
+`tag_ids` como lista dentro do lançamento foi escolhido por simplicidade de sync. Consequências conhecidas e aceitas:
+- Excluir etiqueta = soft delete na tabela `tags`; os lançamentos mantêm o id, e a UI e os relatórios ignoram ids de etiquetas excluídas ou desconhecidas. Restaurar a etiqueta faz os vínculos voltarem.
+- Se os dois membros editarem as etiquetas **do mesmo lançamento** ao mesmo tempo offline, vale a última edição inteira (sem mesclar). Raro para 2 usuários.
+- Se um dia isso incomodar, migrar para tabela de ligação `transaction_tags` (ADR novo).
+
+### Regra da fatura (`src/shared/invoice.ts`, fase 3, com pagamento; parcelas na fase 5)
+- Compra com dia **antes** do `closing_day` entra na fatura que fecha naquele mês; no dia do fechamento ou depois, na do mês seguinte.
+- `closing_day` maior que o último dia do mês vale como último dia (ex.: 31 em fevereiro).
+- Mês da fatura = mês do vencimento: se `due_day` > `closing_day`, vence no mesmo mês do fechamento; senão, no mês seguinte.
+- Parcela *i* (começando em 1) vai para `invoice_month` da compra + (*i* − 1) meses, com `date` = data da compra + (*i* − 1) meses (dia ajustado ao fim do mês quando necessário).
+- `invoice_month` é recalculado sempre que a data ou o cartão do lançamento mudam (função pura, chamada na criação e na edição). Mudar o dia de fechamento do cartão não recalcula lançamentos antigos.
+- Total da fatura = soma das despesas com aquele `card_id` + `invoice_month`. Pago = soma dos `card_payment` daquela fatura. Status: aberta (antes do fechamento), fechada, paga, paga parcialmente.
+- **A confirmar com os cartões reais** na fase 3: alguns bancos tratam compras do dia do fechamento de forma diferente. Se for o caso, adicionar campo por cartão.
+
+### Previstos (fase 6)
+**recurring_rules** — comuns + `kind` (`expense|income`), `description`, `amount_cents` (estimado), `category_id`, `account_id` ou `card_id`, `member_id`, `tag_ids`, `frequency` (`monthly|yearly`), `day_of_month`, `month_of_year` (anual), `start_date`, `end_date`, `active`.
+- Ocorrências viram `transactions` com `status = 'planned'` e `recurring_rule_id`.
+- **Idempotência offline:** o `id` da ocorrência é determinístico (UUID v5 de `rule_id + YYYY-MM`). Se os dois celulares gerarem a mesma ocorrência offline, é o mesmo registro e o sync faz upsert sem duplicar.
+- **A geração nunca vence uma edição humana:** a ocorrência gerada sai com `client_updated_at` fixo (`GENERATED_CLIENT_UPDATED_AT = '1970-01-01T00:00:00Z'`). Assim, se um membro já confirmou ou editou a ocorrência, a versão gerada depois pelo outro celular é `ignored`. O gerador também não cria localmente uma ocorrência que já exista no banco local. Teste obrigatório: A confirma, B (offline) gera depois, os dois sincronizam, a confirmação permanece.
+- Geração no cliente ao sincronizar (até 2 meses à frente). Sem necessidade de Cron Trigger.
+- Editar a regra altera só ocorrências futuras ainda previstas.
+
+## Lista de compras (fase 2)
+**shopping_lists** — comuns + `name`, `kind` (`fixed` | `custom`), `fixed_key` (`market` | `pharmacy` | NULL).
+- As duas listas fixas têm ids determinísticos (UUID v5 de `household_id + fixed_key`), então nunca duplicam. São criadas **pelo cliente**, ao terminar uma sincronização, se ainda não existirem no banco local, com `client_updated_at` fixo antigo (`GENERATED_CLIENT_UPDATED_AT`, igual aos previstos). Se os dois celulares criarem ao mesmo tempo, é o mesmo registro e a segunda gravação é `ignored`. Não há migration de dados nem passo no `create-user` (a migration é pública e não pode conter o id do lar; o SQLite também não calcula UUID v5).
+- Servidor rejeita renomear ou excluir lista `fixed`.
+- Ordem calculada na UI: fixas (mercado, farmácia) e depois `custom` por nome.
+
+**shopping_items** — comuns + `list_id`, `name`, `name_key` (nome normalizado: minúsculas, sem acentos e espaços extras; usado para repetidos, sugestões e frequentes), `quantity` (REAL NULL), `unit` (TEXT NULL), `note` (TEXT NULL), `checked_at`, `checked_by`, `cleared_at` (preenchido por "limpar comprados").
+- Pendente: `checked_at` nulo e `cleared_at` nulo. Comprado (riscado): `checked_at` preenchido e `cleared_at` nulo. Histórico: `cleared_at` preenchido.
+- Sugestões e frequentes calculados no cliente a partir dos itens da mesma lista (inclusive histórico), agrupando por `name_key`. Funções puras em `src/shared/shopping.ts`, testadas.
+- Excluir uma lista `custom` faz soft delete da lista e dos itens dela.
+
+## Afazeres (fase 4)
+**chores** — comuns + `title`, `due_date` (NULL = sem data), `recurrence` (`daily` | `weekly` | `monthly` | `yearly` | NULL; exige `due_date`), `done_at` (só para afazer sem repetição; preenchido = não aparece mais na lista).
+
+**chore_completions** — comuns + `chore_id`, `completed_by`, `completed_at`, `due_date` (data da ocorrência feita), `undone_at` (NULL = vale).
+- `id` determinístico: UUID v5 de `chore_id + due_date` (ou `chore_id + 'once'` sem data). Se os dois marcarem o mesmo afazer offline, é o mesmo registro e o histórico não duplica.
+- Ao marcar um afazer com repetição: grava a conclusão e avança `chores.due_date` para a próxima ocorrência (`src/shared/recurrence.ts`, função pura testada: fim de mês, 29/02, virada de ano). Sem repetição: grava a conclusão e preenche `done_at`.
+- "Desfazer" preenche `undone_at` (não exclui) e volta `due_date`/`done_at` ao valor anterior. Marcar de novo a mesma ocorrência limpa `undone_at` com um `client_updated_at` novo. Nunca usar soft delete aqui: como o id é determinístico, uma conclusão excluída nunca mais poderia ser gravada (exclusão é definitiva). O histórico "Feitos" ignora conclusões com `undone_at`.
+
+## Migrations
+- Geradas com `drizzle-kit generate` a partir de `src/worker/db/schema.ts`, aplicadas com `wrangler d1 migrations apply`.
+- Uma migration aplicada nunca é editada; corrija com uma nova.
+- Migrations só **adicionam** tabelas e colunas (opcionais ou com padrão). Nunca renomear nem apagar (ver `06-pwa-offline.md`).
+- Seed de desenvolvimento em `scripts/seed-dev.ts`.

@@ -1,0 +1,101 @@
+# 08 — Temas e UI
+
+## Tema por usuário
+Cada pessoa vê **o mesmo app** (mesmos menus, nomes de seções, telas e fluxos) com **visual próprio**: cores, ícones e estilos. O tema é escolhido por usuário e vale em qualquer aparelho em que ela entrar.
+
+### O que um tema controla
+| Aspecto | Exemplos | Como |
+|---|---|---|
+| Cores | fundo, superfícies, texto, destaque, sucesso/erro, cores de gráfico | tokens CSS (`--color-*`) |
+| Ícones | conjunto e estilo dos ícones (traço fino, preenchido, duotone, arredondado) | mapa de ícones do tema |
+| Forma | arredondamento de cantos, espessura de bordas, sombras | tokens (`--radius-*`, `--border-*`, `--shadow-*`) |
+| Tipografia | família, peso, tamanho base | tokens (`--font-*`), fontes auto-hospedadas |
+| Modo | um modo por tema na v1 (`tema-a` claro, `tema-b` escuro) | modo complementar e "seguir o sistema" são ideia futura |
+
+O tema **não** muda: textos, ordem dos menus, telas, espaçamentos, animações, regras de negócio, layout estrutural.
+
+### Estrutura
+```
+src/client/theme/
+├── contract.ts          # lista de tokens e nomes de ícones que TODO tema precisa fornecer (tipado)
+├── ThemeProvider.tsx    # aplica o tema do usuário logado
+├── Icon.tsx             # <Icon name="finances" /> -> resolve no mapa do tema ativo
+└── themes/
+    ├── tema-a/
+    │   ├── tokens.css   # [data-theme="tema-a"] { --color-...; --radius-...; }
+    │   ├── icons.ts     # { finances: ..., shopping: ..., chores: ..., add: ..., category.mercado: ... }
+    │   └── meta.ts      # id, nome exibido, prévia
+    └── tema-b/ ...
+```
+Regras para o código:
+- **Componentes nunca usam cor, raio, fonte ou ícone direto.** Só tokens (via Tailwind ligado às variáveis) e `<Icon name="..." />` com **nomes semânticos** (`finances`, `add`, `expense`, `income`, `category.transport`...). Um lint impede importar bibliotecas de ícones fora de `theme/themes/*`.
+- `contract.ts` é a fonte da verdade: um tema só compila se fornecer todos os tokens e ícones. Teste automatizado percorre todos os temas.
+- Ícones de categoria também são nomes semânticos, então mudam com o tema.
+- Bibliotecas de ícones livres e tree-shakable (ex.: Lucide, Phosphor, Tabler). Cada tema importa só os ícones do seu mapa.
+- Os dois temas vão juntos no app (são pequenos; sem carregamento sob demanda). Fontes ficam no cache do service worker (funciona offline).
+- Nomes de temas são genéricos (`tema-a`, `oceano`...), **nunca nomes de pessoas** (repositório público).
+
+### Escolha e persistência
+- Preferência em `users.theme`: `{ "themeId": "<id>" }` (o campo `mode` entra quando existir o modo complementar) + `users.color` (cor de identificação da pessoa nos gráficos e listas, visível para os dois, independente do tema).
+- Configurações mostram prévia de cada tema antes de aplicar.
+- Sem "piscar": script inline mínimo no `index.html` lê `themeId` do `localStorage` e define `data-theme` em `<html>` antes de renderizar. Após login/sync, o tema do servidor prevalece.
+- Aparelho compartilhado: ao trocar de usuário, o tema troca junto.
+
+### Temas iniciais (D-03, decidido em 2026-12-05)
+Dois temas completos na fase 1b (um para cada membro). **Layout idêntico**: o tema A é a base, e o B troca só tokens e detalhes decorativos. Referência visual (tela Início): mockups em `docs/temp/temas/` (fora do git) e no canvas de design do projeto.
+
+**Layout comum (não muda entre temas):** cartões com cantos de 28 px e sombra; saudação com avatar redondo de 56 px no topo; cartão de destaque "Saldo do mês" com entradas e saídas em "bolhas"; blocos "Contas a vencer" e um par de cartões Compras/Afazeres; barra inferior flutuante (margem 12 px, cantos 28 px, aba ativa com pílula); botão "+" redondo de 62 px acima da barra.
+
+| Token / detalhe | `tema-a` "Rosa" (modo claro) | `tema-b` "Grafite" (modo escuro) |
+|---|---|---|
+| Clima | feminino, conto de fadas de animação, gatinhos | sóbrio e elegante, cinza e preto |
+| Fonte títulos / texto | Fredoka 600 / Nunito 600–800 | Sora 600 / Manrope 500–800 |
+| Fundo | `oklch(0.97 0.025 350)` + bolhas rosadas suaves | `oklch(0.15 0.003 260)` + bolhas grafite suaves |
+| Superfície (cartões, barra) | `#fff` | `oklch(0.22 0.004 260)` |
+| Texto / texto secundário | `oklch(0.32 0.09 350)` / `oklch(0.45 0.08 350)` | `oklch(0.95 0.003 260)` / `oklch(0.74 0.004 260)` |
+| Destaque (links, aba ativa, ícones) | rosa `oklch(0.52 0.19 355)` | prata `oklch(0.90 0.004 260)` |
+| Fundo dos ícones | `oklch(0.94 0.04 350)` | `oklch(0.29 0.004 260)` |
+| Cartão "Saldo do mês" | degradê rosa → magenta, texto branco | degradê grafite, texto branco |
+| Botão "+" | rosa com texto branco | degradê prata com ícone escuro |
+| Atenção (atrasado) | `oklch(0.48 0.18 25)` | `oklch(0.78 0.11 30)` |
+| Ícones | traço arredondado 2,4 | traço 1,8 |
+| Avatar | rosto de gatinho (ilustração original) | inicial com anel cinza |
+| Detalhe decorativo | orelhas de gato no cartão do saldo, patinha no rótulo, brilhos e patinhas no fundo | brilho metálico no cartão do saldo, losangos pequenos |
+
+Regras:
+- Ilustrações **originais** (nada de personagens ou marcas de terceiros: o repositório é público).
+- Detalhes decorativos são opcionais no contrato (`decorations` em `meta.ts`); os componentes nunca dependem deles.
+- Fontes com licença livre (OFL), auto-hospedadas.
+- **Um modo por tema na v1:** `tema-a` só claro, `tema-b` só escuro, como aprovado. O modo complementar (escuro do A, claro do B) fica como ideia futura; o contrato de tokens já permite adicioná-lo sem mexer em componentes.
+
+Novos temas = nova pasta em `themes/`, sem mexer em componentes.
+
+### Qualidade
+- Todo tema passa contraste WCAG AA no seu modo (teste automatizado sobre os tokens).
+
+## Navegação (mobile-first)
+- Barra inferior com 4 abas: **Início** (resumo do mês + pendências), **Finanças**, **Compras**, **Afazeres**. Configurações pelo avatar no topo.
+- Botão flutuante "+" contextual (nova despesa, novo item, nova tarefa).
+- Desktop (só consulta): o mesmo layout mobile, centralizado com largura máxima (~480 px). Sem layout próprio para desktop.
+
+## Telas principais
+| Tela | Conteúdo |
+|---|---|
+| Início | resumo financeiro do mês, contas vencendo, afazeres atrasados e de hoje, itens nas listas de compras |
+| Finanças › Painel | 1) resumo do mês 2) previsão do fim do mês 3) contas a pagar 4) saldos das contas; atalhos para cartões, categorias, evolução e etiquetas |
+| Finanças › Contas e cartões | saldo por conta, ajuste/conferência, fatura de cada cartão |
+| Finanças › Lançamentos | lista por dia, filtros, busca |
+| Novo lançamento | teclado numérico grande, tipo (despesa/receita/transferência), conta ou cartão, chips de categoria, etiquetas, parcelas |
+| Compras | listas (Mercado, Farmácia, outras) → itens em ordem alfabética com check grande, comprados riscados no fim, "limpar comprados", sugestões ao digitar, frequentes, puxar para atualizar |
+| Afazeres | lista única (atrasados, hoje, futuros, sem data), marcar como feito com desfazer, tela "Feitos" |
+| Configurações | perfil, tema, trocar senha, categorias, instalar app, exportar dados, "Não enviadas" (alterações recusadas pelo servidor, para revisar; só aparece se houver), sair |
+
+## Acessibilidade e interação
+- Alvos de toque ≥ 44 px; foco visível; rótulos em todos os campos.
+- Respeitar `prefers-reduced-motion`.
+- Valores monetários com fonte tabular.
+- Feedback imediato (otimista) em toda ação, já que a escrita é local.
+
+## Gráficos
+- Biblioteca: decisão D-02 em `09-roadmap.md`.
+- Cores por categoria vêm de `categories.color`; por pessoa, de `users.color`.

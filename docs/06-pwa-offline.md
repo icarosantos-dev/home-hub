@@ -1,0 +1,48 @@
+# 06 — PWA e offline
+
+## Instalação
+- `manifest.webmanifest`: nome, cores e descrição vindos de `.env.*` (ver `15-configuracao-local.md`), `display: standalone`, `start_url: /`, ícones 192/512 + maskable, `theme_color` neutro.
+- Android/Chrome: prompt de instalação próprio (`beforeinstallprompt`) com botão "Instalar app" em Configurações. Ícones maskable obrigatórios.
+- iOS fica fora do escopo de testes (os membros usam Android); só o mínimo (`apple-touch-icon`).
+
+## Service worker (vite-plugin-pwa / Workbox)
+- **App shell** (HTML/JS/CSS/ícones/fontes): precache, estratégia cache-first; atualização com aviso "Nova versão disponível — Atualizar".
+- **`/api/*`**: nunca cacheado pelo SW (os dados vivem no IndexedDB).
+- Navegação offline: fallback para `index.html`.
+
+## Dados locais (Dexie / IndexedDB)
+- Uma tabela local para cada tabela sincronizável + `outbox` + `meta` (cursor, usuário, tema).
+- A UI lê só do banco local (reatividade com `useLiveQuery`).
+- **Um usuário por aparelho.** Cada membro usa o próprio celular; não há troca de usuário com dados de outro na fila.
+- Logout apaga o banco local **somente depois** que a `outbox` estiver vazia (ver AUTH-03). Sem rede e com pendências, o logout fica bloqueado.
+- Sessão expirada ou inválida (resposta 401): o app mantém banco local e `outbox` intactos, pede login e retoma o envio. Se entrar outro usuário com a `outbox` ainda cheia, o login é recusado com a mensagem do AUTH-03 (nada é descartado).
+- Na primeira abertura após o login o app pede `navigator.storage.persist()`, para o Android não limpar o banco local por falta de espaço.
+
+## Outbox e sincronização
+1. Ação do usuário → grava no Dexie **e** adiciona mutação na `outbox` (mesma transação local). Exclusões ficam retidas na `outbox` até acabar a janela de "desfazer" (`UNDO_WINDOW_MS`, ex.: 5 s); desfazer dentro da janela só remove a mutação local, sem nada ir ao servidor.
+2. `SyncManager` dispara: ao abrir, ao ficar online (`online` event), ao voltar foco, após cada mutação (debounce 1 s) e ao **puxar a tela para baixo**. Sem atualização periódica (COMP-10).
+3. Envia a outbox em lotes (`POST /api/sync`) → remove da fila as mutações respondidas; em `ignored`/`rejected`, grava por cima da local a versão `current` do servidor; `rejected` vai para a lista "Não enviadas" em Configurações → busca mudanças (`GET /api/sync?since=`) → aplica localmente → salva novo cursor.
+4. Falha de rede ou servidor indisponível (sem resposta, 429, 5xx, erro da Cloudflare): trata como offline e tenta de novo com backoff exponencial, sem perder a fila e sem travar a UI (SEG-08). Background Sync (enviar com o app fechado) fica como ideia futura: os gatilhos acima já cobrem o uso normal.
+5. Indicador discreto na UI: "sincronizado", "pendente (3)", "offline".
+
+## Compatibilidade entre versões do app e do servidor
+O app fica em cache no celular e pode ficar dias sem atualizar, enquanto o servidor já mudou.
+- Toda chamada à API envia `X-Client-Schema: <n>` (versão do formato dos dados, inteiro definido em `src/shared/schema-version.ts`).
+- O servidor tem `MIN_CLIENT_SCHEMA`. Abaixo disso responde **426** com `{ "error": { "code": "CLIENT_OUTDATED" } }`.
+- Ao receber 426, o app **não** descarta a fila: força a atualização do service worker, recarrega e reenvia. Só **uma** tentativa automática por abertura do app; se o 426 voltar, mostra "Atualize o app" com um botão, sem recarregar em loop. O banco local evolui pelas versões do Dexie.
+- Migração do conteúdo da `outbox` entre versões **não é construída agora**: com migrations só aditivas e "só campos enviados", mutações antigas continuam válidas. Ela só entra (com teste) no dia em que `MIN_CLIENT_SCHEMA` subir pela primeira vez.
+- **Migrations só adicionam**: novas tabelas e novas colunas opcionais (ou com valor padrão). Nunca renomear nem apagar coluna ou tabela; o que ficar sem uso continua lá. Assim um app um pouco antigo continua funcionando.
+- `MIN_CLIENT_SCHEMA` só sobe quando uma mudança realmente quebraria o app antigo (ex.: campo novo obrigatório).
+
+## Edições simultâneas
+- Regra única: **vale a edição mais recente feita pela pessoa** (`client_updated_at`, sempre maior que o do registro que o aparelho já conhece), registro por registro, mesmo que chegue antes ao servidor a edição mais antiga. Sem tela de conflito nem aviso: com 2 pessoas, editar o mesmo registro ao mesmo tempo é raro.
+- Exceção: **exclusão é definitiva**. Alteração que chegue depois para um registro excluído é ignorada.
+- Depois de enviar, o cliente grava `current` das mutações não aplicadas e baixa as mudanças (`GET /api/sync`), então os dois aparelhos convergem para o mesmo estado.
+
+## Restauração do banco
+Se o servidor responder com `epoch` diferente do guardado, o app envia a `outbox`, limpa os dados sincronizados e baixa tudo de novo. Ver `04-modelo-de-dados.md`.
+
+## Por fase
+- **Fase 1b:** app shell offline + login + tema em cache. Perfil e tema usam a API direto (`/api/me`), sem outbox.
+- **Fase 2 (lista de compras):** sync completo nasce aqui, com dados de baixo risco: outbox, cursor por janela, época, lotes, backoff, retenção de exclusões, versão do app (426) e os testes de cenários offline (modo avião, dois aparelhos, reenvio atrasado, restauração).
+- **Fases 3–7:** cada módulo nasce usando o banco local e o sync já validado.

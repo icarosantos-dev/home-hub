@@ -1,0 +1,101 @@
+# 09 — Roadmap
+
+Cada fase termina com deploy em produção e o módulo **em uso real**. Toda fase que cria campos ou rotas novos inclui os testes SEG da sua superfície (`12-qualidade-e-testes.md` › Testes de segurança). A conferência de um módulo (ex.: um mês de saldos batendo) pode correr em paralelo à fase seguinte; ela não trava o início da próxima. Toda fase segue `12-qualidade-e-testes.md`: testes antes do código. Ao fechar a fase: mutação de `src/shared` acima da meta e Floorplan atualizado (com health check).
+
+Ordem revisada em 2026-12-05 (revisão técnica): a lista de compras vem antes das finanças para ser o **piloto do sync** com dados de baixo risco; finanças já nascem com cartão mínimo, para o mês ficar completo; afazeres, que são pequenos, vêm logo depois.
+
+## Fase 0 — Especificação (atual)
+- [x] Docs revisados e decisões dos ADRs aceitas
+- [x] Detalhar a lista de compras (entrevista feita em 05/12/2026)
+- [x] Detalhar os afazeres (entrevista feita em 05/12/2026)
+- [x] **Antes de qualquer código (pedido do dono):** definir o visual dos dois temas (D-03) — ver `08-temas-e-ui.md`
+- [x] Revisões técnicas das specs aplicadas (duas rodadas, 05/12/2026)
+- [ ] Repositório público criado no GitHub com esta estrutura (autor dos commits com e-mail `noreply` do GitHub; ver `10-convencoes.md` › Dados sensíveis)
+
+## Fase 1 — Base instalável
+### 1a — Infraestrutura mínima
+Objetivo: um "olá mundo" em produção com o pipeline funcionando. Sem funcionalidade de usuário.
+- [ ] Projeto Vite + React + TS + Tailwind; Worker Hono servindo a SPA; `/api/health`
+- [ ] `.env.dev`/`.env.prod` e **Secrets** do ambiente `production` no GitHub (`15-configuracao-local.md`); domínio no painel da Cloudflare
+- [ ] Lint/format (decisão D-01), typecheck, Vitest; hooks locais (lefthook) com gitleaks e lista de palavras proibidas
+- [ ] Validar o risco R-05 (domínio x deploy) com um exemplo mínimo
+- [ ] CI (lint, typecheck, testes, build, dados pessoais, `check:docs`, `pnpm audit`) com actions fixadas por SHA e `permissions` mínimas (SEG-09), e deploy automático do `main` com migrations, smoke test e rollback, **sem imprimir URL nem valores no log**; `main` protegida
+- [ ] `pnpm dev:phone` (túnel HTTPS temporário para testar no celular)
+**Pronto quando:** um PR de exemplo passa pelos portões e vai para produção sozinho, e o log do workflow não mostra domínio nem nome do app.
+
+### 1b — Login, temas e PWA
+- [ ] **Primeiro:** validar o risco R-06 (PBKDF2 x limite de 10 ms de CPU) com uma medição em produção
+- [ ] Schema núcleo (households, users, sessions, login_attempts, sync_counter com época) + migrations
+- [ ] Scripts `create-user` e `disable-user`; login (rate limit por conta no D1 + regra gratuita do WAF por IP, tempo igual para e-mail inexistente), logout, troca obrigatória de senha temporária, `/api/me`
+- [ ] Layout com navegação inferior e páginas vazias dos módulos
+- [ ] Contrato de tema + dois temas, **um modo cada** (`tema-a` claro, `tema-b` escuro) (TEMA-01..03)
+- [ ] PWA instalável, app shell offline, aviso de nova versão, `navigator.storage.persist()`; CSP com hash do script de tema via `_headers` gerado no build
+- [ ] Testing Library e Playwright configurados (primeiro E2E de fumaça: login)
+- [ ] Resistência a ataques da base (SEG-01, 02, 03, 04, 05, 07, 10, 11): lint de segurança, limites de entrada, cabeçalhos em `_headers` e no Hono, testes `*.security.test.ts` do login
+- [ ] Painel da Cloudflare (dono, com aviso do Claude Code): HTTPS + HSTS, Free Managed Ruleset, rate limiting em `/api/*`, alerta de DDoS por e-mail (`07-autenticacao-e-seguranca.md` › Resistência a ataques)
+- [ ] Floorplan gerado a partir do código; validar o risco R-02
+**Pronto quando:** os dois conseguem instalar o app no celular, entrar, ver seu tema e abrir o app sem internet.
+
+## Fase 2 — Sync e lista de compras
+### 2a — Sync e backup
+- [ ] Sync completo (SYNC-01): Dexie + outbox + `/api/sync` com cursor por janela, época, lotes de 10, backoff, retenção de exclusões para o "desfazer", versão do app (426, sem loop), `current` em `ignored`/`rejected` e lista "Não enviadas"
+- [ ] Testes de cenários offline: modo avião, dois aparelhos, reenvio atrasado, edição antiga, relógio adiantado e atrasado, restauração (época nova), API respondendo 429/503 (SEG-08)
+- [ ] Testes de segurança do sync (SEG-01, 02, 06, 07)
+- [ ] **Exportação JSON/CSV + `restore-from-json` com teste de ida e volta** (GER-05, `14-backup.md`), genérica para todas as tabelas, antes de qualquer dado real
+**Pronto quando:** o teste de ida e volta da restauração passa e dois aparelhos convergem nos testes offline.
+
+### 2b — Lista de compras
+- [ ] Listas fixas (criadas pelo cliente, ver `04-modelo-de-dados.md`) e próprias, itens, marcar e limpar comprados (COMP-01..05)
+- [ ] Sugestões, frequentes e aviso de repetido (COMP-06..08)
+- [ ] Offline total e puxar para atualizar (COMP-09, COMP-10)
+**Pronto quando:** uma ida ao mercado sem sinal funciona do começo ao fim, e o outro celular vê as mudanças depois.
+
+## Fase 3 — Finanças básicas com cartão mínimo (F1)
+- [ ] Contas com saldo inicial (FIN-01)
+- [ ] Despesas, receitas e transferências (FIN-02..05)
+- [ ] Cartões (cadastro) e gasto no cartão pela data da compra, com mês da fatura calculado (FIN-11, FIN-12, regra do FIN-13); validar o risco R-03 com os cartões reais
+- [ ] Pagamento de fatura (FIN-15), para a conta corrente bater com o banco desde já
+- [ ] Categorias (seed + CRUD) e etiquetas (FIN-06, FIN-07)
+- [ ] Ajuste rápido de saldo (FIN-08)
+- [ ] Extrato do mês com filtros (FIN-09)
+- [ ] Painel: resumo do mês e saldos (FIN-10) e tela Início
+**Pronto quando:** os dois registram todos os gastos do mês, inclusive no cartão. A conferência "um mês inteiro com saldos batendo com os bancos" corre em paralelo à fase 4.
+
+## Fase 4 — Afazeres
+- [ ] Lista de afazeres com data e repetição opcionais (AF-01..04)
+- [ ] Histórico "Feitos" e avisos dentro do app (AF-05, AF-06)
+**Pronto quando:** os dois usam a lista para lembrar um ao outro, e os afazeres repetidos reaparecem sozinhos.
+
+## Fase 5 — Faturas e parcelas (F2)
+- [ ] Tela da fatura: atual, próxima e anteriores, com status (FIN-13, FIN-15)
+- [ ] Parcelamento (FIN-14)
+**Pronto quando:** a fatura do app bate com a do banco em pelo menos um ciclo completo.
+
+## Fase 6 — Previsão e contas a pagar (F3)
+- [ ] Recorrentes previstos com geração idempotente que nunca sobrescreve edição humana (FIN-16, FIN-17)
+- [ ] Contas a pagar e receitas previstas (FIN-18, FIN-19)
+- [ ] Previsão do fim do mês e alertas no app (FIN-20, FIN-21)
+**Pronto quando:** as contas fixas do mês aparecem sozinhas e a previsão do fim do mês fica a poucos reais do real.
+
+## Fase 7 — Relatórios e conferência (F4)
+- [ ] Gastos por categoria, evolução mensal, totais por etiqueta (FIN-23..25)
+- [ ] Conferência detalhada com o extrato (FIN-22), por último: pode ser cortada se o ajuste rápido (FIN-08) bastar
+- [ ] Revisar a lista de ideias futuras com o dono
+
+## Riscos a validar
+| ID | Risco | Quando validar | Plano B |
+|---|---|---|---|
+| R-02 | Floorplan não ligar telas às rotas Hono | Fase 1b | Ajustar `floorplan/architecture.json` à mão e registrar em `13-...` |
+| R-03 | Regra de fechamento de fatura diferente nos cartões reais | Fase 3 | Campo por cartão para o comportamento no dia do fechamento |
+| R-05 | Domínio configurado no painel ser removido ou alterado por um `wrangler deploy` | Fase 1a | Declarar o domínio no `wrangler.jsonc` a partir de um **Secret** do CI (nunca Variable), sem imprimi-lo no log, mantendo-o fora do repositório |
+| R-06 | PBKDF2 com 100 mil iterações passar do limite de 10 ms de CPU por requisição do plano gratuito | Início da fase 1b | Reduzir as iterações até caber, senha mínima de 16 caracteres e limite de tentativas por conta (`07-autenticacao-e-seguranca.md`) |
+
+Riscos encerrados na revisão de 2026-12-05: R-01 (Stryker com o pool de Workers) deixou de existir, porque a mutação ficou só em `src/shared` (Node puro); R-04 (limpeza do armazenamento local) virou padrão na fase 1b (`navigator.storage.persist()`).
+
+## Decisões em aberto
+| ID | Decisão | Prazo | Recomendação atual |
+|---|---|---|---|
+| D-01 | ESLint + Prettier ou Biome | Início da fase 1a | Biome (uma ferramenta, mais rápido, menos CI), se cobrir as regras de clean code de `10-convencoes.md` (complexidade, imports entre camadas); senão ESLint |
+| D-02 | Biblioteca de gráficos | Fase 7 (o painel da fase 3 não precisa de gráfico) | SVG próprio para barras/rosca simples; lib < 30 KB só se precisar |
+| D-03 | Visual dos dois temas | **Decidido** (2026-12-05) | `tema-a` Rosa (claro) e `tema-b` Grafite (escuro), mesmo layout; ver `08-temas-e-ui.md` |
+| D-04 | Domínio | **Decidido** | Usar um subdomínio do domínio que o dono já tem na Cloudflare (Workers Custom Domain, HTTPS automático, sem custo extra). Sem ambiente de preview: teste no celular via túnel temporário (`pnpm dev:phone`). Domínio configurado no painel da Cloudflare, fora do repositório e fora dos logs. |

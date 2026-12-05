@@ -1,0 +1,14 @@
+node_modules/
+dist/
+.wrangler/
+.dev.vars
+.env*
+!.env.*.example
+coverage/
+playwright-report/
+test-results/
+.DS_Store
+
+# Referências temporárias (nunca commitar; só o README fica)
+docs/temp/*
+!docs/temp/README.md
