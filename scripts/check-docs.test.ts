@@ -63,7 +63,9 @@ describe('checkDocs', () => {
   it('GER-08: reports a planned path that now exists, so the list shrinks', () => {
     const input = buildInput({ plannedPaths: new Set(['src/x.ts']) });
 
-    expect(checkDocs(input)).toEqual(['planned path "src/x.ts" exists now: remove it from the planned list']);
+    expect(checkDocs(input)).toEqual([
+      'planned path "src/x.ts" exists now: remove it from the planned list',
+    ]);
   });
 
   it('GER-08: resolves a bare file name by its base name anywhere in the repository', () => {

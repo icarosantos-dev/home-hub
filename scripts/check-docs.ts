@@ -52,11 +52,19 @@ function checkRequirementIds(
 }
 
 /** Tells whether a path cited in a document resolves to an existing file. */
-function pathExists(cited: string, documentPath: string, existingPaths: ReadonlySet<string>): boolean {
+function pathExists(
+  cited: string,
+  documentPath: string,
+  existingPaths: ReadonlySet<string>,
+): boolean {
   if (!cited.includes('/')) {
     return [...existingPaths].some((file) => path.posix.basename(file) === cited);
   }
-  const candidates = [cited, `docs/${cited}`, path.posix.join(path.posix.dirname(documentPath), cited)];
+  const candidates = [
+    cited,
+    `docs/${cited}`,
+    path.posix.join(path.posix.dirname(documentPath), cited),
+  ];
   return candidates.some((candidate) => existingPaths.has(candidate));
 }
 
@@ -68,17 +76,14 @@ function linkTargetExists(resolved: string, existingPaths: ReadonlySet<string>):
 }
 
 /** Reports markdown links and backtick paths in one document that point to nothing. */
-function checkReferences(
-  documentPath: string,
-  text: string,
-  input: CheckDocsInput,
-): string[] {
+function checkReferences(documentPath: string, text: string, input: CheckDocsInput): string[] {
   const problems: string[] = [];
   for (const [, target] of text.matchAll(MARKDOWN_LINK)) {
     const filePart = target!.split('#')[0]!;
     if (filePart === '' || /^[a-z]+:/.test(filePart)) continue;
     const resolved = path.posix.join(path.posix.dirname(documentPath), filePart);
-    if (!linkTargetExists(resolved, input.existingPaths)) problems.push(`${documentPath}: link to missing file "${filePart}"`);
+    if (!linkTargetExists(resolved, input.existingPaths))
+      problems.push(`${documentPath}: link to missing file "${filePart}"`);
   }
   for (const [, cited] of text.matchAll(BACKTICK_PATH)) {
     if (PLACEHOLDER_PATH.test(cited!) || input.plannedPaths.has(cited!)) continue;
@@ -125,9 +130,11 @@ function readTexts(files: string[]): Record<string, string> {
 /** CLI entry: checks the real repository and exits non-zero when anything is inconsistent. */
 function main(): void {
   const files = listRepositoryFiles();
-  const isTemporaryReference = (file: string) => file.startsWith('docs/temp/');
   const documentFiles = files.filter(
-    (file) => file.endsWith('.md') && (file.startsWith('docs/') || file === 'CLAUDE.md') && !isTemporaryReference(file),
+    (file) =>
+      file.endsWith('.md') &&
+      (file.startsWith('docs/') || file === 'CLAUDE.md') &&
+      !file.startsWith('docs/temp/'),
   );
   const testFiles = files.filter((file) => /\.test\.tsx?$/.test(file));
   const planned = JSON.parse(readFileSync('scripts/planned-paths.json', 'utf8')) as string[];
