@@ -43,3 +43,13 @@ describe('findDenylistHits', () => {
     expect(findDenylistHits({ 'a.ts': 'x axb y' }, ['a.b'])).toEqual([]);
   });
 });
+
+describe('findDenylistHits on commit messages', () => {
+  it('GER-07: labels a hit in a commit message by its label, without the word', () => {
+    const hits = findDenylistHits({ 'commit abc1234': 'feat: ajuste\n\ncorpo com SEGREDO' }, [
+      'segredo',
+    ]);
+
+    expect(hits).toEqual([{ file: 'commit abc1234', line: 3 }]);
+  });
+});
