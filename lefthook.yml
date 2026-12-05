@@ -19,8 +19,20 @@ pre-commit:
       glob: '*.{ts,tsx,js,json,css,html,yml}'
       run: pnpm exec prettier --check {staged_files}
 
+commit-msg:
+  commands:
+    personal-data:
+      run: pnpm check:personal-data --commit-msg {1}
+
+# The push is the hard stop: nothing leaves this machine without the denylist, gitleaks and clean history.
 pre-push:
   commands:
+    personal-data:
+      run: pnpm check:personal-data --require-list --history main..HEAD
+    authors:
+      run: pnpm check:authors main..HEAD
+    secrets:
+      run: gitleaks git --redact --no-banner
     typecheck:
       run: pnpm typecheck
     test:

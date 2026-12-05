@@ -68,22 +68,60 @@ function readFileText(file: string, onlyStaged: boolean): string {
   }
 }
 
-/** CLI entry. `--staged` scans the index; `--require-list` fails when the list is empty (CI). */
-function main(): void {
+/** Returns the value that follows a flag in argv, or undefined when the flag is absent. */
+function readFlagValue(flag: string): string | undefined {
+  const index = process.argv.indexOf(flag);
+  return index === -1 ? undefined : process.argv[index + 1];
+}
+
+/** Collects commit messages of a git range, labelled by short sha, so they can be scanned too. */
+function readCommitMessages(range: string): Record<string, string> {
+  const output = execFileSync('git', ['log', '--format=%h%x00%B%x01', range], { encoding: 'utf8' });
+  return Object.fromEntries(
+    output
+      .split('\x01')
+      .map((entry) => entry.replace(/^\n/, ''))
+      .filter((entry) => entry !== '')
+      .map((entry) => {
+        const [sha = '', message = ''] = entry.split('\x00');
+        return [`commit ${sha}`, message];
+      }),
+  );
+}
+
+/** Gathers everything to scan according to the flags: files, a commit message file, a history range. */
+function collectTargets(): Record<string, string> {
   const onlyStaged = process.argv.includes('--staged');
+  const messageFile = readFlagValue('--commit-msg');
+  const historyRange = readFlagValue('--history');
+  const files = messageFile
+    ? { 'commit message': readFileSync(messageFile, 'utf8') }
+    : Object.fromEntries(
+        listFilesToScan(onlyStaged).map((file) => [file, readFileText(file, onlyStaged)]),
+      );
+  return historyRange ? { ...files, ...readCommitMessages(historyRange) } : files;
+}
+
+/** Handles an empty denylist: fail when it is required (CI, pre-push), otherwise skip with a notice. */
+function handleEmptyDenylist(): void {
+  if (process.argv.includes('--require-list')) {
+    process.stderr.write('check:personal-data: PERSONAL_DATA_DENYLIST is empty or missing\n');
+    process.exit(1);
+  }
+  process.stdout.write('check:personal-data skipped: no denylist configured\n');
+}
+
+/**
+ * CLI entry. `--staged` scans the index; `--commit-msg <file>` scans one commit message;
+ * `--history <range>` also scans the messages of a git range; `--require-list` fails on an empty list.
+ */
+function main(): void {
   const words = parseDenylist(readRawDenylist());
   if (words.length === 0) {
-    if (process.argv.includes('--require-list')) {
-      process.stderr.write('check:personal-data: PERSONAL_DATA_DENYLIST is empty or missing\n');
-      process.exit(1);
-    }
-    process.stdout.write('check:personal-data skipped: no denylist configured\n');
+    handleEmptyDenylist();
     return;
   }
-  const files = Object.fromEntries(
-    listFilesToScan(onlyStaged).map((file) => [file, readFileText(file, onlyStaged)]),
-  );
-  const hits = findDenylistHits(files, words);
+  const hits = findDenylistHits(collectTargets(), words);
   if (hits.length > 0) {
     const report = hits.map((hit) => `${hit.file}:${hit.line}`).join('\n');
     process.stderr.write(`check:personal-data: forbidden word found at\n${report}\n`);
