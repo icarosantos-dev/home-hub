@@ -53,7 +53,7 @@ O GitHub Actions é gratuito para repositório público; as regras abaixo são s
 3. Typecheck
 4. Testes unitários, de componente e de API
 5. Build
-6. E2E de fumaça (Playwright) contra o build com D1 local
+6. E2E de fumaça (Playwright) contra o build com D1 local (entra na fase 1b, quando o Playwright é configurado)
 7. Checagem de segredos e dados pessoais (gitleaks + lista de palavras proibidas) e `pnpm check:docs`
 8. `pnpm audit --prod --audit-level high` (falha com vulnerabilidade alta ou crítica em dependência de produção; SEG-09)
 
@@ -97,9 +97,12 @@ Os demais PRs não precisam. Ver `03-arquitetura.md` (túnel HTTPS temporário, 
 - Ao fechar cada fase: rodar o health check do Floorplan e conferir a tabela de `07-autenticacao-e-seguranca.md` › Resistência a ataques.
 
 ## Consistência da documentação (`pnpm check:docs`)
-Script `scripts/check-docs.ts`, curto, roda no hook `pre-push` e no CI. Só duas regras:
-- todo link ou caminho de arquivo citado em `docs/` e no `CLAUDE.md` existe;
-- todo ID de requisito citado (roadmap, testes `it('FIN-08: ...')`) existe em `02-requisitos.md`.
+Script `scripts/check-docs.ts`, curto, roda no hook `pre-push` e no CI. Regras:
+- todo link Markdown (arquivo ou pasta) citado em `docs/` e no `CLAUDE.md` existe;
+- todo caminho de arquivo citado entre crases existe (nome sem pasta vale se existir um arquivo com esse nome em qualquer lugar do repositório);
+- todo ID de requisito citado (docs e testes `it('FIN-08: ...')`) existe em `02-requisitos.md`; em faixas como `FIN-01..05` conferem-se as duas pontas.
+
+Os docs citam arquivos de código de fases futuras. Esses caminhos ficam em `scripts/planned-paths.json`: citar um caminho que não existe e não está na lista **falha**, e um caminho da lista que passa a existir também **falha** (a lista só encolhe, remova a entrada ao criar o arquivo). Nunca adicione à lista um caminho de arquivo que já deveria existir.
 
 ## Dados pessoais
 Regra completa em `10-convencoes.md` › Dados sensíveis.
