@@ -16,10 +16,10 @@ Ordem revisada em 2026-12-05 (revisão técnica): a lista de compras vem antes d
 ### 1a — Infraestrutura mínima
 Objetivo: um "olá mundo" em produção com o pipeline funcionando. Sem funcionalidade de usuário.
 - [x] Projeto Vite + React + TS + Tailwind; Worker Hono servindo a SPA; `/api/health`
-- [ ] `.env.dev`/`.env.prod` e **Secrets** do ambiente `production` no GitHub (`15-configuracao-local.md`); domínio no painel da Cloudflare
-- [ ] Lint/format (ESLint + Prettier, D-01), typecheck, Vitest; hooks locais (lefthook) com gitleaks e lista de palavras proibidas
-- [ ] Validar o risco R-05 (domínio x deploy) com um exemplo mínimo
-- [ ] CI (lint, typecheck, testes, build, dados pessoais, `check:docs`, `pnpm audit`) com actions fixadas por SHA e `permissions` mínimas (SEG-09), e deploy automático do `main` com migrations, smoke test e rollback, **sem imprimir URL nem valores no log**; `main` protegida
+- [x] `.env.dev`/`.env.prod` e **Secrets** do ambiente `production` no GitHub (`15-configuracao-local.md`); domínio no painel da Cloudflare
+- [x] Lint/format (ESLint + Prettier, D-01), typecheck, Vitest; hooks locais (lefthook) com gitleaks e lista de palavras proibidas
+- [x] Validar o risco R-05 (domínio x deploy) com um exemplo mínimo (2026-12-05: o Custom Domain sobreviveu ao deploy do pipeline)
+- [x] CI (lint, typecheck, testes, build, dados pessoais, `check:docs`, `pnpm audit`) com actions fixadas por SHA e `permissions` mínimas (SEG-09), e deploy automático do `main` com smoke test e rollback, **sem imprimir URL nem valores no log**; `main` protegida. As migrations entram no deploy na 1b (ainda não há banco). O smoke test do pipeline fica "inconclusivo" por causa do Bot Fight Mode (`12-qualidade-e-testes.md`): conferir com `pnpm smoke` depois de cada deploy
 - [x] `pnpm dev:phone` (túnel HTTPS temporário para testar no celular; falta o dono instalar o `cloudflared` e preencher `DEV_TUNNEL_ALLOWED_MAIL`)
 **Pronto quando:** um PR de exemplo passa pelos portões e vai para produção sozinho, e o log do workflow não mostra domínio nem nome do app.
 
@@ -89,6 +89,8 @@ Objetivo: um "olá mundo" em produção com o pipeline funcionando. Sem funciona
 | R-03 | Regra de fechamento de fatura diferente nos cartões reais | Fase 3 | Campo por cartão para o comportamento no dia do fechamento |
 | R-05 | Domínio configurado no painel ser removido ou alterado por um `wrangler deploy` | Fase 1a | Declarar o domínio no `wrangler.jsonc` a partir de um **Secret** do CI (nunca Variable), sem imprimi-lo no log, mantendo-o fora do repositório |
 | R-06 | PBKDF2 com 100 mil iterações passar do limite de 10 ms de CPU por requisição do plano gratuito | Início da fase 1b | Reduzir as iterações até caber (senha mínima fica em 12 caracteres) e manter o limite de tentativas por conta (`07-autenticacao-e-seguranca.md`) |
+
+Risco R-05 encerrado em 2026-12-05 (fase 1a): o Custom Domain ligado no painel sobreviveu ao `wrangler deploy` do pipeline, então o plano B (domínio no `wrangler.jsonc` a partir de um Secret) não é necessário.
 
 Riscos encerrados na revisão de 2026-12-05: R-01 (Stryker com o pool de Workers) deixou de existir, porque a mutação ficou só em `src/shared` (Node puro); R-04 (limpeza do armazenamento local) virou padrão na fase 1b (`navigator.storage.persist()`).
 
