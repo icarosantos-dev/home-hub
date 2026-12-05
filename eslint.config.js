@@ -117,7 +117,12 @@ export default tseslint.config(
     },
   },
   {
+    // Local/CI dev scripts run git, pnpm and cloudflared from PATH on purpose; they are never deployed.
+    files: ['scripts/**/*.ts'],
+    rules: { 'sonarjs/no-os-command-from-path': 'off' },
+  },
+  {
     files: ['**/*.test.{ts,tsx}'],
-    rules: { 'sonarjs/no-duplicate-string': 'off' },
+    rules: { 'sonarjs/no-duplicate-string': 'off', 'sonarjs/parameterized-tests': 'off' },
   },
 );

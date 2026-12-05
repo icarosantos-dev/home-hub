@@ -7,4 +7,5 @@ import { defineConfig } from 'vite';
 export default defineConfig({
   plugins: [react(), tailwindcss(), cloudflare()],
   envPrefix: 'APP_',
+  server: { allowedHosts: ['.trycloudflare.com'] },
 });
