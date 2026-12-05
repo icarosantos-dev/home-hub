@@ -39,7 +39,12 @@ jobs:
       - name: Personal data denylist (secret stays masked; only file and line are printed)
         env:
           PERSONAL_DATA_DENYLIST: ${{ secrets.PERSONAL_DATA_DENYLIST }}
-        run: pnpm check:personal-data --require-list
+          BASE_REF: ${{ github.base_ref }}
+        run: pnpm check:personal-data --require-list --history "origin/${BASE_REF}..HEAD"
+      - name: Commit authors must use the GitHub noreply address (prints only shas)
+        env:
+          BASE_REF: ${{ github.base_ref }}
+        run: pnpm check:authors "origin/${BASE_REF}..HEAD"
       - name: Secret scan (gitleaks, pinned version and checksum)
         run: bash scripts/ci/run-gitleaks.sh
       - run: pnpm audit:prod

@@ -51,6 +51,7 @@
     "check:personal-data": "tsx scripts/check-personal-data.ts",
     "dev:phone": "tsx scripts/dev-phone.ts",
     "audit:prod": "pnpm audit --prod --audit-level high",
-    "smoke": "tsx scripts/smoke-test.ts"
+    "smoke": "tsx scripts/smoke-test.ts",
+    "check:authors": "tsx scripts/check-commit-authors.ts"
   }
 }
