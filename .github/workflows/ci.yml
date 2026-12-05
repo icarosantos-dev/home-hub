@@ -1,0 +1,45 @@
+name: ci
+
+# Runs on pull requests that are ready for review (drafts rely on local hooks; docs/12 > Economia de processamento).
+# Never use pull_request_target here (SEG-09). The Playwright smoke gate arrives with phase 1b.
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  gates:
+    if: ${{ !github.event.pull_request.draft }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm lint
+      - run: pnpm typecheck
+      - run: pnpm test
+      # Generic example values: real app identity only exists in the production deploy (docs/15).
+      - run: cp .env.prod.example .env.prod
+      - run: pnpm build
+      - run: pnpm check:docs
+      - name: Personal data denylist (secret stays masked; only file and line are printed)
+        env:
+          PERSONAL_DATA_DENYLIST: ${{ secrets.PERSONAL_DATA_DENYLIST }}
+        run: pnpm check:personal-data --require-list
+      - name: Secret scan (gitleaks, pinned version and checksum)
+        run: bash scripts/ci/run-gitleaks.sh
+      - run: pnpm audit:prod
