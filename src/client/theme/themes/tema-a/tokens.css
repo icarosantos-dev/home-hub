@@ -1,0 +1,25 @@
+@import '@fontsource-variable/fredoka';
+@import '@fontsource-variable/nunito';
+
+[data-theme='tema-a'] {
+  --theme-bg: oklch(0.97 0.025 350);
+  --theme-surface: #fff;
+  --theme-text: oklch(0.32 0.09 350);
+  --theme-text-muted: oklch(0.45 0.08 350);
+  --theme-accent: oklch(0.52 0.19 355);
+  --theme-on-accent: #fff;
+  --theme-icon-bg: oklch(0.94 0.04 350);
+  --theme-attention: oklch(0.48 0.18 25);
+  --theme-success: oklch(0.45 0.12 155);
+  --theme-border: oklch(0.9 0.03 350);
+  --theme-balance: linear-gradient(135deg, oklch(0.5 0.19 355), oklch(0.44 0.2 330));
+  --theme-on-balance: #fff;
+  --theme-fab: oklch(0.52 0.19 355);
+  --theme-on-fab: #fff;
+  --theme-radius-card: 28px;
+  --theme-radius-pill: 999px;
+  --theme-border-width: 1px;
+  --theme-shadow-card: 0 6px 20px oklch(0.52 0.19 355 / 0.12);
+  --theme-font-heading: 'Fredoka Variable', system-ui, sans-serif;
+  --theme-font-body: 'Nunito Variable', system-ui, sans-serif;
+}

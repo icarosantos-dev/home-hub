@@ -87,6 +87,25 @@ export default tseslint.config(
       ...reactHooks.configs.recommended.rules,
       'no-restricted-imports': [
         'error',
+        {
+          patterns: [
+            { group: ['**/worker/**'], message: 'Client must not import the Worker.' },
+            {
+              group: ['lucide-react'],
+              message:
+                'Icons come from <Icon name="..." />; only theme/themes/* import the library.',
+            },
+          ],
+        },
+      ],
+    },
+  },
+  {
+    // The theme module owns the icon drawings, so it is the only place that imports the icon library.
+    files: ['src/client/theme/**/*.{ts,tsx}'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
         layerBan('**/worker/**', 'Client must not import the Worker.'),
       ],
     },
