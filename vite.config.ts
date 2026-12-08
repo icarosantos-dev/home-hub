@@ -5,6 +5,7 @@ import { defineConfig, loadEnv } from 'vite';
 import { VitePWA } from 'vite-plugin-pwa';
 import { buildManifest } from './scripts/build/manifest.ts';
 import { securityHeadersPlugin } from './scripts/build/security-headers.ts';
+import { E2E_STATE_DIR } from './scripts/e2e/config.ts';
 import { readAppConfig } from './src/client/app/config.ts';
 
 /**
@@ -18,7 +19,8 @@ export default defineConfig(({ mode }) => {
     plugins: [
       react(),
       tailwindcss(),
-      cloudflare(),
+      // The E2E mode keeps its local D1 in its own folder, never in the one `pnpm dev` uses.
+      cloudflare(mode === 'e2e' ? { persistState: { path: E2E_STATE_DIR } } : {}),
       VitePWA({
         // The page asks before updating, so a new version never replaces the app under someone's hands.
         registerType: 'prompt',
