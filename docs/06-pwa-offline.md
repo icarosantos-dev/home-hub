@@ -45,6 +45,6 @@ O app fica em cache no celular e pode ficar dias sem atualizar, enquanto o servi
 Se o servidor responder com `epoch` diferente do guardado (ou com 409 `RESYNC_REQUIRED`), o app envia a `outbox`, limpa os dados sincronizados e baixa tudo de novo. A `outbox` e a lista "Não enviadas" nunca são limpas nesse processo. Ver `04-modelo-de-dados.md`.
 
 ## Por fase
-- **Fase 1b:** app shell offline + login + tema em cache. Perfil e tema usam a API direto (`/api/me`), sem outbox; sem internet, essas opções ficam desativadas ("Conecte-se para alterar").
+- **Fase 1b:** app shell offline + login + tema em cache. Sem internet, o app abre mostrando o último membro que entrou neste aparelho (guardado em `localStorage`, sem senha nem token, e apagado no logout ou quando o servidor diz que não há sessão); sem esse registro, mostra "Sem conexão com o servidor". Os ícones são genéricos (`scripts/generate-icons.ts`) e o manifest vem de `APP_*` (`scripts/build/manifest.ts`). Perfil e tema usam a API direto (`/api/me`), sem outbox; sem internet, essas opções ficam desativadas ("Conecte-se para alterar").
 - **Fase 2 (lista de compras):** sync completo nasce aqui, com dados de baixo risco: outbox, paginação por linhas, época, lotes, backoff, retenção de exclusões, versão do app (426) e os testes de cenários offline (modo avião, dois aparelhos, reenvio atrasado, restauração).
 - **Fases 3–7:** cada módulo nasce usando o banco local e o sync já validado.

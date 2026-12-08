@@ -29,7 +29,7 @@ Objetivo: um "olá mundo" em produção com o pipeline funcionando. Sem funciona
 - [x] Scripts `create-user` e `disable-user`; login (rate limit por conta no D1 + regra gratuita do WAF por IP, tempo igual para e-mail inexistente), logout, troca obrigatória de senha temporária, `/api/me`
 - [x] Layout com navegação inferior e páginas vazias dos módulos
 - [x] Contrato de tema + dois temas, **um modo cada** (`tema-a` claro, `tema-b` escuro) (TEMA-01..03)
-- [ ] PWA instalável, app shell offline, aviso de nova versão, `navigator.storage.persist()`; CSP com hash do script de tema via `_headers` gerado no build
+- [x] PWA instalável, app shell offline, aviso de nova versão, `navigator.storage.persist()`; CSP com hash do script de tema via `_headers` gerado no build
 - [ ] Testing Library e Playwright configurados (primeiro E2E de fumaça: login)
 - [ ] Resistência a ataques da base (SEG-01, 02, 03, 04, 05, 07, 10, 11): lint de segurança, limites de entrada, cabeçalhos em `_headers` e no Hono, testes `*.security.test.ts` do login
 - [x] Painel da Cloudflare (dono, com aviso do Claude Code): HTTPS + HSTS, Free Managed Ruleset, rate limiting em `/api/*`, alerta de DDoS por e-mail (`07-autenticacao-e-seguranca.md` › Resistência a ataques)

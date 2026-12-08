@@ -1,3 +1,4 @@
+import { useEffect } from 'react';
 import { Navigate, Route, Routes } from 'react-router';
 import { AppShell } from '../components/layout/AppShell';
 import { AuthProvider, useAuth } from '../features/auth/AuthProvider';
@@ -9,6 +10,9 @@ import { HomePage } from '../features/home/HomePage';
 import { SettingsPage } from '../features/settings/SettingsPage';
 import { ShoppingPage } from '../features/shopping/ShoppingPage';
 import { ptBR } from '../i18n/pt-BR';
+import { requestPersistentStorage } from '../pwa/storage-persistence';
+import { UpdatePrompt } from '../pwa/UpdatePrompt';
+import { useAppUpdate } from '../pwa/useAppUpdate';
 import { isThemeId, readStoredThemeId } from '../theme/storage';
 import { ThemeProvider } from '../theme/ThemeProvider';
 
@@ -29,7 +33,17 @@ function useActiveThemeId(defaultThemeId: string): string {
 function Screens({ appName, defaultThemeId }: AppProps) {
   const { state, reload } = useAuth();
   const themeId = useActiveThemeId(defaultThemeId);
-  return <ThemeProvider themeId={themeId}>{renderScreen()}</ThemeProvider>;
+  const { updateAvailable, update } = useAppUpdate();
+  const signedIn = state.status === 'authenticated';
+  useEffect(() => {
+    if (signedIn) void requestPersistentStorage();
+  }, [signedIn]);
+  return (
+    <ThemeProvider themeId={themeId}>
+      <UpdatePrompt updateAvailable={updateAvailable} onUpdate={update} />
+      {renderScreen()}
+    </ThemeProvider>
+  );
 
   /** Chooses the screen for the current state. */
   function renderScreen() {

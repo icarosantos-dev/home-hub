@@ -9,6 +9,7 @@ import {
 } from 'react';
 import type { MeResponse } from '../../../shared/types/me';
 import { fetchMe, logout, type MeOutcome } from '../../lib/api/auth';
+import { cacheMe, clearCachedMe, readCachedMe } from '../../lib/session-cache';
 
 export type AuthState =
   | { status: 'loading' }
@@ -26,11 +27,21 @@ interface AuthContextValue {
 
 const AuthContext = createContext<AuthContextValue | null>(null);
 
-/** Turns the server's answer about the session into the auth state. */
+/**
+ * Turns the server's answer into the auth state and keeps the offline cache in step: a known member is
+ * remembered, "no session" forgets them, and "unreachable" falls back to the remembered member so the shell opens offline.
+ */
 function toAuthState(outcome: MeOutcome): AuthState {
-  return outcome.kind === 'ok'
-    ? { status: 'authenticated', me: outcome.me }
-    : { status: outcome.kind };
+  if (outcome.kind === 'ok') {
+    cacheMe(outcome.me);
+    return { status: 'authenticated', me: outcome.me };
+  }
+  if (outcome.kind === 'anonymous') {
+    clearCachedMe();
+    return { status: 'anonymous' };
+  }
+  const remembered = readCachedMe();
+  return remembered === null ? { status: 'offline' } : { status: 'authenticated', me: remembered };
 }
 
 /** Keeps who is signed in; the server cookie is the source of truth (AUTH-01, AUTH-02). */
@@ -43,6 +54,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const signOut = useCallback(async () => {
     await logout();
+    clearCachedMe();
     setState({ status: 'anonymous' });
   }, []);
 
