@@ -25,7 +25,7 @@ Objetivo: um "olá mundo" em produção com o pipeline funcionando. Sem funciona
 
 ### 1b — Login, temas e PWA
 - [x] **Primeiro:** validar o risco R-06 (PBKDF2 x limite de 10 ms de CPU) com uma medição em produção (2026-12-08: 100 mil iterações custaram 16 a 17 ms de CPU e nenhuma das 11 chamadas falhou; ver abaixo)
-- [ ] Schema núcleo (households, users, sessions, login_attempts, sync_counter com época) + migrations
+- [x] Schema núcleo (households, users, sessions, login_attempts, sync_counter com época) + migrations
 - [ ] Scripts `create-user` e `disable-user`; login (rate limit por conta no D1 + regra gratuita do WAF por IP, tempo igual para e-mail inexistente), logout, troca obrigatória de senha temporária, `/api/me`
 - [ ] Layout com navegação inferior e páginas vazias dos módulos
 - [ ] Contrato de tema + dois temas, **um modo cada** (`tema-a` claro, `tema-b` escuro) (TEMA-01..03)
