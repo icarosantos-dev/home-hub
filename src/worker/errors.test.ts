@@ -13,6 +13,8 @@ describe('handleUnexpectedError', () => {
     const response = await app.request('/boom');
 
     expect(response.status).toBe(500);
-    expect(await response.json()).toEqual({ code: 'INTERNAL_ERROR' });
+    const body = (await response.json()) as { error: { code: string; message: string } };
+    expect(body.error.code).toBe('INTERNAL_ERROR');
+    expect(JSON.stringify(body)).not.toContain('secret detail');
   });
 });

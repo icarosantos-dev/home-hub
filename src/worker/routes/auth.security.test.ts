@@ -2,6 +2,7 @@ import { env } from 'cloudflare:workers';
 import { Hono } from 'hono';
 import { beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { applyAllMigrations } from '../db/test-helpers';
+import { handleUnexpectedError } from '../errors';
 import { requireSession } from '../middleware/session';
 import {
   GOOD_PHRASE,
@@ -115,6 +116,7 @@ describe('auth security', () => {
 
   it('SEG-07: a request without the session cookie is refused before any database read', async () => {
     const app = new Hono<{ Bindings: { DB: D1Database } }>();
+    app.onError(handleUnexpectedError);
     app.use('*', requireSession);
     app.get('/x', (context) => context.json({ ok: true }));
     const failingDb = new Proxy({} as D1Database, {
@@ -132,6 +134,7 @@ describe('auth security', () => {
     await env.DB.prepare("UPDATE users SET must_change_password = 1 WHERE id = 'u1'").run();
     const cookie = await sessionCookieFor('u1');
     const app = new Hono<{ Bindings: { DB: D1Database } }>();
+    app.onError(handleUnexpectedError);
     app.use('*', requireSession);
     app.get('/other', (context) => context.json({ ok: true }));
     app.get('/api/me', (context) => context.json({ ok: true }));
