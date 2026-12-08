@@ -1,1 +1,52 @@
 @import 'tailwindcss';
+
+/*
+ * Bridge between the active theme (--theme-* tokens, set per [data-theme]) and Tailwind utilities.
+ * Components use these utilities (bg-surface, text-muted, rounded-card...), never raw colors (docs/08).
+ */
+@theme inline {
+  --color-bg: var(--theme-bg);
+  --color-surface: var(--theme-surface);
+  --color-ink: var(--theme-text);
+  --color-muted: var(--theme-text-muted);
+  --color-accent: var(--theme-accent);
+  --color-on-accent: var(--theme-on-accent);
+  --color-icon-bg: var(--theme-icon-bg);
+  --color-attention: var(--theme-attention);
+  --color-success: var(--theme-success);
+  --color-line: var(--theme-border);
+  --color-on-balance: var(--theme-on-balance);
+  --color-on-fab: var(--theme-on-fab);
+  --radius-card: var(--theme-radius-card);
+  --radius-pill: var(--theme-radius-pill);
+  --shadow-card: var(--theme-shadow-card);
+  --font-heading: var(--theme-font-heading);
+  --font-body: var(--theme-font-body);
+}
+
+@utility bg-balance {
+  background: var(--theme-balance);
+}
+
+@utility bg-fab {
+  background: var(--theme-fab);
+}
+
+@utility border-theme {
+  border-width: var(--theme-border-width);
+  border-style: solid;
+  border-color: var(--theme-border);
+}
+
+body {
+  background: var(--theme-bg);
+  color: var(--theme-text);
+  font-family: var(--theme-font-body);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
