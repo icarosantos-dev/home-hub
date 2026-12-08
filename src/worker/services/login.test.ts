@@ -39,7 +39,12 @@ async function attempt(email: string, password: string, now: Date = NOW) {
   return result;
 }
 
-/** Wraps the database so INSERTs wait until `release()` is called, to prove the answer does not depend on them. */
+/** Tells whether a statement changes data. */
+function isWrite(sql: string): boolean {
+  return /^(INSERT|UPDATE|DELETE)\b/.test(sql.trim());
+}
+
+/** Wraps the database so writes wait until `release()` is called, to prove the answer does not depend on them. */
 function holdWrites(db: D1Database): { db: D1Database; release: () => void } {
   let release: () => void = () => undefined;
   const gate = new Promise<void>((resolve) => {
@@ -48,7 +53,7 @@ function holdWrites(db: D1Database): { db: D1Database; release: () => void } {
   const wrapped = {
     prepare(sql: string) {
       const statement = db.prepare(sql);
-      if (!sql.trim().startsWith('INSERT')) return statement;
+      if (!isWrite(sql)) return statement;
       return {
         bind: (...values: unknown[]) => ({
           run: async () => {
@@ -77,6 +82,14 @@ function recordStatements(db: D1Database): { db: D1Database; statements: string[
     },
   });
   return { db: wrapped, statements };
+}
+
+/** Puts the seeded member back in its initial state between failure scenarios. */
+async function resetMember(): Promise<void> {
+  for (const table of ['sessions', 'login_attempts', 'users', 'households']) {
+    await env.DB.prepare(`DELETE FROM ${table}`).run();
+  }
+  await seedMember();
 }
 
 /** Counts the rows of login_attempts. */
@@ -176,6 +189,82 @@ describe('login service', () => {
     gated.release();
     await Promise.all(deferred);
     expect(await countAttemptRows()).toBe(1);
+  });
+
+  describe('regression guard: every kind of failure looks the same to the clock (AUTH-01, SEG-05)', () => {
+    /** The four ways a login can fail, each set up against the seeded member. */
+    const FAILURES: {
+      name: string;
+      email: string;
+      password: string;
+      setup?: () => Promise<void>;
+    }[] = [
+      { name: 'unknown e-mail', email: 'ninguem@example.com', password: WRONG_PHRASE },
+      { name: 'wrong password', email: EMAIL, password: WRONG_PHRASE },
+      {
+        name: 'disabled account',
+        email: EMAIL,
+        password: GOOD_PHRASE,
+        setup: async () => {
+          await env.DB.prepare("UPDATE users SET disabled_at = '2026-01-02T00:00:00Z'").run();
+        },
+      },
+      {
+        name: 'locked account',
+        email: EMAIL,
+        password: GOOD_PHRASE,
+        setup: async () => {
+          for (let i = 0; i < LOGIN_FAILURE_LIMIT; i += 1) await attempt(EMAIL, WRONG_PHRASE);
+        },
+      },
+    ];
+
+    /** The statements a failing login runs before it answers. */
+    async function statementsBeforeAnswer(failure: (typeof FAILURES)[number]): Promise<string[]> {
+      await failure.setup?.();
+      const { db, statements } = recordStatements(env.DB);
+      const result = await login(db, {
+        email: failure.email,
+        password: failure.password,
+        userAgent: '',
+        now: NOW,
+        defer: () => undefined,
+      });
+      expect(result).toEqual({ ok: false });
+      return statements.filter((sql) => sql.trim().startsWith('SELECT'));
+    }
+
+    it('SEG-05: all four failures run exactly the same reads before answering', async () => {
+      const seen: string[][] = [];
+      for (const failure of FAILURES) {
+        await resetMember();
+        seen.push(await statementsBeforeAnswer(failure));
+      }
+
+      expect(seen[0]).toHaveLength(2);
+      for (const reads of seen) expect(reads).toEqual(seen[0]);
+    });
+
+    it.each(FAILURES)(
+      'SEG-05: $name never waits for a database write before answering',
+      async (failure) => {
+        await failure.setup?.();
+        const gated = holdWrites(env.DB);
+        const deferred: Promise<void>[] = [];
+
+        const result = await login(gated.db, {
+          email: failure.email,
+          password: failure.password,
+          userAgent: '',
+          now: NOW,
+          defer: (task) => deferred.push(task),
+        });
+
+        expect(result).toEqual({ ok: false });
+        gated.release();
+        await Promise.all(deferred);
+      },
+    );
   });
 
   it('SEG-05: failures are counted only for e-mails that exist, so random e-mails write nothing', async () => {
