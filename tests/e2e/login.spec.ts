@@ -6,6 +6,9 @@ import {
   E2E_WRONG_PHRASE,
 } from '../../scripts/e2e/config.ts';
 
+/** The `theme-color` of the Grafite theme (its background). */
+const DARK_BAR_COLOR = '#0a0b0c';
+
 /** Fills the login form and submits it. */
 async function signIn(page: Page, password: string): Promise<void> {
   await page.getByLabel('E-mail').fill(E2E_MEMBER_EMAIL);
@@ -60,8 +63,12 @@ test('AUTH-01/AUTH-02/TEMA-01: wrong password is refused, the temporary password
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'tema-a');
   await page.getByText('Grafite', { exact: true }).click();
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'tema-b');
+  // The browser bar follows the theme, so no pink stripe shows on a gray theme.
+  const bar = page.locator('meta[name="theme-color"]');
+  await expect(bar).toHaveAttribute('content', DARK_BAR_COLOR);
   await page.reload();
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'tema-b');
+  await expect(bar).toHaveAttribute('content', DARK_BAR_COLOR);
 
   expect(problems).toEqual([]);
 });

@@ -6,6 +6,14 @@ import './tema-b/tokens.css';
 
 /** Both themes ship together in the app (they are small); each user picks one (TEMA-01). */
 export const THEMES: readonly ThemeDefinition[] = [
-  { meta: { id: 'tema-a', name: 'Rosa' }, icons: iconsA, iconStrokeWidth: strokeA },
-  { meta: { id: 'tema-b', name: 'Grafite' }, icons: iconsB, iconStrokeWidth: strokeB },
+  {
+    meta: { id: 'tema-a', name: 'Rosa', barColor: '#ffeff7' },
+    icons: iconsA,
+    iconStrokeWidth: strokeA,
+  },
+  {
+    meta: { id: 'tema-b', name: 'Grafite', barColor: '#0a0b0c' },
+    icons: iconsB,
+    iconStrokeWidth: strokeB,
+  },
 ];

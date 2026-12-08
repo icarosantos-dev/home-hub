@@ -37,6 +37,7 @@ Regras para o código:
 
 ### Escolha e persistência
 - Preferência em `users.theme`: `{ "themeId": "<id>" }` (o campo `mode` entra quando existir o modo complementar) + `users.color` (cor de identificação da pessoa nos gráficos e listas, visível para os dois, independente do tema).
+- A **barra do navegador** (`theme-color`, que no Android é a faixa de cima do app instalado) acompanha o tema: cada tema declara `barColor`, igual ao seu fundo, e o script de primeira pintura e o `ThemeProvider` a aplicam. Limitação: o `theme_color` e o `background_color` do manifesto são fixos (vêm de `APP_*`), então a tela de abertura do app instalado ainda usa essa cor até o app carregar.
 - Configurações listam os temas pelo nome e aplicam o escolhido na hora, salvando na conta (v1); a prévia antes de aplicar fica para depois, quando houver mais de dois temas. As 8 cores de identificação aparecem como bolinhas (rádio acessível, com o nome da cor); a cor que outro membro do lar já usa aparece desativada.
 - Sem "piscar": script inline mínimo no `index.html` lê `themeId` do `localStorage` e define `data-theme` em `<html>` antes de renderizar. Após login/sync, o tema do servidor prevalece.
 - Aparelho compartilhado: ao trocar de usuário, o tema troca junto.

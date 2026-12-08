@@ -61,6 +61,8 @@ export const UI_CONTRAST_PAIRS: readonly (readonly [string, string])[] = [
 export interface ThemeMeta {
   id: string;
   name: string;
+  /** Hex color of the browser bar (`theme-color`): the theme background, so no stripe of another theme shows (TEMA-01). */
+  barColor: string;
 }
 
 export interface ThemeDefinition {

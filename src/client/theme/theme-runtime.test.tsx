@@ -37,7 +37,7 @@ describe('ThemeProvider and Icon', () => {
     const bar = document.createElement('meta');
     bar.name = 'theme-color';
     bar.content = '#f3e8ee';
-    document.head.append(bar);
+    document.head.appendChild(bar);
   });
 
   it('TEMA-01: the browser bar color follows the active theme, back and forth', () => {
