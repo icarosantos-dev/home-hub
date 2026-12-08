@@ -9,10 +9,10 @@ import { readJsonBody } from './read-json-body';
 
 const SECONDS_PER_DAY = 24 * 60 * 60;
 
-export const authRoutes = new Hono<{ Bindings: { DB: D1Database } }>();
+export const authRouter = new Hono<{ Bindings: { DB: D1Database } }>();
 
 /** POST /api/auth/login: same answer for every kind of failure (AUTH-01, SEG-05). */
-authRoutes.post('/api/auth/login', async (context) => {
+authRouter.post('/api/auth/login', async (context) => {
   const body = await readJsonBody(context, loginSchema);
   const result = await login(context.env.DB, {
     email: body.email,
@@ -35,7 +35,7 @@ authRoutes.post('/api/auth/login', async (context) => {
 });
 
 /** POST /api/auth/logout: ends the session on the server and clears the cookie (AUTH-03). */
-authRoutes.post('/api/auth/logout', async (context) => {
+authRouter.post('/api/auth/logout', async (context) => {
   const token = getCookie(context, SESSION_COOKIE);
   if (token !== undefined && token !== '') await deleteSession(context.env.DB, token);
   deleteCookie(context, SESSION_COOKIE, { path: '/', secure: true });
