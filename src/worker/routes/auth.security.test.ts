@@ -1,4 +1,4 @@
-import { env } from 'cloudflare:workers';
+import { env, exports } from 'cloudflare:workers';
 import { Hono } from 'hono';
 import { beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { applyAllMigrations } from '../db/test-helpers';
@@ -6,6 +6,7 @@ import { handleUnexpectedError } from '../errors';
 import { requireSession } from '../middleware/session';
 import {
   GOOD_PHRASE,
+  ORIGIN,
   getWithCookie,
   postJson,
   resetDatabase,
@@ -31,6 +32,26 @@ describe('auth security', () => {
     expect(missing.status).toBe(403);
     expect(foreign.status).toBe(403);
     expect(foreign.headers.get('set-cookie')).toBeNull();
+  });
+
+  it('SEG-04: no response ever opens the API to another origin (no CORS), not even to a preflight', async () => {
+    const foreign = { origin: 'https://outro-site.example.org' };
+    const preflight = await exports.default.fetch(
+      new Request(`${ORIGIN}/api/auth/login`, {
+        method: 'OPTIONS',
+        headers: { ...foreign, 'access-control-request-method': 'POST' },
+      }),
+    );
+    const read = await exports.default.fetch(
+      new Request(`${ORIGIN}/api/health`, { headers: foreign }),
+    );
+    const refused = await postJson('/api/auth/login', LOGIN_BODY, { origin: foreign.origin });
+
+    for (const response of [preflight, read, refused]) {
+      expect(response.headers.get('access-control-allow-origin')).toBeNull();
+      expect(response.headers.get('access-control-allow-credentials')).toBeNull();
+    }
+    expect(preflight.status).toBeGreaterThanOrEqual(400);
   });
 
   it('SEG-04: a write that is not JSON is refused with 415', async () => {
