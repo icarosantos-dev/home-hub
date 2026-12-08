@@ -1,7 +1,7 @@
 name: ci
 
 # Runs on pull requests that are ready for review (drafts rely on local hooks; docs/12 > Economia de processamento).
-# Never use pull_request_target here (SEG-09). The Playwright smoke gate arrives with phase 1b.
+# Never use pull_request_target here (SEG-09). The E2E smoke gate runs Playwright against its own build.
 on:
   pull_request:
     types: [opened, synchronize, reopened, ready_for_review]
@@ -32,6 +32,10 @@ jobs:
       - run: pnpm lint
       - run: pnpm typecheck
       - run: pnpm test
+      - run: pnpm exec playwright install --with-deps chromium
+      # Builds its own copy with generic app values and a throwaway local D1 (scripts/e2e/server.ts). Runs before the
+      # real build because it writes to dist/. No traces or screenshots are kept (docs/12).
+      - run: pnpm test:e2e
       # Generic example values: real app identity only exists in the production deploy (docs/15).
       - run: cp .env.prod.example .env.prod
       - run: pnpm build
