@@ -1,0 +1,24 @@
+import { readFileSync } from 'node:fs';
+import { describe, expect, it } from 'vitest';
+import { THEME_STORAGE_KEY } from './storage';
+import { THEMES } from './themes';
+
+const html = readFileSync('index.html', 'utf8');
+
+describe('index.html first paint', () => {
+  it('TEMA-02: starts with the configured default theme, so there is no unthemed flash', () => {
+    expect(html).toContain('data-theme="%APP_DEFAULT_THEME%"');
+  });
+
+  it('TEMA-02: a tiny inline script applies the remembered theme before React renders', () => {
+    const script = html.slice(html.indexOf('<script>'), html.indexOf('</script>'));
+
+    expect(script).toContain(THEME_STORAGE_KEY);
+    for (const theme of THEMES) expect(script).toContain(theme.meta.id);
+    expect(script).toContain('dataset.theme');
+  });
+
+  it('SEG-03: the inline script is a single static block (its hash goes into the CSP)', () => {
+    expect(html.match(/<script>/g)).toHaveLength(1);
+  });
+});
