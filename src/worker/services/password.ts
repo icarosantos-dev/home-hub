@@ -1,7 +1,8 @@
+import { MIN_PASSWORD_LENGTH } from '../../shared/schemas/auth';
+
 /** PBKDF2 iterations for new passwords: the Workers maximum (docs/07; R-06 decision: keep until error 1102). */
 export const PASSWORD_ITERATIONS = 100_000;
-/** Shortest password accepted; it compensates for the iteration cap (SEG-05). */
-export const MIN_PASSWORD_LENGTH = 12;
+export { MIN_PASSWORD_LENGTH };
 
 const SALT_BYTES = 16;
 const HASH_BITS = 256;
