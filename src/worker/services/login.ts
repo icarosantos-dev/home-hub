@@ -20,6 +20,8 @@ export interface LoginRequest {
   password: string;
   userAgent: string;
   now: Date;
+  /** Runs work after the answer is sent (in the Worker: `waitUntil`), so it never shows in the response time. */
+  defer: (task: Promise<void>) => void;
 }
 
 export type LoginResult =
@@ -74,7 +76,8 @@ async function deleteExpiredWindows(db: D1Database, now: Date): Promise<void> {
 
 /**
  * Checks the credentials and opens a session. Every failure (unknown e-mail, wrong password, disabled
- * account, locked account) returns the same result after the same PBKDF2 work (AUTH-01, SEG-05).
+ * account, locked account) returns the same result after the same database reads and PBKDF2 work; the
+ * failure write is deferred, so the response time cannot tell which e-mails have an account (AUTH-01, SEG-05).
  */
 export async function login(db: D1Database, request: LoginRequest): Promise<LoginResult> {
   const email = request.email.trim().toLowerCase();
@@ -85,19 +88,19 @@ export async function login(db: D1Database, request: LoginRequest): Promise<Logi
     )
     .bind(email)
     .first<MemberRow>();
+  const key = await hashLoginKey(email);
+  const locked = await isLockedOut(db, key, request.now);
   if (member === null) {
     await verifyPassword(request.password, DUMMY_PASSWORD);
     return { ok: false };
   }
-  const key = await hashLoginKey(email);
-  const locked = await isLockedOut(db, key, request.now);
   const matches = await verifyPassword(request.password, {
     hash: member.password_hash,
     salt: member.password_salt,
     iterations: member.password_iterations,
   });
   if (locked || !matches || member.disabled_at !== null) {
-    if (!locked) await recordFailure(db, key, request.now);
+    if (!locked) request.defer(recordFailure(db, key, request.now));
     return { ok: false };
   }
   await deleteExpiredWindows(db, request.now);

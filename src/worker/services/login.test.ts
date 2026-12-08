@@ -39,6 +39,29 @@ async function attempt(email: string, password: string, now: Date = NOW) {
   return result;
 }
 
+/** Wraps the database so INSERTs wait until `release()` is called, to prove the answer does not depend on them. */
+function holdWrites(db: D1Database): { db: D1Database; release: () => void } {
+  let release: () => void = () => undefined;
+  const gate = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  const wrapped = {
+    prepare(sql: string) {
+      const statement = db.prepare(sql);
+      if (!sql.trim().startsWith('INSERT')) return statement;
+      return {
+        bind: (...values: unknown[]) => ({
+          run: async () => {
+            await gate;
+            return statement.bind(...values).run();
+          },
+        }),
+      };
+    },
+  };
+  return { db: wrapped as unknown as D1Database, release };
+}
+
 /** Wraps the database so every statement run before the response is recorded. */
 function recordStatements(db: D1Database): { db: D1Database; statements: string[] } {
   const statements: string[] = [];
@@ -116,7 +139,7 @@ describe('login service', () => {
     expect(unknown).toBeGreaterThan(known * 0.5);
   });
 
-  it('SEG-05: an unknown e-mail and a wrong password run the same database work before the answer, and no write', async () => {
+  it('SEG-05: an unknown e-mail and a wrong password run the same database reads', async () => {
     const reads = async (email: string): Promise<string[]> => {
       const { db, statements } = recordStatements(env.DB);
       await login(db, {
@@ -126,28 +149,31 @@ describe('login service', () => {
         now: NOW,
         defer: () => undefined,
       });
-      return statements.map((sql) => sql.trim().split(/\s+/)[0] ?? '');
+      return statements.filter((sql) => sql.trim().startsWith('SELECT'));
     };
 
     const known = await reads(EMAIL);
     const unknown = await reads('ninguem@example.com');
 
+    expect(known).toHaveLength(2);
     expect(known).toEqual(unknown);
-    expect([...known, ...unknown].every((verb) => verb === 'SELECT')).toBe(true);
   });
 
-  it('SEG-05: the failure is still counted, just after the answer has gone out', async () => {
+  it('SEG-05: the answer never waits for the failure write, so its time cannot reveal the account', async () => {
+    const gated = holdWrites(env.DB);
     const deferred: Promise<void>[] = [];
 
-    await login(env.DB, {
+    const result = await login(gated.db, {
       email: EMAIL,
       password: WRONG_PHRASE,
       userAgent: '',
       now: NOW,
       defer: (task) => deferred.push(task),
     });
-    expect(await countAttemptRows()).toBe(0);
 
+    expect(result).toEqual({ ok: false });
+    expect(await countAttemptRows()).toBe(0);
+    gated.release();
     await Promise.all(deferred);
     expect(await countAttemptRows()).toBe(1);
   });

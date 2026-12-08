@@ -19,6 +19,7 @@ authRoutes.post('/api/auth/login', async (context) => {
     password: body.password,
     userAgent: context.req.header('User-Agent') ?? '',
     now: new Date(),
+    defer: (task) => context.executionCtx.waitUntil(task),
   });
   if (!result.ok) {
     throw new ApiError(401, 'INVALID_CREDENTIALS', 'E-mail ou senha incorretos.');
