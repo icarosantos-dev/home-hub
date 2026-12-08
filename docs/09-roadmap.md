@@ -31,7 +31,7 @@ Objetivo: um "olá mundo" em produção com o pipeline funcionando. Sem funciona
 - [x] Contrato de tema + dois temas, **um modo cada** (`tema-a` claro, `tema-b` escuro) (TEMA-01..03)
 - [x] PWA instalável, app shell offline, aviso de nova versão, `navigator.storage.persist()`; CSP com hash do script de tema via `_headers` gerado no build
 - [x] Testing Library e Playwright configurados (primeiro E2E de fumaça: login, troca de senha obrigatória e sair, em Chromium com viewport de celular)
-- [ ] Resistência a ataques da base (SEG-01, 02, 03, 04, 05, 07, 10, 11): lint de segurança, limites de entrada, cabeçalhos em `_headers` e no Hono, testes `*.security.test.ts` do login
+- [x] Resistência a ataques da base (SEG-01, 02, 03, 04, 05, 07, 10, 11): lint de segurança (testado em `scripts/eslint-security.test.ts`), limites de entrada, cabeçalhos em `_headers` e no Hono, testes `*.security.test.ts` do login (inclui ausência de CORS), regras dos workflows travadas em `scripts/workflows.test.ts` (SEG-09)
 - [x] Painel da Cloudflare (dono, com aviso do Claude Code): HTTPS + HSTS, Free Managed Ruleset, rate limiting em `/api/*`, alerta de DDoS por e-mail (`07-autenticacao-e-seguranca.md` › Resistência a ataques)
   - Feito em 2026-12-08 e conferido de fora:
     - **Rate limiting:** a única regra do plano Free (que vinha do template de credenciais vazadas) foi editada para `starts_with(http.request.uri.path, "/api/")`, por IP, **30 requisições por 10 s**, bloqueio de 10 s (a 31ª requisição seguida recebe 429 e volta ao normal em ~15 s). Os dois membros em casa dividem o mesmo IP público e o mesmo limite: reavaliar com o uso real do sync (fase 2a).

@@ -48,9 +48,9 @@ Requisito do sistema (`02-requisitos.md` › Segurança). O app é pequeno, mas 
 
 | Ataque | O que poderia causar | Defesa | Onde |
 |---|---|---|---|
-| Injeção de SQL (SEG-01) | ler ou apagar dados | só consultas parametrizadas (Drizzle / `bind`); lint proíbe `sql.raw` e SQL montado com texto; testes com payloads clássicos | `worker/db`, `10-convencoes.md` |
+| Injeção de SQL (SEG-01) | ler ou apagar dados | só consultas parametrizadas (Drizzle / `bind`); lint proíbe `sql.raw` e SQL montado com texto em `prepare`/`exec` (interpolação e concatenação; vale para o código do Worker, não para testes); testes com payloads clássicos | `worker/db`, `10-convencoes.md` |
 | Entrada maliciosa ou gigante (SEG-02) | erro 500, banco cheio, CPU estourada | Zod estrito no servidor, tamanho máximo por campo, corpo ≤ 64 KB (`MAX_BODY_BYTES`, checado antes de ler o JSON), ≤ 10 mutações | middleware + `src/shared/schemas` |
-| XSS (SEG-03) | roubar a sessão, agir como o usuário | React escapa texto; lint proíbe `dangerouslySetInnerHTML`/`innerHTML`; CSP com hash; cookie `HttpOnly` | cliente, `_headers` |
+| XSS (SEG-03) | roubar a sessão, agir como o usuário | React escapa texto; lint proíbe `dangerouslySetInnerHTML`, `innerHTML`/`outerHTML`, `insertAdjacentHTML`, `document.write`, `eval` e `new Function`; CSP com hash; cookie `HttpOnly` | cliente, `_headers` |
 | CSRF e clickjacking (SEG-04) | outro site agir em nome do usuário | `Origin` = host, só JSON, `SameSite=Lax`, `frame-ancestors 'none'` | middleware, `_headers` |
 | Força bruta / senhas vazadas (SEG-05) | entrar numa conta | WAF por IP + limite por conta no D1, tempo de resposta igual, senha ≥ 12 | ver Sessões acima |
 | IDOR (SEG-06) | ver dados de outro lar | `household_id` da sessão em todo SQL, ids referenciados conferidos | `04-modelo-de-dados.md` |
