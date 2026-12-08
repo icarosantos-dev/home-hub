@@ -13,7 +13,7 @@
 
 ## Senhas
 - PBKDF2-SHA-256 via WebCrypto (nativo no Workers), salt aleatório de 16 bytes, 100.000 iterações (máximo suportado no Workers). Guardar `iterations` para poder mudar no futuro.
-- **Risco R-06 (limite de CPU):** o plano gratuito permite 10 ms de CPU por requisição, e a documentação não diz se o PBKDF2 conta. Medir no início da fase 1b, em produção. Se estourar: reduzir as iterações até caber (o valor fica em `PASSWORD_ITERATIONS`, e cada usuário guarda as suas), mantendo a senha mínima em 12 caracteres, e contar com o limite de tentativas por conta, que é o que segura força bruta online.
+- **Risco R-06 (limite de CPU):** o plano gratuito permite 10 ms de CPU por requisição, e a documentação não diz se o PBKDF2 conta. Medido em 2026-12-08: 100.000 iterações gastaram 16 a 17 ms de CPU e as chamadas terminaram sem erro (detalhes em `09-roadmap.md`). Se estourar: reduzir as iterações até caber (o valor fica em `PASSWORD_ITERATIONS`, e cada usuário guarda as suas), mantendo a senha mínima em 12 caracteres, e contar com o limite de tentativas por conta, que é o que segura força bruta online.
 - Comparação em tempo constante.
 - Senha mínima de 12 caracteres (compensa o limite de 100 mil iterações do Workers). Frase-senha é bem-vinda.
 
