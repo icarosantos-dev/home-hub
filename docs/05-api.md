@@ -11,11 +11,11 @@ Toda requisição envia `X-Client-Schema`; versão incompatível recebe **426 `C
 | POST | `/api/auth/login` | `{ email, password }` → cria sessão, define cookie |
 | POST | `/api/auth/logout` | encerra a sessão |
 | GET | `/api/me` | usuário atual, household e membros (id, e-mail, nome, cor, tema; usados também pelo backup JSON) |
-| PATCH | `/api/me` | `display_name`, `color`, `theme` |
+| PATCH | `/api/me` | `{ displayName?, color?, theme?: { themeId } }`: ao menos um campo, nada além disso (corpo estrito: sem ids, sem campos de senha). Só altera o membro da sessão. `displayName` com 1 a 60 caracteres, sem caracteres de controle; `color` uma das 8 cores fixas; `themeId` um dos temas publicados. Responde como `GET /api/me`. Cor já usada por outro membro do lar: `409 COLOR_TAKEN` (a checagem e a escrita são um único comando SQL) |
 | POST | `/api/me/password` | `{ current, next }` |
 
 Não há rota de cadastro nem de convite. Contas são criadas fora da API, pelo script do dono (ver `07-autenticacao-e-seguranca.md`).
-Enquanto `must_change_password = 1`, a sessão só pode chamar `/api/me`, `/api/me/password` e `/api/auth/logout`.
+Enquanto `must_change_password = 1`, a sessão só pode chamar `GET /api/me`, `POST /api/me/password` e `POST /api/auth/logout` (o `PATCH /api/me` espera a troca da senha).
 
 ## Sync (contrato central, usado por todos os módulos)
 **GET `/api/sync?since=<server_seq>`**
