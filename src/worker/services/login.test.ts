@@ -1,0 +1,132 @@
+import { env } from 'cloudflare:test';
+import { beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { applyAllMigrations } from '../db/test-helpers';
+import { LOGIN_FAILURE_LIMIT, login } from './login';
+import { hashPassword } from './password';
+
+const NOW = new Date('2026-03-01T12:00:00Z');
+const HOUR_MS = 60 * 60 * 1000;
+const EMAIL = 'membro-a@example.com';
+const GOOD_PHRASE = 'frase-senha-de-exemplo';
+const WRONG_PHRASE = 'outra-frase-senha-errada';
+
+/** Inserts a household and one member whose password is GOOD_PHRASE. */
+async function seedMember(disabledAt: string | null = null): Promise<void> {
+  const stored = await hashPassword(GOOD_PHRASE);
+  await env.DB.prepare(
+    "INSERT INTO households (id, name, currency, timezone, created_at) VALUES ('h1', 'Casa', 'BRL', 'America/Sao_Paulo', '2026-01-01T00:00:00Z')",
+  ).run();
+  await env.DB.prepare(
+    `INSERT INTO users (id, household_id, email, display_name, password_hash, password_salt,
+       password_iterations, color, theme, must_change_password, disabled_at, created_at, updated_at)
+     VALUES ('u1', 'h1', ?, 'Membro A', ?, ?, ?, '#c2185b', '{}', 1, ?, '2026-01-01T00:00:00Z', '2026-01-01T00:00:00Z')`,
+  )
+    .bind(EMAIL, stored.hash, stored.salt, stored.iterations, disabledAt)
+    .run();
+}
+
+/** Runs a login attempt with fixed client details. */
+function attempt(email: string, password: string, now: Date = NOW) {
+  return login(env.DB, { email, password, userAgent: 'agente', now });
+}
+
+/** Counts the rows of login_attempts. */
+async function countAttemptRows(): Promise<number> {
+  const row = await env.DB.prepare('SELECT COUNT(*) AS total FROM login_attempts').first<{
+    total: number;
+  }>();
+  return row?.total ?? 0;
+}
+
+describe('login service', () => {
+  beforeAll(applyAllMigrations);
+  beforeEach(async () => {
+    for (const table of ['sessions', 'login_attempts', 'users', 'households']) {
+      await env.DB.prepare(`DELETE FROM ${table}`).run();
+    }
+    await seedMember();
+  });
+
+  it('AUTH-01: the right e-mail and password open a session and say if the password must change', async () => {
+    const result = await attempt(EMAIL, GOOD_PHRASE);
+
+    expect(result.ok).toBe(true);
+    if (result.ok) {
+      expect(result.token).toMatch(/^[A-Za-z0-9_-]{43}$/);
+      expect(result.mustChangePassword).toBe(true);
+    }
+  });
+
+  it('AUTH-01: the e-mail is matched ignoring case and surrounding spaces', async () => {
+    expect((await attempt('  Membro-A@Example.com ', GOOD_PHRASE)).ok).toBe(true);
+  });
+
+  it('AUTH-01: wrong password, unknown e-mail and disabled account all fail the same way', async () => {
+    await env.DB.prepare(
+      "INSERT INTO users SELECT 'u2', household_id, 'membro-b@example.com', display_name, password_hash, password_salt, password_iterations, color, theme, must_change_password, '2026-03-01T00:00:00Z', created_at, updated_at FROM users WHERE id = 'u1'",
+    ).run();
+
+    const wrong = await attempt(EMAIL, WRONG_PHRASE);
+    const unknown = await attempt('ninguem@example.com', GOOD_PHRASE);
+    const disabled = await attempt('membro-b@example.com', GOOD_PHRASE);
+
+    expect(wrong).toEqual({ ok: false });
+    expect(unknown).toEqual({ ok: false });
+    expect(disabled).toEqual({ ok: false });
+  });
+
+  it('SEG-05: an unknown e-mail takes about as long as a wrong password (no account enumeration by time)', async () => {
+    const timeOf = async (email: string): Promise<number> => {
+      const start = performance.now();
+      await attempt(email, WRONG_PHRASE);
+      return performance.now() - start;
+    };
+    await timeOf(EMAIL);
+
+    const known = ((await timeOf(EMAIL)) + (await timeOf(EMAIL))) / 2;
+    const unknown =
+      ((await timeOf('ninguem@example.com')) + (await timeOf('outro@example.com'))) / 2;
+
+    expect(unknown).toBeGreaterThan(known * 0.5);
+  });
+
+  it('SEG-05: failures are counted only for e-mails that exist, so random e-mails write nothing', async () => {
+    await attempt('ninguem@example.com', WRONG_PHRASE);
+    expect(await countAttemptRows()).toBe(0);
+
+    await attempt(EMAIL, WRONG_PHRASE);
+    expect(await countAttemptRows()).toBe(1);
+  });
+
+  it('SEG-05: the key is a hash, the e-mail is never stored in login_attempts', async () => {
+    await attempt(EMAIL, WRONG_PHRASE);
+
+    const row = await env.DB.prepare('SELECT key FROM login_attempts').first<{ key: string }>();
+    expect(row?.key).not.toContain('membro-a');
+  });
+
+  it('SEG-05: after 20 failures in an hour even the right password is refused', async () => {
+    for (let i = 0; i < LOGIN_FAILURE_LIMIT; i += 1) await attempt(EMAIL, WRONG_PHRASE);
+
+    expect(LOGIN_FAILURE_LIMIT).toBe(20);
+    expect(await attempt(EMAIL, GOOD_PHRASE)).toEqual({ ok: false });
+  });
+
+  it('SEG-05: the window expires after an hour and the account can log in again', async () => {
+    for (let i = 0; i < LOGIN_FAILURE_LIMIT; i += 1) await attempt(EMAIL, WRONG_PHRASE);
+
+    const later = new Date(NOW.getTime() + HOUR_MS + 1000);
+
+    expect((await attempt(EMAIL, GOOD_PHRASE, later)).ok).toBe(true);
+  });
+
+  it('SEG-05: a successful login removes expired attempt windows', async () => {
+    await env.DB.prepare(
+      "INSERT INTO login_attempts (key, count, window_start) VALUES ('velha', 3, '2026-01-01T00:00:00Z')",
+    ).run();
+
+    await attempt(EMAIL, GOOD_PHRASE);
+
+    expect(await countAttemptRows()).toBe(0);
+  });
+});
