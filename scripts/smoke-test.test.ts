@@ -1,6 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import { evaluateSmoke, isBlockedByEdgeProtection, type SmokeObservation } from './smoke-test';
 
+const SECURITY_HEADERS = {
+  'content-security-policy': "default-src 'self'",
+  'x-content-type-options': 'nosniff',
+  'referrer-policy': 'no-referrer',
+  'strict-transport-security': 'max-age=15552000',
+};
+
 /** A healthy observation, overridable per test. */
 function healthy(overrides: Partial<SmokeObservation> = {}): SmokeObservation {
   return {
@@ -9,6 +16,8 @@ function healthy(overrides: Partial<SmokeObservation> = {}): SmokeObservation {
     pageStatus: 200,
     pageContentType: 'text/html; charset=utf-8',
     edgeMitigation: '',
+    pageSecurityHeaders: SECURITY_HEADERS,
+    healthSecurityHeaders: SECURITY_HEADERS,
     ...overrides,
   };
 }
@@ -39,6 +48,35 @@ describe('evaluateSmoke', () => {
     const problems = evaluateSmoke(healthy({ healthBody: 'https://casa.example.com/segredo' }));
 
     expect(problems.join(' ')).not.toMatch(/casa\.example|segredo/);
+  });
+});
+
+describe('evaluateSmoke security headers (SEG-10)', () => {
+  it('SEG-10: a page without the CSP fails, naming only the header', () => {
+    const headers = { ...SECURITY_HEADERS, 'content-security-policy': '' };
+
+    expect(evaluateSmoke(healthy({ pageSecurityHeaders: headers }))).toEqual([
+      'page is missing header content-security-policy',
+    ]);
+  });
+
+  it('SEG-10: the API answer is checked too, for every required header', () => {
+    const problems = evaluateSmoke(healthy({ healthSecurityHeaders: {} }));
+
+    expect(problems).toEqual([
+      'health is missing header content-security-policy',
+      'health is missing header x-content-type-options',
+      'health is missing header referrer-policy',
+      'health is missing header strict-transport-security',
+    ]);
+  });
+
+  it('SEG-10: nosniff must be the exact value, not just any value', () => {
+    const headers = { ...SECURITY_HEADERS, 'x-content-type-options': 'sniff' };
+
+    expect(evaluateSmoke(healthy({ pageSecurityHeaders: headers }))).toEqual([
+      'page is missing header x-content-type-options',
+    ]);
   });
 });
 
