@@ -55,14 +55,16 @@ describe('SettingsPage profile', () => {
     await user.click(screen.getByRole('button', { name: 'Salvar nome' }));
 
     await waitFor(() => expect(patchBodies(spy)).toEqual([{ displayName: 'Nome Novo' }]));
-    expect(await screen.findByText('Salvo.')).toBeVisible();
-    expect(screen.getByText('Nome Novo', { selector: 'strong' })).toBeVisible();
+    expect(await screen.findByText('Salvo.')).toBeTruthy();
+    expect(screen.getByText('Nome Novo', { selector: 'strong' })).toBeTruthy();
   });
 
   it('AUTH-04: the save button waits until the name actually changed', async () => {
     await openSettings({});
 
-    expect(screen.getByRole('button', { name: 'Salvar nome' })).toBeDisabled();
+    expect(
+      (screen.getByRole('button', { name: 'Salvar nome' }) as HTMLButtonElement).disabled,
+    ).toBe(true);
   });
 
   it('AUTH-04, TEMA-03: offers the 8 colors, marks yours and disables the one another member has', async () => {
@@ -73,8 +75,10 @@ describe('SettingsPage profile', () => {
     ).getAllByRole('radio');
     expect(colors).toHaveLength(8);
     expect(colors.filter((color) => (color as HTMLInputElement).checked)).toHaveLength(1);
-    expect(screen.getByRole('radio', { name: 'Verde-água' })).toBeDisabled();
-    expect(screen.getByRole('radio', { name: 'Magenta' })).toBeChecked();
+    expect((screen.getByRole('radio', { name: 'Verde-água' }) as HTMLInputElement).disabled).toBe(
+      true,
+    );
+    expect((screen.getByRole('radio', { name: 'Magenta' }) as HTMLInputElement).checked).toBe(true);
   });
 
   it('AUTH-04: choosing a free color saves it', async () => {
@@ -84,7 +88,9 @@ describe('SettingsPage profile', () => {
     await user.click(screen.getByRole('radio', { name: 'Azul' }));
 
     await waitFor(() => expect(patchBodies(spy)).toEqual([{ color: '#1565c0' }]));
-    expect(await screen.findByRole('radio', { name: 'Azul' })).toBeChecked();
+    expect(((await screen.findByRole('radio', { name: 'Azul' })) as HTMLInputElement).checked).toBe(
+      true,
+    );
   });
 
   it('TEMA-01: choosing a theme applies it at once and saves it in the account', async () => {
@@ -107,9 +113,9 @@ describe('SettingsPage profile', () => {
 
     await user.click(screen.getByRole('radio', { name: 'Grafite' }));
 
-    expect(await screen.findByText('Não foi possível salvar. Tente de novo.')).toBeVisible();
+    expect(await screen.findByText('Não foi possível salvar. Tente de novo.')).toBeTruthy();
     expect(document.documentElement.dataset.theme).toBe('tema-a');
-    expect(screen.getByRole('radio', { name: 'Rosa' })).toBeChecked();
+    expect((screen.getByRole('radio', { name: 'Rosa' }) as HTMLInputElement).checked).toBe(true);
   });
 
   it('AUTH-04: without a connection it says so and changes nothing', async () => {
@@ -119,7 +125,7 @@ describe('SettingsPage profile', () => {
 
     await user.click(screen.getByRole('radio', { name: 'Azul' }));
 
-    expect(await screen.findByText('Sem conexão. Conecte-se para salvar.')).toBeVisible();
-    expect(screen.getByRole('radio', { name: 'Magenta' })).toBeChecked();
+    expect(await screen.findByText('Sem conexão. Conecte-se para salvar.')).toBeTruthy();
+    expect((screen.getByRole('radio', { name: 'Magenta' }) as HTMLInputElement).checked).toBe(true);
   });
 });

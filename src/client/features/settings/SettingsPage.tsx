@@ -2,11 +2,17 @@ import { ptBR } from '../../i18n/pt-BR';
 import { Icon } from '../../theme/Icon';
 import { InstallButton } from '../../pwa/InstallButton';
 import { useAuth } from '../auth/AuthProvider';
+import { ColorPicker } from './ColorPicker';
+import { NameField } from './NameField';
+import { ThemePicker } from './ThemePicker';
+import { useProfileSave } from './useProfileSave';
 
-/** Configurações: who is signed in and the logout button (AUTH-03). Profile and theme choice come next. */
+/** Configurações: profile (name, color, theme), install button and logout (AUTH-03, AUTH-04, TEMA-01). */
 export function SettingsPage() {
   const { state, signOut } = useAuth();
-  const member = state.status === 'authenticated' ? state.me.user : null;
+  const { save, saving, message } = useProfileSave();
+  const me = state.status === 'authenticated' ? state.me : null;
+  const member = me?.user ?? null;
   return (
     <section className="bg-surface shadow-card rounded-card flex flex-col gap-4 p-6">
       <h2 className="font-heading text-2xl font-semibold">{ptBR.nav.settings}</h2>
@@ -14,6 +20,37 @@ export function SettingsPage() {
         <p className="text-muted text-sm">
           {ptBR.settings.signedInAs} <strong className="text-ink">{member.displayName}</strong>
         </p>
+      )}
+      {me !== null && member !== null && (
+        <>
+          <NameField
+            key={member.displayName}
+            savedName={member.displayName}
+            saving={saving}
+            onSave={(displayName) => void save({ displayName })}
+          />
+          <ColorPicker
+            current={member.color}
+            takenByOthers={me.members
+              .filter((other) => other.id !== member.id)
+              .map((other) => other.color)}
+            disabled={saving}
+            onPick={(color) => void save({ color })}
+          />
+          <ThemePicker
+            currentId={member.theme.themeId ?? ''}
+            disabled={saving}
+            onPick={(themeId) => void save({ theme: { themeId } })}
+          />
+          {message !== null && (
+            <p
+              role={message.kind === 'error' ? 'alert' : 'status'}
+              className={`text-sm font-semibold ${message.kind === 'error' ? 'text-attention' : 'text-success'}`}
+            >
+              {message.text}
+            </p>
+          )}
+        </>
       )}
       <InstallButton />
       <button
