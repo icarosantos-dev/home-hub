@@ -21,6 +21,8 @@ interface AuthContextValue {
   state: AuthState;
   /** Asks the server who is signed in (after login, password change or a retry). */
   reload: () => Promise<void>;
+  /** Takes in a fresh answer about the member (after a profile change) without asking the server again. */
+  replaceMe: (me: MeResponse) => void;
   /** Ends the session on the server and shows the login screen. */
   signOut: () => Promise<void>;
 }
@@ -52,6 +54,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setState(toAuthState(await fetchMe()));
   }, []);
 
+  const replaceMe = useCallback((me: MeResponse) => {
+    cacheMe(me);
+    setState({ status: 'authenticated', me });
+  }, []);
+
   const signOut = useCallback(async () => {
     await logout();
     clearCachedMe();
@@ -68,7 +75,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     };
   }, []);
 
-  const value = useMemo(() => ({ state, reload, signOut }), [state, reload, signOut]);
+  const value = useMemo(
+    () => ({ state, reload, replaceMe, signOut }),
+    [state, reload, replaceMe, signOut],
+  );
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }
 

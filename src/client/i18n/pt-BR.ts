@@ -49,5 +49,23 @@ export const ptBR = {
   settings: {
     signOut: 'Sair',
     signedInAs: 'Você entrou como',
+    name: 'Nome',
+    saveName: 'Salvar nome',
+    colorLegend: 'Cor de identificação',
+    themeLegend: 'Tema',
+    saved: 'Salvo.',
+    colorTaken: 'Outro membro já usa essa cor.',
+    saveFailed: 'Não foi possível salvar. Tente de novo.',
+    saveOffline: 'Sem conexão. Conecte-se para salvar.',
+  },
+  memberColors: {
+    '#c2185b': 'Magenta',
+    '#00796b': 'Verde-água',
+    '#1565c0': 'Azul',
+    '#ef6c00': 'Laranja',
+    '#6a1b9a': 'Roxo',
+    '#558b2f': 'Verde',
+    '#c62828': 'Vermelho',
+    '#455a64': 'Cinza-azulado',
   },
 } as const;
