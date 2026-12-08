@@ -46,6 +46,7 @@ describe('account scripts SQL', () => {
       password: TEMP_PHRASE,
       userAgent: '',
       now: NOW,
+      defer: () => undefined,
     });
 
     expect(result.ok).toBe(true);
@@ -102,6 +103,7 @@ describe('account scripts SQL', () => {
         password: TEMP_PHRASE,
         userAgent: '',
         now: NOW,
+        defer: () => undefined,
       }),
     ).toEqual({ ok: false });
   });
