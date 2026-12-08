@@ -32,9 +32,12 @@ Objetivo: um "olá mundo" em produção com o pipeline funcionando. Sem funciona
 - [ ] PWA instalável, app shell offline, aviso de nova versão, `navigator.storage.persist()`; CSP com hash do script de tema via `_headers` gerado no build
 - [ ] Testing Library e Playwright configurados (primeiro E2E de fumaça: login)
 - [ ] Resistência a ataques da base (SEG-01, 02, 03, 04, 05, 07, 10, 11): lint de segurança, limites de entrada, cabeçalhos em `_headers` e no Hono, testes `*.security.test.ts` do login
-- [ ] Painel da Cloudflare (dono, com aviso do Claude Code): HTTPS + HSTS, Free Managed Ruleset, rate limiting em `/api/*`, alerta de DDoS por e-mail (`07-autenticacao-e-seguranca.md` › Resistência a ataques)
-  - Feito em 2026-12-08: a única regra de rate limiting do plano Free (que vinha do template de credenciais vazadas) foi editada para `starts_with(http.request.uri.path, "/api/")`, por IP, **30 requisições por 10 s**, bloqueio de 10 s; confirmado de fora (a 31ª requisição seguida recebe 429 e volta ao normal em ~15 s). Falta: HTTPS + HSTS, Free Managed Ruleset e alerta de DDoS.
-  - Os dois membros em casa dividem o mesmo IP público e, portanto, o mesmo limite. Reavaliar o valor com o uso real do sync (fase 2a).
+- [x] Painel da Cloudflare (dono, com aviso do Claude Code): HTTPS + HSTS, Free Managed Ruleset, rate limiting em `/api/*`, alerta de DDoS por e-mail (`07-autenticacao-e-seguranca.md` › Resistência a ataques)
+  - Feito em 2026-12-08 e conferido de fora:
+    - **Rate limiting:** a única regra do plano Free (que vinha do template de credenciais vazadas) foi editada para `starts_with(http.request.uri.path, "/api/")`, por IP, **30 requisições por 10 s**, bloqueio de 10 s (a 31ª requisição seguida recebe 429 e volta ao normal em ~15 s). Os dois membros em casa dividem o mesmo IP público e o mesmo limite: reavaliar com o uso real do sync (fase 2a).
+    - **HTTPS e HSTS:** `http://` responde 301 para `https://`; `Strict-Transport-Security: max-age=15552000` (6 meses) com `includeSubDomains`, sem `preload`. O `includeSubDomains` vale para todos os subdomínios da zona: nenhum deles pode depender de HTTP.
+    - **Free Managed Ruleset:** não há botão no painel (vem ativo por padrão no plano Free). Confirmado por teste: três requisições com padrões de ataque clássicos e inofensivos (estilo log4j em cabeçalho e em `User-Agent`, estilo shellshock) recebem 403 na borda, e a requisição de controle recebe 200.
+    - **Alerta de DDoS:** criado pelo dono em Notifications (nível da conta), entrega por e-mail. Só aparece no painel, então não é verificável de fora.
 - [ ] Floorplan gerado a partir do código; validar o risco R-02
 **Pronto quando:** os dois conseguem instalar o app no celular, entrar, ver seu tema e abrir o app sem internet.
 
