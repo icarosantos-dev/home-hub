@@ -7,7 +7,13 @@ export default defineConfig({
   test: {
     projects: [
       {
-        plugins: [cloudflareTest({ wrangler: { configPath: './wrangler.jsonc' } })],
+        plugins: [
+          cloudflareTest({
+            wrangler: { configPath: './wrangler.jsonc' },
+            // Local, empty D1 for tests only; the production binding arrives once the database exists.
+            miniflare: { d1Databases: ['DB'] },
+          }),
+        ],
         test: { name: 'worker', include: ['src/worker/**/*.test.ts'] },
       },
       {
