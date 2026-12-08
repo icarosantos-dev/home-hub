@@ -19,7 +19,7 @@ Objetivo: um "olá mundo" em produção com o pipeline funcionando. Sem funciona
 - [x] `.env.dev`/`.env.prod` e **Secrets** do ambiente `production` no GitHub (`15-configuracao-local.md`); domínio no painel da Cloudflare
 - [x] Lint/format (ESLint + Prettier, D-01), typecheck, Vitest; hooks locais (lefthook) com gitleaks e lista de palavras proibidas
 - [x] Validar o risco R-05 (domínio x deploy) com um exemplo mínimo (2026-12-05: o Custom Domain sobreviveu ao deploy do pipeline)
-- [x] CI (lint, typecheck, testes, build, dados pessoais, `check:docs`, `pnpm audit`) com actions fixadas por SHA e `permissions` mínimas (SEG-09), e deploy automático do `main` com smoke test e rollback, **sem imprimir URL nem valores no log**; `main` protegida. As migrations entram no deploy na 1b (ainda não há banco). O smoke test do pipeline fica "inconclusivo" por causa do Bot Fight Mode (`12-qualidade-e-testes.md`): conferir com `pnpm smoke` depois de cada deploy
+- [x] CI (lint, typecheck, testes, build, dados pessoais, `check:docs`, `pnpm audit`) com actions fixadas por SHA e `permissions` mínimas (SEG-09), e deploy automático do `main` com smoke test e rollback, **sem imprimir URL nem valores no log**; `main` protegida.  O smoke test do pipeline fica "inconclusivo" por causa do Bot Fight Mode (`12-qualidade-e-testes.md`): conferir com `pnpm smoke` depois de cada deploy
 - [x] `pnpm dev:phone` (túnel HTTPS temporário para testar no celular; falta o dono instalar o `cloudflared` e preencher `DEV_TUNNEL_ALLOWED_MAIL`)
 **Pronto quando:** um PR de exemplo passa pelos portões e vai para produção sozinho, e o log do workflow não mostra domínio nem nome do app.
 

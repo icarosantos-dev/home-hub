@@ -9,5 +9,13 @@
     "not_found_handling": "single-page-application",
     "run_worker_first": ["/api/*"],
   },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "home-hub",
+      "database_id": "8a6d69d7-db44-4680-a14f-a7fd530fbfaf",
+      "migrations_dir": "migrations",
+    },
+  ],
   "observability": { "enabled": false },
 }
