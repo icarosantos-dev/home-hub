@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { contrastRatio } from '../../shared/contrast';
+import { THEME_IDS } from '../../shared/theme-ids';
 import {
   REQUIRED_ICONS,
   REQUIRED_TOKENS,
@@ -77,5 +78,11 @@ describe.each(THEMES)('theme $meta.id', (theme) => {
 describe('theme registry', () => {
   it('TEMA-01: ships exactly tema-a and tema-b, with generic ids', () => {
     expect(THEMES.map((theme) => theme.meta.id)).toEqual(['tema-a', 'tema-b']);
+  });
+});
+
+describe('theme ids shared with the server', () => {
+  it('TEMA-01: the themes the app ships are exactly the ids the API accepts', () => {
+    expect(THEMES.map((theme) => theme.meta.id)).toEqual([...THEME_IDS]);
   });
 });
