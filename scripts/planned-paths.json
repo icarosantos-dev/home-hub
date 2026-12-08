@@ -14,6 +14,5 @@
   "src/shared/recurrence.ts",
   "src/shared/schema-version.ts",
   "src/shared/shopping.ts",
-  "src/worker/db/schema.ts",
   "tests/fixtures/attack-payloads.ts"
 ]
