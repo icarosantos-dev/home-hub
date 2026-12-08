@@ -6,3 +6,4 @@ docs/
 floorplan/
 *.md
 *.jsonc
+migrations/
