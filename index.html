@@ -9,9 +9,14 @@
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <script>
       try {
+        var barColors = { 'tema-a': '#ffeff7', 'tema-b': '#0a0b0c' };
         var themeId = localStorage.getItem('home-hub-theme');
-        if (themeId === 'tema-a' || themeId === 'tema-b')
+        if (themeId === 'tema-a' || themeId === 'tema-b') {
           document.documentElement.dataset.theme = themeId;
+          document
+            .querySelector('meta[name="theme-color"]')
+            .setAttribute('content', barColors[themeId]);
+        }
       } catch (error) {
         /* storage blocked: keep the default theme */
       }

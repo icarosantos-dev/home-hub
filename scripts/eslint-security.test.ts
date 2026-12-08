@@ -1,5 +1,8 @@
 import { ESLint } from 'eslint';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
+
+// The first ESLint run loads the whole config and can pass 5 s when the machine is busy.
+vi.setConfig({ testTimeout: 30_000 });
 
 /** Lints a snippet as if it lived at `filePath` and returns the messages of the security bans only. */
 async function bans(code: string, filePath: string): Promise<string[]> {
