@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { contrastRatio } from '../../shared/contrast';
 import {
@@ -29,7 +30,8 @@ function colorStops(value: string): string[] {
 }
 
 describe.each(THEMES)('theme $meta.id', (theme) => {
-  const tokens = readTokens(theme.css);
+  const css = readFileSync(`src/client/theme/themes/${theme.meta.id}/tokens.css`, 'utf8');
+  const tokens = readTokens(css);
 
   it('TEMA-01: provides every token of the contract', () => {
     const missing = REQUIRED_TOKENS.filter((name) => tokens[name] === undefined);
@@ -44,7 +46,7 @@ describe.each(THEMES)('theme $meta.id', (theme) => {
   });
 
   it('TEMA-01: scopes its tokens to its own data-theme attribute', () => {
-    expect(theme.css).toContain(`[data-theme='${theme.meta.id}']`);
+    expect(css).toContain(`[data-theme='${theme.meta.id}']`);
   });
 
   it('TEMA-01: text colors pass WCAG AA (4.5:1) on the surfaces they are used on', () => {

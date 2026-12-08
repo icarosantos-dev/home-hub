@@ -1,0 +1,25 @@
+@import '@fontsource-variable/sora';
+@import '@fontsource-variable/manrope';
+
+[data-theme='tema-b'] {
+  --theme-bg: oklch(0.15 0.003 260);
+  --theme-surface: oklch(0.22 0.004 260);
+  --theme-text: oklch(0.95 0.003 260);
+  --theme-text-muted: oklch(0.74 0.004 260);
+  --theme-accent: oklch(0.9 0.004 260);
+  --theme-on-accent: oklch(0.18 0.004 260);
+  --theme-icon-bg: oklch(0.29 0.004 260);
+  --theme-attention: oklch(0.78 0.11 30);
+  --theme-success: oklch(0.8 0.14 155);
+  --theme-border: oklch(0.32 0.004 260);
+  --theme-balance: linear-gradient(135deg, oklch(0.38 0.004 260), oklch(0.27 0.004 260));
+  --theme-on-balance: #fff;
+  --theme-fab: linear-gradient(135deg, oklch(0.92 0.004 260), oklch(0.78 0.004 260));
+  --theme-on-fab: oklch(0.18 0.004 260);
+  --theme-radius-card: 28px;
+  --theme-radius-pill: 999px;
+  --theme-border-width: 1px;
+  --theme-shadow-card: 0 6px 20px oklch(0 0 0 / 0.35);
+  --theme-font-heading: 'Sora Variable', system-ui, sans-serif;
+  --theme-font-body: 'Manrope Variable', system-ui, sans-serif;
+}
