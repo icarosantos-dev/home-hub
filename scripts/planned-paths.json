@@ -4,8 +4,6 @@
   "contract.ts",
   "floorplan/architecture.json",
   "meta.ts",
-  "scripts/create-user.ts",
-  "scripts/disable-user.ts",
   "scripts/seed-dev.ts",
   "src/client/sw.ts",
   "src/shared/balances.ts",
