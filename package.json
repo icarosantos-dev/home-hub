@@ -55,6 +55,8 @@
     "dev:phone": "tsx scripts/dev-phone.ts",
     "audit:prod": "pnpm audit --prod --audit-level high",
     "smoke": "tsx scripts/smoke-test.ts",
-    "check:authors": "tsx scripts/check-commit-authors.ts"
+    "check:authors": "tsx scripts/check-commit-authors.ts",
+    "create-user": "tsx scripts/create-user.ts",
+    "disable-user": "tsx scripts/disable-user.ts"
   }
 }
