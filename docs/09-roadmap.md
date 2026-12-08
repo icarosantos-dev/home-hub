@@ -33,8 +33,8 @@ Objetivo: um "olá mundo" em produção com o pipeline funcionando. Sem funciona
 - [ ] Testing Library e Playwright configurados (primeiro E2E de fumaça: login)
 - [ ] Resistência a ataques da base (SEG-01, 02, 03, 04, 05, 07, 10, 11): lint de segurança, limites de entrada, cabeçalhos em `_headers` e no Hono, testes `*.security.test.ts` do login
 - [ ] Painel da Cloudflare (dono, com aviso do Claude Code): HTTPS + HSTS, Free Managed Ruleset, rate limiting em `/api/*`, alerta de DDoS por e-mail (`07-autenticacao-e-seguranca.md` › Resistência a ataques)
-  - Feito em 2026-12-08: a única regra de rate limiting do plano Free (que vinha do template de credenciais vazadas) foi editada para `starts_with(http.request.uri.path, "/api/")`, por IP, **5 requisições por 10 s**, bloqueio de 10 s; confirmado de fora (a 6ª requisição seguida recebe 429 e volta ao normal em ~15 s). Falta: HTTPS + HSTS, Free Managed Ruleset e alerta de DDoS.
-  - Atenção para a fase 2a: 5 por 10 s é bem mais apertado que os 30 por 10 s da spec, e os dois membros em casa dividem o mesmo IP público. Um sync com lote grande pode tomar 429; o cliente trata 429 como offline com backoff (SEG-08). Reavaliar o valor com o uso real do sync.
+  - Feito em 2026-12-08: a única regra de rate limiting do plano Free (que vinha do template de credenciais vazadas) foi editada para `starts_with(http.request.uri.path, "/api/")`, por IP, **30 requisições por 10 s**, bloqueio de 10 s; confirmado de fora (a 31ª requisição seguida recebe 429 e volta ao normal em ~15 s). Falta: HTTPS + HSTS, Free Managed Ruleset e alerta de DDoS.
+  - Os dois membros em casa dividem o mesmo IP público e, portanto, o mesmo limite. Reavaliar o valor com o uso real do sync (fase 2a).
 - [ ] Floorplan gerado a partir do código; validar o risco R-02
 **Pronto quando:** os dois conseguem instalar o app no celular, entrar, ver seu tema e abrir o app sem internet.
 
