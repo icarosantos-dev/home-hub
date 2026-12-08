@@ -1,4 +1,5 @@
 import { Hono } from 'hono';
+import { handleUnexpectedError } from './errors';
 
 const app = new Hono();
 
@@ -10,5 +11,7 @@ app.get('/api/health', (context) => {
 
 /** Generic 404 for any other API route: no internals leaked (SEG-11). */
 app.notFound((context) => context.json({ code: 'NOT_FOUND' }, 404));
+
+app.onError(handleUnexpectedError);
 
 export default app;

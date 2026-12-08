@@ -38,7 +38,7 @@ Detalhes ficam em `docs/` (índice em `docs/README.md`). Este arquivo tem só as
 ## Stack
 React + TS + Vite + Tailwind + vite-plugin-pwa + Dexie · Workers + Hono + Drizzle + Zod · D1 · Vitest, Testing Library, Playwright, StrykerJS · GitHub Actions · pnpm. Código e commits em inglês; UI e docs em pt-BR; Conventional Commits.
 
-## Comandos (criados na fase 1a)
+## Comandos (os de mutação, E2E e migration chegam na fase 1b)
 ```
 pnpm dev | pnpm test | pnpm test:mutation | pnpm test:e2e
 pnpm lint | pnpm typecheck | pnpm check:docs
