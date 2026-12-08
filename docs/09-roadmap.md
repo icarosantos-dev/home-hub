@@ -27,8 +27,8 @@ Objetivo: um "olá mundo" em produção com o pipeline funcionando. Sem funciona
 - [x] **Primeiro:** validar o risco R-06 (PBKDF2 x limite de 10 ms de CPU) com uma medição em produção (2026-12-08: 100 mil iterações custaram 16 a 17 ms de CPU e nenhuma das 11 chamadas falhou; ver abaixo)
 - [x] Schema núcleo (households, users, sessions, login_attempts, sync_counter com época) + migrations
 - [x] Scripts `create-user` e `disable-user`; login (rate limit por conta no D1 + regra gratuita do WAF por IP, tempo igual para e-mail inexistente), logout, troca obrigatória de senha temporária, `/api/me`
-- [ ] Layout com navegação inferior e páginas vazias dos módulos
-- [ ] Contrato de tema + dois temas, **um modo cada** (`tema-a` claro, `tema-b` escuro) (TEMA-01..03)
+- [x] Layout com navegação inferior e páginas vazias dos módulos
+- [x] Contrato de tema + dois temas, **um modo cada** (`tema-a` claro, `tema-b` escuro) (TEMA-01..03)
 - [ ] PWA instalável, app shell offline, aviso de nova versão, `navigator.storage.persist()`; CSP com hash do script de tema via `_headers` gerado no build
 - [ ] Testing Library e Playwright configurados (primeiro E2E de fumaça: login)
 - [ ] Resistência a ataques da base (SEG-01, 02, 03, 04, 05, 07, 10, 11): lint de segurança, limites de entrada, cabeçalhos em `_headers` e no Hono, testes `*.security.test.ts` do login
