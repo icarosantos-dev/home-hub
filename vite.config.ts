@@ -2,6 +2,8 @@ import { cloudflare } from '@cloudflare/vite-plugin';
 import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
 import { defineConfig, loadEnv } from 'vite';
+import { VitePWA } from 'vite-plugin-pwa';
+import { buildManifest } from './scripts/build/manifest.ts';
 import { securityHeadersPlugin } from './scripts/build/security-headers.ts';
 import { readAppConfig } from './src/client/app/config.ts';
 
@@ -11,9 +13,28 @@ import { readAppConfig } from './src/client/app/config.ts';
  * naming only the key, when one is missing, so a deploy with unset Secrets never ships a blank app (GER-06).
  */
 export default defineConfig(({ mode }) => {
-  readAppConfig(loadEnv(mode, process.cwd(), 'APP_'));
+  const config = readAppConfig(loadEnv(mode, process.cwd(), 'APP_'));
   return {
-    plugins: [react(), tailwindcss(), cloudflare(), securityHeadersPlugin()],
+    plugins: [
+      react(),
+      tailwindcss(),
+      cloudflare(),
+      VitePWA({
+        // The page asks before updating, so a new version never replaces the app under someone's hands.
+        registerType: 'prompt',
+        injectRegister: false,
+        manifest: buildManifest(config),
+        includeAssets: ['favicon.svg', 'apple-touch-icon.png'],
+        workbox: {
+          globPatterns: ['**/*.{js,css,html,svg,png,woff2}'],
+          navigateFallback: '/index.html',
+          // Data never comes from the service worker: /api/* always goes to the network (docs/06).
+          navigateFallbackDenylist: [/^\/api\//],
+          cleanupOutdatedCaches: true,
+        },
+      }),
+      securityHeadersPlugin(),
+    ],
     envPrefix: 'APP_',
     server: { allowedHosts: ['.trycloudflare.com'] },
   };
