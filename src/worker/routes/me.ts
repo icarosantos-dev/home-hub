@@ -1,7 +1,10 @@
 import { Hono } from 'hono';
 import { changePasswordSchema } from '../../shared/schemas/auth';
+import { updateProfileSchema } from '../../shared/schemas/profile';
+import type { MemberView, MeResponse } from '../../shared/types/me';
 import { ApiError } from '../errors';
 import { requireSession, type SessionEnv } from '../middleware/session';
+import type { SessionInfo } from '../services/sessions';
 import { hashPassword, verifyPassword } from '../services/password';
 import { readJsonBody } from './read-json-body';
 
@@ -19,9 +22,9 @@ interface MemberRow {
 }
 
 /** Parses the stored theme JSON, falling back to an empty preference when it is damaged. */
-function parseTheme(raw: string): unknown {
+function parseTheme(raw: string): MemberView['theme'] {
   try {
-    return JSON.parse(raw);
+    return JSON.parse(raw) as MemberView['theme'];
   } catch {
     return {};
   }
@@ -39,24 +42,64 @@ function toMemberView(row: MemberRow) {
   };
 }
 
-/** GET /api/me: the member, the household and its members; the household comes from the session (SEG-06). */
-meRoutes.get('/api/me', async (context) => {
-  const { userId, householdId } = context.get('session');
-  const db = context.env.DB;
+/** The member, the household and its members; the household comes from the session, never from the client (SEG-06). */
+async function loadMe(db: D1Database, session: SessionInfo): Promise<MeResponse> {
   const [members, household] = await db.batch([
     db
       .prepare(
         `SELECT id, email, display_name, color, theme, must_change_password
          FROM users WHERE household_id = ? ORDER BY created_at, id`,
       )
-      .bind(householdId),
+      .bind(session.householdId),
     db
       .prepare('SELECT id, name, currency, timezone FROM households WHERE id = ?')
-      .bind(householdId),
+      .bind(session.householdId),
   ]);
   const views = (members?.results as MemberRow[]).map(toMemberView);
-  const user = views.find((member) => member.id === userId);
-  return context.json({ user, household: household?.results[0], members: views });
+  return {
+    user: views.find((member) => member.id === session.userId) as MeResponse['user'],
+    household: household?.results[0] as MeResponse['household'],
+    members: views,
+  };
+}
+
+/** GET /api/me: who is signed in, with the household and its members. */
+meRoutes.get('/api/me', async (context) =>
+  context.json(await loadMe(context.env.DB, context.get('session'))),
+);
+
+/**
+ * PATCH /api/me: changes the session member's own name, color and theme (AUTH-04, TEMA-01). The target is always the
+ * session member; the color check and the write are one statement, so two members cannot take the same color at once.
+ */
+meRoutes.patch('/api/me', async (context) => {
+  const session = context.get('session');
+  const body = await readJsonBody(context, updateProfileSchema);
+  const color = body.color ?? null;
+  const result = await context.env.DB.prepare(
+    `UPDATE users SET display_name = COALESCE(?, display_name), color = COALESCE(?, color),
+         theme = COALESCE(?, theme), updated_at = ?
+       WHERE id = ? AND household_id = ?
+         AND (? IS NULL OR NOT EXISTS (
+           SELECT 1 FROM users WHERE household_id = ? AND color = ? AND id != ?))`,
+  )
+    .bind(
+      body.displayName ?? null,
+      color,
+      body.theme === undefined ? null : JSON.stringify(body.theme),
+      new Date().toISOString(),
+      session.userId,
+      session.householdId,
+      color,
+      session.householdId,
+      color,
+      session.userId,
+    )
+    .run();
+  if (result.meta.changes === 0) {
+    throw new ApiError(409, 'COLOR_TAKEN', 'Outro membro já usa essa cor.');
+  }
+  return context.json(await loadMe(context.env.DB, session));
 });
 
 /** POST /api/me/password: checks the current password, saves the new one, ends the other sessions (AUTH-05). */

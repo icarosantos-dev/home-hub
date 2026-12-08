@@ -35,7 +35,12 @@ describe('PATCH /api/me security', () => {
     await resetDatabase();
     await seedMember();
     await seedMember({ id: 'u2', email: 'membro-b@example.com', color: '#00796b' });
-    await seedMember({ id: 'u3', householdId: 'h2', email: 'membro-c@example.com' });
+    await seedMember({
+      id: 'u3',
+      householdId: 'h2',
+      email: 'membro-c@example.com',
+      color: '#455a64',
+    });
   });
 
   it('SEG-06: without a session it is refused before anything is read', async () => {
@@ -75,13 +80,13 @@ describe('PATCH /api/me security', () => {
       ['u2', 'Membro u2'],
       ['u3', 'Membro u3'],
     ]);
-    expect(rows.results.map((row) => row.color)).toEqual(['#1565c0', '#00796b', '#c2185b']);
+    expect(rows.results.map((row) => row.color)).toEqual(['#1565c0', '#00796b', '#455a64']);
   });
 
   it('SEG-06: a color used in another household does not count as taken', async () => {
-    const cookie = await sessionCookieFor('u2');
+    const cookie = await sessionCookieFor('u1');
 
-    const response = await patchJson(ME_PATH, { color: '#c2185b' }, { cookie });
+    const response = await patchJson(ME_PATH, { color: '#455a64' }, { cookie });
 
     expect(response.status).toBe(200);
   });
