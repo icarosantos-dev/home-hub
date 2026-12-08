@@ -26,10 +26,30 @@ const SECURITY_BANS = [
     message: 'outerHTML is forbidden (SEG-03).',
   },
   {
+    selector: "CallExpression[callee.property.name='insertAdjacentHTML']",
+    message: 'insertAdjacentHTML is forbidden (SEG-03).',
+  },
+  {
+    selector: "CallExpression[callee.object.name='document'][callee.property.name='write']",
+    message: 'document.write is forbidden (SEG-03).',
+  },
+  {
     selector: "JSXAttribute[name.name='dangerouslySetInnerHTML']",
     message: 'dangerouslySetInnerHTML is forbidden (SEG-03).',
   },
 ];
+
+/** SQL text must be a fixed string: values go through `bind` (SEG-01). Applies to the Worker, not to tests. */
+const SQL_BANS = ['prepare', 'exec'].flatMap((method) => [
+  {
+    selector: `CallExpression[callee.property.name='${method}'] > TemplateLiteral.arguments[expressions.length>0]`,
+    message: `Do not interpolate values into SQL; use ${method}('... ?').bind(value) (SEG-01).`,
+  },
+  {
+    selector: `CallExpression[callee.property.name='${method}'] > BinaryExpression.arguments`,
+    message: `Do not concatenate SQL text; use ${method}('... ?').bind(value) (SEG-01).`,
+  },
+]);
 
 /** Layering: shared never imports from client or worker; client and worker never import each other. */
 const layerBan = (pattern, message) => ({
@@ -109,6 +129,12 @@ export default tseslint.config(
         layerBan('**/worker/**', 'Client must not import the Worker.'),
       ],
     },
+  },
+  {
+    // Tests and their helpers may build throwaway statements; production Worker code may not.
+    files: ['src/worker/**/*.ts'],
+    ignores: ['**/*.test.ts', '**/test-helpers.ts'],
+    rules: { 'no-restricted-syntax': ['error', ...SECURITY_BANS, ...SQL_BANS] },
   },
   {
     files: ['src/worker/**/*.ts'],
