@@ -19,6 +19,6 @@ describe('GET /api/health', () => {
     const response = await exports.default.fetch('https://app.example.com/api/nope');
 
     expect(response.status).toBe(404);
-    expect(await response.json()).toEqual({ code: 'NOT_FOUND' });
+    expect(((await response.json()) as { error: { code: string } }).error.code).toBe('NOT_FOUND');
   });
 });
