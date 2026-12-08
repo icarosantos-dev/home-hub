@@ -25,9 +25,35 @@ async function seedMember(disabledAt: string | null = null): Promise<void> {
     .run();
 }
 
-/** Runs a login attempt with fixed client details. */
-function attempt(email: string, password: string, now: Date = NOW) {
-  return login(env.DB, { email, password, userAgent: 'agente', now });
+/** Runs a login attempt with fixed client details and waits for the work deferred past the response. */
+async function attempt(email: string, password: string, now: Date = NOW) {
+  const deferred: Promise<void>[] = [];
+  const result = await login(env.DB, {
+    email,
+    password,
+    userAgent: 'agente',
+    now,
+    defer: (task) => deferred.push(task),
+  });
+  await Promise.all(deferred);
+  return result;
+}
+
+/** Wraps the database so every statement run before the response is recorded. */
+function recordStatements(db: D1Database): { db: D1Database; statements: string[] } {
+  const statements: string[] = [];
+  const wrapped = new Proxy(db, {
+    get(target, property, receiver) {
+      if (property === 'prepare') {
+        return (sql: string) => {
+          statements.push(sql);
+          return target.prepare(sql);
+        };
+      }
+      return Reflect.get(target, property, receiver) as unknown;
+    },
+  });
+  return { db: wrapped, statements };
 }
 
 /** Counts the rows of login_attempts. */
@@ -88,6 +114,42 @@ describe('login service', () => {
       ((await timeOf('ninguem@example.com')) + (await timeOf('outro@example.com'))) / 2;
 
     expect(unknown).toBeGreaterThan(known * 0.5);
+  });
+
+  it('SEG-05: an unknown e-mail and a wrong password run the same database work before the answer, and no write', async () => {
+    const reads = async (email: string): Promise<string[]> => {
+      const { db, statements } = recordStatements(env.DB);
+      await login(db, {
+        email,
+        password: WRONG_PHRASE,
+        userAgent: '',
+        now: NOW,
+        defer: () => undefined,
+      });
+      return statements.map((sql) => sql.trim().split(/\s+/)[0] ?? '');
+    };
+
+    const known = await reads(EMAIL);
+    const unknown = await reads('ninguem@example.com');
+
+    expect(known).toEqual(unknown);
+    expect([...known, ...unknown].every((verb) => verb === 'SELECT')).toBe(true);
+  });
+
+  it('SEG-05: the failure is still counted, just after the answer has gone out', async () => {
+    const deferred: Promise<void>[] = [];
+
+    await login(env.DB, {
+      email: EMAIL,
+      password: WRONG_PHRASE,
+      userAgent: '',
+      now: NOW,
+      defer: (task) => deferred.push(task),
+    });
+    expect(await countAttemptRows()).toBe(0);
+
+    await Promise.all(deferred);
+    expect(await countAttemptRows()).toBe(1);
   });
 
   it('SEG-05: failures are counted only for e-mails that exist, so random e-mails write nothing', async () => {
