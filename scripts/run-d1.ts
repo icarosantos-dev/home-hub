@@ -16,15 +16,25 @@ export function readOption(args: string[], name: string): string | undefined {
   return index === -1 ? undefined : args[index + 1];
 }
 
-/** Runs SQL through `wrangler d1 execute` using a private temporary file that is always removed. */
-export function runSql(sql: string, target: '--remote' | '--local'): void {
+/** Runs SQL through `wrangler d1 execute` using a private temporary file that is always removed; `persistTo` picks another local database folder. */
+export function runSql(sql: string, target: '--remote' | '--local', persistTo?: string): void {
   const folder = mkdtempSync(join(tmpdir(), 'home-hub-'));
   const file = join(folder, 'statement.sql');
   try {
     writeFileSync(file, sql, { mode: 0o600 });
     execFileSync(
       'pnpm',
-      ['exec', 'wrangler', 'd1', 'execute', DATABASE_NAME, target, '--file', file],
+      [
+        'exec',
+        'wrangler',
+        'd1',
+        'execute',
+        DATABASE_NAME,
+        target,
+        ...(persistTo === undefined ? [] : ['--persist-to', persistTo]),
+        '--file',
+        file,
+      ],
       {
         stdio: ['ignore', 'ignore', 'inherit'],
       },
