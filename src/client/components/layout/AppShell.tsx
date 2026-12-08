@@ -27,7 +27,6 @@ export function AppShell() {
         <NavLink
           to="/configuracoes"
           aria-label={ptBR.nav.settings}
-          style={{ boxShadow: member ? `0 0 0 3px ${member.color}` : undefined }}
           className="bg-icon-bg text-accent font-heading flex size-14 items-center justify-center rounded-full text-xl font-semibold"
         >
           {member?.displayName.slice(0, 1).toUpperCase()}
