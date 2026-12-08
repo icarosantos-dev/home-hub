@@ -38,6 +38,7 @@ Objetivo: um "olá mundo" em produção com o pipeline funcionando. Sem funciona
     - **HTTPS e HSTS:** `http://` responde 301 para `https://`; `Strict-Transport-Security: max-age=15552000` (6 meses) com `includeSubDomains`, sem `preload`. O `includeSubDomains` vale para todos os subdomínios da zona: nenhum deles pode depender de HTTP. Decisão do dono (2026-12-08): manter ligado, porque nada na zona deve usar HTTP.
     - **Free Managed Ruleset:** não há botão no painel (vem ativo por padrão no plano Free). Confirmado por teste: três requisições com padrões de ataque clássicos e inofensivos (estilo log4j em cabeçalho e em `User-Agent`, estilo shellshock) recebem 403 na borda, e a requisição de controle recebe 200.
     - **Alerta de DDoS:** criado pelo dono em Notifications (nível da conta), entrega por e-mail. Só aparece no painel, então não é verificável de fora.
+- [x] Perfil e tema em Configurações (AUTH-04, TEMA-01, TEMA-03): `PATCH /api/me` (nome, cor entre as 8 fixas, tema), cor única por lar (`409 COLOR_TAKEN`), troca de tema salva na conta e aplicada no mesmo instante; testes de segurança em `me.security.test.ts`
 - [ ] Floorplan gerado a partir do código; validar o risco R-02
 **Pronto quando:** os dois conseguem instalar o app no celular, entrar, ver seu tema e abrir o app sem internet.
 

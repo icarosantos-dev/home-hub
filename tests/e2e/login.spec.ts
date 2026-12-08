@@ -28,7 +28,7 @@ function collectBrowserProblems(page: Page): string[] {
   return problems;
 }
 
-test('AUTH-01/AUTH-02: wrong password is refused, then the temporary password forces a new one, then sign out', async ({
+test('AUTH-01/AUTH-02/TEMA-01: wrong password is refused, the temporary password forces a new one, sign out, back in, and the theme sticks', async ({
   page,
 }) => {
   const problems = collectBrowserProblems(page);
@@ -54,6 +54,14 @@ test('AUTH-01/AUTH-02: wrong password is refused, then the temporary password fo
 
   await signIn(page, E2E_NEW_PHRASE);
   await expect(page.getByRole('navigation', { name: 'Principal' })).toBeVisible();
+
+  // TEMA-01: the chosen theme is saved in the account and is already there on the next first paint.
+  await page.getByRole('link', { name: 'Configurações' }).click();
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'tema-a');
+  await page.getByText('Grafite', { exact: true }).click();
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'tema-b');
+  await page.reload();
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'tema-b');
 
   expect(problems).toEqual([]);
 });
