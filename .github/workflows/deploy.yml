@@ -48,7 +48,8 @@ jobs:
           if pnpm exec wrangler d1 time-travel info home-hub > "$RUNNER_TEMP/bookmark.log" 2>&1; then
             echo "bookmark before migrations: $(grep -oE '[0-9a-f]{8}-[0-9a-f]{8}-[0-9a-f]{8}-[0-9a-f]{32}' "$RUNNER_TEMP/bookmark.log" | head -n 1)"
           else
-            echo "could not read the Time Travel bookmark (output withheld); migrations not applied"
+            echo "could not read the Time Travel bookmark; error lines only, addresses and ids replaced (full output withheld); migrations not applied"
+            grep -E "ERROR|code:" "$RUNNER_TEMP/bookmark.log" | sed -E 's#https?://[^ )]+#<url>#g; s#[0-9a-f]{8}-[0-9a-f-]{27}#<id>#g; s#[0-9a-f]{32}#<id>#g' | head -n 10 || true
             exit 1
           fi
       - name: Apply D1 migrations (output goes to a file; migrations only add, so a code rollback stays safe)
@@ -60,7 +61,7 @@ jobs:
             echo "migrations ok"
           else
             echo "migrations failed; error lines only, addresses replaced (full output withheld)"
-            grep -E "ERROR|code:" "$RUNNER_TEMP/migrations.log" | sed -E 's#https?://[^ )]+#<url>#g' | head -n 10 || true
+            grep -E "ERROR|code:" "$RUNNER_TEMP/migrations.log" | sed -E 's#https?://[^ )]+#<url>#g; s#[0-9a-f]{8}-[0-9a-f-]{27}#<id>#g; s#[0-9a-f]{32}#<id>#g' | head -n 10 || true
             exit 1
           fi
       - name: Deploy (output goes to a file because wrangler prints the published URL)
