@@ -2,6 +2,7 @@ import { render, screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { Icon } from './Icon';
 import { ThemeProvider } from './ThemeProvider';
+import { THEMES } from './themes';
 import { THEME_STORAGE_KEY, isThemeId, readStoredThemeId, storeThemeId } from './storage';
 
 describe('theme storage', () => {
@@ -32,6 +33,31 @@ describe('ThemeProvider and Icon', () => {
   beforeEach(() => {
     localStorage.clear();
     delete document.documentElement.dataset.theme;
+    document.head.replaceChildren();
+    const bar = document.createElement('meta');
+    bar.name = 'theme-color';
+    bar.content = '#f3e8ee';
+    document.head.append(bar);
+  });
+
+  it('TEMA-01: the browser bar color follows the active theme, back and forth', () => {
+    const bar = () => document.querySelector('meta[name="theme-color"]')?.getAttribute('content');
+    const view = render(
+      <ThemeProvider themeId="tema-b">
+        <p>conteúdo</p>
+      </ThemeProvider>,
+    );
+    const dark = bar();
+
+    view.rerender(
+      <ThemeProvider themeId="tema-a">
+        <p>conteúdo</p>
+      </ThemeProvider>,
+    );
+
+    expect(dark).toBe(THEMES.find((theme) => theme.meta.id === 'tema-b')?.meta.barColor);
+    expect(bar()).toBe(THEMES.find((theme) => theme.meta.id === 'tema-a')?.meta.barColor);
+    expect(dark).not.toBe(bar());
   });
 
   it('TEMA-01: sets data-theme on <html> and stores the choice', () => {
