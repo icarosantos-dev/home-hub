@@ -39,7 +39,7 @@ Objetivo: um "olá mundo" em produção com o pipeline funcionando. Sem funciona
     - **Free Managed Ruleset:** não há botão no painel (vem ativo por padrão no plano Free). Confirmado por teste: três requisições com padrões de ataque clássicos e inofensivos (estilo log4j em cabeçalho e em `User-Agent`, estilo shellshock) recebem 403 na borda, e a requisição de controle recebe 200.
     - **Alerta de DDoS:** criado pelo dono em Notifications (nível da conta), entrega por e-mail. Só aparece no painel, então não é verificável de fora.
 - [x] Perfil e tema em Configurações (AUTH-04, TEMA-01, TEMA-03): `PATCH /api/me` (nome, cor entre as 8 fixas, tema), cor única por lar (`409 COLOR_TAKEN`), troca de tema salva na conta e aplicada no mesmo instante; testes de segurança em `me.security.test.ts`
-- [ ] Floorplan gerado a partir do código; validar o risco R-02
+- [x] Floorplan gerado a partir do código; risco R-02 validado (resultado e limitação em `13-mapa-de-integracoes-floorplan.md`)
 **Pronto quando:** os dois conseguem instalar o app no celular, entrar, ver seu tema e abrir o app sem internet.
 
 ## Fase 2 — Sync e lista de compras
@@ -91,7 +91,7 @@ Objetivo: um "olá mundo" em produção com o pipeline funcionando. Sem funciona
 ## Riscos a validar
 | ID | Risco | Quando validar | Plano B |
 |---|---|---|---|
-| R-02 | Floorplan não ligar telas às rotas Hono | Fase 1b | Ajustar `floorplan/architecture.json` à mão e registrar em `13-...` |
+| R-02 | Floorplan não ligar telas às rotas Hono | Fase 1b | **Validado (2026-12-08):** liga, se o roteador se chamar `app`, `router` ou `*Router`; limitação do método na linha de baixo registrada em `13-...` |
 | R-03 | Regra de fechamento de fatura diferente nos cartões reais | Fase 3 | Campo por cartão para o comportamento no dia do fechamento |
 | R-05 | Domínio configurado no painel ser removido ou alterado por um `wrangler deploy` | Fase 1a | Declarar o domínio no `wrangler.jsonc` a partir de um **Secret** do CI (nunca Variable), sem imprimi-lo no log, mantendo-o fora do repositório |
 | R-06 | PBKDF2 com 100 mil iterações passar do limite de 10 ms de CPU por requisição do plano gratuito | Início da fase 1b | Reduzir as iterações até caber (senha mínima fica em 12 caracteres) e manter o limite de tentativas por conta (`07-autenticacao-e-seguranca.md`) |
