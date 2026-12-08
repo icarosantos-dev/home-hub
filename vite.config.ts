@@ -37,6 +37,10 @@ export default defineConfig(({ mode }) => {
       }),
       securityHeadersPlugin(),
     ],
+    build: {
+      // Small fonts would be inlined as data: URIs, which the strict CSP (font-src 'self') blocks (SEG-03).
+      assetsInlineLimit: (file: string) => (file.endsWith('.woff2') ? false : undefined),
+    },
     envPrefix: 'APP_',
     server: { allowedHosts: ['.trycloudflare.com'] },
   };

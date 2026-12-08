@@ -13,11 +13,16 @@ async function signIn(page: Page, password: string): Promise<void> {
   await page.getByRole('button', { name: 'Entrar' }).click();
 }
 
+/** The only console errors this flow is expected to cause: the API answering 401 (no session yet, wrong password). */
+const EXPECTED_CONSOLE_ERROR =
+  /^Failed to load resource: the server responded with a status of 401\b/;
+
 /** Collects everything the strict CSP or the page itself would complain about in a real browser (SEG-03). */
 function collectBrowserProblems(page: Page): string[] {
   const problems: string[] = [];
   page.on('console', (message) => {
-    if (message.type() === 'error') problems.push(`console: ${message.text()}`);
+    if (message.type() === 'error' && !EXPECTED_CONSOLE_ERROR.test(message.text()))
+      problems.push(`console: ${message.text().slice(0, 200)}`);
   });
   page.on('pageerror', (error) => problems.push(`page error: ${error.message}`));
   return problems;
@@ -32,7 +37,7 @@ test('AUTH-01/AUTH-02: wrong password is refused, then the temporary password fo
   await expect(page.getByRole('button', { name: 'Entrar' })).toBeVisible();
 
   await signIn(page, E2E_WRONG_PHRASE);
-  await expect(page.getByRole('alert')).toHaveText('Mensagem que não existe');
+  await expect(page.getByRole('alert')).toHaveText('E-mail ou senha incorretos.');
 
   await signIn(page, E2E_TEMP_PHRASE);
   await expect(page.getByRole('heading', { name: 'Crie sua senha' })).toBeVisible();
