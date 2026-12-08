@@ -5,8 +5,12 @@ import { findSession, type SessionInfo } from '../services/sessions';
 
 /** Name of the session cookie; `__Host-` pins it to this exact origin (docs/07). */
 export const SESSION_COOKIE = '__Host-session';
-/** Paths a member can use while the password is still temporary (docs/05). */
-const ALLOWED_WHILE_TEMPORARY = new Set(['/api/me', '/api/me/password', '/api/auth/logout']);
+/** Calls (method and path) a member can make while the password is still temporary: reading who they are, changing the password, leaving (docs/05). */
+const ALLOWED_WHILE_TEMPORARY = new Set([
+  'GET /api/me',
+  'POST /api/me/password',
+  'POST /api/auth/logout',
+]);
 
 export interface SessionEnv {
   Bindings: { DB: D1Database };
@@ -26,10 +30,8 @@ export const requireSession = createMiddleware<SessionEnv>(async (context, next)
   if (session === null) {
     throw new ApiError(401, 'UNAUTHENTICATED', 'Entre para continuar.');
   }
-  if (
-    session.mustChangePassword &&
-    !ALLOWED_WHILE_TEMPORARY.has(new URL(context.req.url).pathname)
-  ) {
+  const call = `${context.req.method} ${new URL(context.req.url).pathname}`;
+  if (session.mustChangePassword && !ALLOWED_WHILE_TEMPORARY.has(call)) {
     throw new ApiError(
       403,
       'PASSWORD_CHANGE_REQUIRED',

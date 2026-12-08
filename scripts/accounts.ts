@@ -1,10 +1,10 @@
 import { hashPassword } from '../src/worker/services/password';
 import { MEMBER_COLORS } from '../src/shared/member-colors';
+import { MAX_DISPLAY_NAME_LENGTH } from '../src/shared/schemas/profile';
 
 export { MEMBER_COLORS };
 
 const MAX_EMAIL_LENGTH = 254;
-const MAX_DISPLAY_NAME_LENGTH = 60;
 const SIMPLE_EMAIL = /^[a-z0-9._%+-]{1,64}@[a-z0-9-]+(\.[a-z0-9-]+)+$/;
 const CONTROL_CHARACTERS = /\p{Cc}/u;
 /** No 0/O/1/l/I: the temporary password is read from a terminal and typed on a phone. */
