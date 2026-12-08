@@ -1,5 +1,6 @@
 import { ptBR } from '../../i18n/pt-BR';
 import { Icon } from '../../theme/Icon';
+import { InstallButton } from '../../pwa/InstallButton';
 import { useAuth } from '../auth/AuthProvider';
 
 /** Configurações: who is signed in and the logout button (AUTH-03). Profile and theme choice come next. */
@@ -14,6 +15,7 @@ export function SettingsPage() {
           {ptBR.settings.signedInAs} <strong className="text-ink">{member.displayName}</strong>
         </p>
       )}
+      <InstallButton />
       <button
         type="button"
         onClick={() => void signOut()}
