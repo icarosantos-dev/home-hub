@@ -7,14 +7,35 @@ export interface SmokeObservation {
   pageContentType: string;
   /** Value of the `cf-mitigated` header on either response ('' when absent). */
   edgeMitigation: string;
+  /** Lower-case security headers seen on the home page and on /api/health. */
+  pageSecurityHeaders: Record<string, string>;
+  healthSecurityHeaders: Record<string, string>;
 }
 
 const EXPECTED_HEALTH_BODY = '{"status":"ok"}';
 
+/** Security headers every answer must carry; `nosniff` must match exactly (SEG-10). */
+const REQUIRED_SECURITY_HEADERS: Record<string, string | null> = {
+  'content-security-policy': null,
+  'x-content-type-options': 'nosniff',
+  'referrer-policy': null,
+  'strict-transport-security': null,
+};
+
+/** Names the required headers that are absent, empty or have the wrong value. */
+function findMissingHeaders(headers: Record<string, string>): string[] {
+  return Object.entries(REQUIRED_SECURITY_HEADERS)
+    .filter(([name, expected]) => {
+      const value = headers[name] ?? '';
+      return value === '' || (expected !== null && value !== expected);
+    })
+    .map(([name]) => name);
+}
+
 /**
  * Judges what the deployed app answered and returns problems as short messages.
  * Messages carry status codes only: the CI log is public, so no URL or body content (SEG-07).
- * Security header checks (SEG-10) arrive with the CSP in phase 1b.
+ * Security headers (SEG-10) are checked by name only, never by value.
  */
 export function evaluateSmoke(observation: SmokeObservation): string[] {
   const problems: string[] = [];
@@ -27,6 +48,12 @@ export function evaluateSmoke(observation: SmokeObservation): string[] {
     problems.push(`page returned status ${observation.pageStatus}`);
   } else if (!observation.pageContentType.includes('text/html')) {
     problems.push('page is not html');
+  }
+  for (const name of findMissingHeaders(observation.pageSecurityHeaders)) {
+    problems.push(`page is missing header ${name}`);
+  }
+  for (const name of findMissingHeaders(observation.healthSecurityHeaders)) {
+    problems.push(`health is missing header ${name}`);
   }
   return problems;
 }
@@ -41,6 +68,13 @@ export function isBlockedByEdgeProtection(observation: SmokeObservation): boolea
   return observation.edgeMitigation !== '' && wasChallenged;
 }
 
+/** Keeps only the required security headers of a response, by lower-case name. */
+function pickSecurityHeaders(headers: Headers): Record<string, string> {
+  return Object.fromEntries(
+    Object.keys(REQUIRED_SECURITY_HEADERS).map((name) => [name, headers.get(name) ?? '']),
+  );
+}
+
 /** Fetches health and the home page of the deployed app, without ever printing the address. */
 async function observeDeployment(baseUrl: string): Promise<SmokeObservation> {
   const health = await fetch(new URL('/api/health', baseUrl));
@@ -51,6 +85,8 @@ async function observeDeployment(baseUrl: string): Promise<SmokeObservation> {
     pageStatus: page.status,
     pageContentType: page.headers.get('content-type') ?? '',
     edgeMitigation: health.headers.get('cf-mitigated') ?? page.headers.get('cf-mitigated') ?? '',
+    pageSecurityHeaders: pickSecurityHeaders(page.headers),
+    healthSecurityHeaders: pickSecurityHeaders(health.headers),
   };
 }
 
