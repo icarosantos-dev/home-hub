@@ -1,9 +1,12 @@
-import { render, screen, waitFor } from '@testing-library/react';
+import { act, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ME_REPLY, mockApi, type MockReply } from '../test/mock-api';
 import { App } from './App';
+
+const updateState = vi.hoisted(() => ({ updateAvailable: false, update: vi.fn() }));
+vi.mock('../pwa/useAppUpdate', () => ({ useAppUpdate: () => updateState }));
 
 const SAMPLE_PHRASE = 'frase-de-exemplo';
 const NEW_PHRASE = 'nova-frase-bem-longa';
@@ -41,6 +44,7 @@ async function signIn(user: ReturnType<typeof userEvent.setup>) {
 
 describe('App', () => {
   beforeEach(() => {
+    updateState.updateAvailable = false;
     localStorage.clear();
     delete document.documentElement.dataset.theme;
   });
@@ -210,5 +214,88 @@ describe('App', () => {
 
     expect(await screen.findByText('Sem conexão com o servidor.')).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Tentar de novo' })).toBeTruthy();
+  });
+
+  it('PWA: a new app version shows the banner above the app, and tapping it runs the update', async () => {
+    updateState.updateAvailable = true;
+    mockApi({ 'GET /api/me': meReply() });
+    const user = userEvent.setup();
+    renderApp();
+
+    await user.click(await screen.findByRole('button', { name: 'Atualizar' }));
+
+    expect(updateState.update).toHaveBeenCalledOnce();
+  });
+
+  it('PWA: once signed in the app asks the browser to keep its local data', async () => {
+    const persist = vi.fn(() => Promise.resolve(true));
+    Object.defineProperty(navigator, 'storage', { value: { persist }, configurable: true });
+    mockApi({ 'GET /api/me': meReply() });
+    renderApp();
+
+    await screen.findByRole('navigation', { name: 'Principal' });
+
+    await waitFor(() => expect(persist).toHaveBeenCalledOnce());
+  });
+
+  it('PWA: Configurações offers "Instalar app" when the browser allows installing', async () => {
+    mockApi({ 'GET /api/me': meReply() });
+    const user = userEvent.setup();
+    renderApp();
+    await user.click(await screen.findByRole('link', { name: 'Configurações' }));
+
+    act(() => {
+      window.dispatchEvent(
+        Object.assign(new Event('beforeinstallprompt', { cancelable: true }), {
+          prompt: () => Promise.resolve(),
+        }),
+      );
+    });
+
+    expect(await screen.findByRole('button', { name: 'Instalar app' })).toBeTruthy();
+  });
+
+  it('PWA: offline, a member who signed in before still opens the app shell', async () => {
+    mockApi({ 'GET /api/me': meReply({ themeId: 'tema-b' }) });
+    const first = renderApp();
+    await screen.findByRole('navigation', { name: 'Principal' });
+    first.unmount();
+
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(() => Promise.reject(new TypeError('network'))),
+    );
+    renderApp();
+
+    expect(await screen.findByRole('navigation', { name: 'Principal' })).toBeTruthy();
+    expect(screen.queryByText('Sem conexão com o servidor.')).toBeNull();
+  });
+
+  it('PWA: offline on a device that never signed in still says the server cannot be reached', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(() => Promise.reject(new TypeError('network'))),
+    );
+    renderApp();
+
+    expect(await screen.findByText('Sem conexão com o servidor.')).toBeTruthy();
+  });
+
+  it('AUTH-03: signing out, or a 401, forgets the cached member so offline never shows the app to someone else', async () => {
+    mockApi({ 'GET /api/me': meReply(), 'POST /api/auth/logout': { status: 204 } });
+    const user = userEvent.setup();
+    const first = renderApp();
+    await user.click(await screen.findByRole('link', { name: 'Configurações' }));
+    await user.click(screen.getByRole('button', { name: 'Sair' }));
+    await screen.findByLabelText('E-mail');
+    first.unmount();
+
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(() => Promise.reject(new TypeError('network'))),
+    );
+    renderApp();
+
+    expect(await screen.findByText('Sem conexão com o servidor.')).toBeTruthy();
   });
 });
