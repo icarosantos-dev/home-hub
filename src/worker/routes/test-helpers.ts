@@ -10,6 +10,7 @@ export interface SeedOptions {
   householdId?: string;
   email?: string;
   mustChangePassword?: boolean;
+  color?: string;
 }
 
 /** Empties every core table so each test starts from a known state. */
@@ -33,7 +34,7 @@ export async function seedMember(options: SeedOptions = {}): Promise<string> {
   await env.DB.prepare(
     `INSERT INTO users (id, household_id, email, display_name, password_hash, password_salt,
        password_iterations, color, theme, must_change_password, created_at, updated_at)
-     VALUES (?, ?, ?, ?, ?, ?, ?, '#c2185b', '{"themeId":"tema-a"}', ?, '2026-01-01T00:00:00Z', '2026-01-01T00:00:00Z')`,
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, '{"themeId":"tema-a"}', ?, '2026-01-01T00:00:00Z', '2026-01-01T00:00:00Z')`,
   )
     .bind(
       id,
@@ -43,6 +44,7 @@ export async function seedMember(options: SeedOptions = {}): Promise<string> {
       stored.hash,
       stored.salt,
       stored.iterations,
+      options.color ?? '#c2185b',
       options.mustChangePassword ? 1 : 0,
     )
     .run();
@@ -68,6 +70,25 @@ export function postJson(
   body: unknown,
   options: CallOptions = {},
 ): Promise<Response> {
+  return sendJson('POST', path, body, options);
+}
+
+/** Sends a JSON PATCH to the Worker, same-origin by default. */
+export function patchJson(
+  path: string,
+  body: unknown,
+  options: CallOptions = {},
+): Promise<Response> {
+  return sendJson('PATCH', path, body, options);
+}
+
+/** Sends a JSON write of the given method to the Worker. */
+function sendJson(
+  method: 'POST' | 'PATCH',
+  path: string,
+  body: unknown,
+  options: CallOptions,
+): Promise<Response> {
   const headers = new Headers();
   if (options.contentType !== null)
     headers.set('Content-Type', options.contentType ?? 'application/json');
@@ -75,7 +96,7 @@ export function postJson(
   if (options.cookie) headers.set('Cookie', options.cookie);
   return exports.default.fetch(
     new Request(`${ORIGIN}${path}`, {
-      method: 'POST',
+      method,
       headers,
       body: options.rawBody ?? JSON.stringify(body),
     }),
