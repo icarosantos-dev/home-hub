@@ -24,7 +24,7 @@ Objetivo: um "olá mundo" em produção com o pipeline funcionando. Sem funciona
 **Pronto quando:** um PR de exemplo passa pelos portões e vai para produção sozinho, e o log do workflow não mostra domínio nem nome do app.
 
 ### 1b — Login, temas e PWA
-- [ ] **Primeiro:** validar o risco R-06 (PBKDF2 x limite de 10 ms de CPU) com uma medição em produção
+- [x] **Primeiro:** validar o risco R-06 (PBKDF2 x limite de 10 ms de CPU) com uma medição em produção (2026-12-08: 100 mil iterações custaram 16 a 17 ms de CPU e nenhuma das 11 chamadas falhou; ver abaixo)
 - [ ] Schema núcleo (households, users, sessions, login_attempts, sync_counter com época) + migrations
 - [ ] Scripts `create-user` e `disable-user`; login (rate limit por conta no D1 + regra gratuita do WAF por IP, tempo igual para e-mail inexistente), logout, troca obrigatória de senha temporária, `/api/me`
 - [ ] Layout com navegação inferior e páginas vazias dos módulos
@@ -89,6 +89,8 @@ Objetivo: um "olá mundo" em produção com o pipeline funcionando. Sem funciona
 | R-03 | Regra de fechamento de fatura diferente nos cartões reais | Fase 3 | Campo por cartão para o comportamento no dia do fechamento |
 | R-05 | Domínio configurado no painel ser removido ou alterado por um `wrangler deploy` | Fase 1a | Declarar o domínio no `wrangler.jsonc` a partir de um **Secret** do CI (nunca Variable), sem imprimi-lo no log, mantendo-o fora do repositório |
 | R-06 | PBKDF2 com 100 mil iterações passar do limite de 10 ms de CPU por requisição do plano gratuito | Início da fase 1b | Reduzir as iterações até caber (senha mínima fica em 12 caracteres) e manter o limite de tentativas por conta (`07-autenticacao-e-seguranca.md`) |
+
+Risco R-06 medido em 2026-12-08 (endpoint temporário, já removido): PBKDF2-SHA-256 com 100.000 iterações gastou 16 a 17 ms de CPU por requisição (`wrangler tail`), acima dos 10 ms nominais, e mesmo assim as 11 chamadas em produção terminaram com sucesso, sem o erro 1102. Ou seja, o limite não é cortado no 10º ms, mas não há garantia. Decisão do dono pendente: manter 100.000 iterações ou reduzir (plano B).
 
 Risco R-05 encerrado em 2026-12-05 (fase 1a): o Custom Domain ligado no painel sobreviveu ao `wrangler deploy` do pipeline, então o plano B (domínio no `wrangler.jsonc` a partir de um Secret) não é necessário.
 
