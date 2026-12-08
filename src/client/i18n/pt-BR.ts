@@ -41,6 +41,11 @@ export const ptBR = {
   home: {
     greeting: 'Olá,',
   },
+  pwa: {
+    updateAvailable: 'Nova versão disponível.',
+    update: 'Atualizar',
+    install: 'Instalar app',
+  },
   settings: {
     signOut: 'Sair',
     signedInAs: 'Você entrou como',

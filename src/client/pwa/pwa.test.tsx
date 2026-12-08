@@ -4,6 +4,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { InstallButton } from './InstallButton';
 import { UpdatePrompt } from './UpdatePrompt';
 import { requestPersistentStorage } from './storage-persistence';
+import { ThemeProvider } from '../theme/ThemeProvider';
 
 afterEach(() => vi.unstubAllGlobals());
 
@@ -45,6 +46,15 @@ describe('requestPersistentStorage', () => {
 });
 
 describe('InstallButton', () => {
+  /** Renders the button inside a theme, as the app does. */
+  function renderInstallButton() {
+    return render(
+      <ThemeProvider themeId="tema-a">
+        <InstallButton />
+      </ThemeProvider>,
+    );
+  }
+
   /** Fires the event Chrome sends when the app can be installed. */
   function fireInstallEvent(prompt = vi.fn(() => Promise.resolve())) {
     const event = Object.assign(new Event('beforeinstallprompt', { cancelable: true }), {
@@ -58,13 +68,13 @@ describe('InstallButton', () => {
   }
 
   it('PWA: is hidden until the browser says the app can be installed', () => {
-    render(<InstallButton />);
+    renderInstallButton();
 
     expect(screen.queryByRole('button', { name: 'Instalar app' })).toBeNull();
   });
 
   it('PWA: shows "Instalar app" after the event and opens the install dialog on tap', async () => {
-    render(<InstallButton />);
+    renderInstallButton();
     const { event, prompt } = fireInstallEvent();
 
     expect(event.defaultPrevented).toBe(true);
@@ -73,7 +83,7 @@ describe('InstallButton', () => {
   });
 
   it('PWA: disappears once the app is installed', () => {
-    render(<InstallButton />);
+    renderInstallButton();
     fireInstallEvent();
 
     act(() => {
