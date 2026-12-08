@@ -10,6 +10,7 @@
   - Cada membro recebe uma cor de identificação padrão diferente da dos outros (AUTH-04).
 - `scripts/disable-user.ts` desativa a conta (`disabled_at`) e apaga suas sessões. Login de conta desativada é recusado.
 - Login de e-mail inexistente e senha errada retornam a mesma resposta genérica **no mesmo tempo**: quando o e-mail não existe, o servidor calcula um PBKDF2 contra um hash fictício fixo, para a resposta não ser mais rápida (senão o tempo revelaria quem tem conta). Teste obrigatório.
+  - **Invariante (não quebrar):** toda falha de login (e-mail inexistente, senha errada, conta desativada, conta bloqueada) faz as **mesmas leituras no D1** e o mesmo PBKDF2 antes de responder, e **nenhuma escrita** entra no caminho da resposta (a contagem da falha usa `defer`/`waitUntil`). Uma ida a mais ao D1 já revela, pelo tempo, quais e-mails têm conta. Guardado por `login.test.ts` (grupo "regression guard"); um teste que falhe aí não se ajusta, se corrige o código.
 
 ## Senhas
 - PBKDF2-SHA-256 via WebCrypto (nativo no Workers), salt aleatório de 16 bytes, 100.000 iterações (máximo suportado no Workers). Guardar `iterations` para poder mudar no futuro.
