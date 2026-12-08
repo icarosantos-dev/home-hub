@@ -1,0 +1,79 @@
+import { describe, expect, it } from 'vitest';
+import { contrastRatio } from '../../shared/contrast';
+import {
+  REQUIRED_ICONS,
+  REQUIRED_TOKENS,
+  TEXT_CONTRAST_PAIRS,
+  UI_CONTRAST_PAIRS,
+} from './contract';
+import { THEMES } from './themes';
+
+const AA_TEXT = 4.5;
+const AA_UI = 3;
+
+/** Reads `--name: value;` declarations out of a theme stylesheet. */
+function readTokens(css: string): Record<string, string> {
+  const tokens: Record<string, string> = {};
+  for (const declaration of css.split(';')) {
+    const nameStart = declaration.lastIndexOf('--');
+    const colon = declaration.indexOf(':', nameStart);
+    if (nameStart === -1 || colon === -1) continue;
+    tokens[declaration.slice(nameStart, colon).trim()] = declaration.slice(colon + 1).trim();
+  }
+  return tokens;
+}
+
+/** Takes the first color of a value, so a gradient is judged by its stops one at a time. */
+function colorStops(value: string): string[] {
+  return value.match(/oklch\([^)]*\)|#[0-9a-fA-F]{3,6}\b/g) ?? [];
+}
+
+describe.each(THEMES)('theme $meta.id', (theme) => {
+  const tokens = readTokens(theme.css);
+
+  it('TEMA-01: provides every token of the contract', () => {
+    const missing = REQUIRED_TOKENS.filter((name) => tokens[name] === undefined);
+
+    expect(missing).toEqual([]);
+  });
+
+  it('TEMA-01: provides every semantic icon of the contract', () => {
+    const missing = REQUIRED_ICONS.filter((name) => theme.icons[name] === undefined);
+
+    expect(missing).toEqual([]);
+  });
+
+  it('TEMA-01: scopes its tokens to its own data-theme attribute', () => {
+    expect(theme.css).toContain(`[data-theme='${theme.meta.id}']`);
+  });
+
+  it('TEMA-01: text colors pass WCAG AA (4.5:1) on the surfaces they are used on', () => {
+    for (const [foreground, background] of TEXT_CONTRAST_PAIRS) {
+      for (const fg of colorStops(tokens[foreground] ?? '')) {
+        for (const bg of colorStops(tokens[background] ?? '')) {
+          expect(contrastRatio(fg, bg), `${foreground} on ${background}`).toBeGreaterThanOrEqual(
+            AA_TEXT,
+          );
+        }
+      }
+    }
+  });
+
+  it('TEMA-01: icons and borders pass the 3:1 minimum for interface parts', () => {
+    for (const [foreground, background] of UI_CONTRAST_PAIRS) {
+      for (const fg of colorStops(tokens[foreground] ?? '')) {
+        for (const bg of colorStops(tokens[background] ?? '')) {
+          expect(contrastRatio(fg, bg), `${foreground} on ${background}`).toBeGreaterThanOrEqual(
+            AA_UI,
+          );
+        }
+      }
+    }
+  });
+});
+
+describe('theme registry', () => {
+  it('TEMA-01: ships exactly tema-a and tema-b, with generic ids', () => {
+    expect(THEMES.map((theme) => theme.meta.id)).toEqual(['tema-a', 'tema-b']);
+  });
+});
