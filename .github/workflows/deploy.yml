@@ -31,6 +31,10 @@ jobs:
       - run: pnpm lint
       - run: pnpm typecheck
       - run: pnpm test
+      - run: pnpm exec playwright install --with-deps chromium
+      # Builds its own copy with generic app values and a throwaway local D1 (scripts/e2e/server.ts). Runs before the
+      # real build because it writes to dist/. No traces or screenshots are kept (docs/12).
+      - run: pnpm test:e2e
       - name: Build with production identity (masked Secrets)
         env:
           APP_NAME: ${{ secrets.APP_NAME }}

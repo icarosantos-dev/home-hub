@@ -53,7 +53,7 @@ O GitHub Actions é gratuito para repositório público; as regras abaixo são s
 3. Typecheck
 4. Testes unitários, de componente e de API
 5. Build
-6. E2E de fumaça (Playwright) contra o build com D1 local (entra na fase 1b, quando o Playwright é configurado)
+6. E2E de fumaça (`pnpm test:e2e`): `scripts/e2e/server.ts` apaga `.wrangler/e2e`, aplica as migrations num D1 local **só do E2E** (nunca o do `pnpm dev`), cria o Membro A com senha temporária fixa, compila com valores genéricos (`--mode e2e`: o nome real do app nunca entra no build, em print ou em trace) e sobe o `vite preview` (workerd, CSP e `_headers` reais). Só Chromium (trata `localhost` como seguro, então o cookie `__Host-` funciona sem HTTPS). Sem trace, print ou vídeo. O teste falha também por qualquer erro de console ou violação de CSP (só os 401 esperados do fluxo são ignorados). Roda antes do build de produção porque escreve em `dist/`
 7. Checagem de segredos e dados pessoais (gitleaks + lista de palavras proibidas) e `pnpm check:docs`
 8. `pnpm audit --prod --audit-level high` (falha com vulnerabilidade alta ou crítica em dependência de produção; SEG-09)
 
