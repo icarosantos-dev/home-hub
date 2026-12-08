@@ -8,9 +8,9 @@ import type { SessionInfo } from '../services/sessions';
 import { hashPassword, verifyPassword } from '../services/password';
 import { readJsonBody } from './read-json-body';
 
-export const meRoutes = new Hono<SessionEnv>();
-meRoutes.use('/api/me', requireSession);
-meRoutes.use('/api/me/*', requireSession);
+export const meRouter = new Hono<SessionEnv>();
+meRouter.use('/api/me', requireSession);
+meRouter.use('/api/me/*', requireSession);
 
 interface MemberRow {
   id: string;
@@ -64,7 +64,7 @@ async function loadMe(db: D1Database, session: SessionInfo): Promise<MeResponse>
 }
 
 /** GET /api/me: who is signed in, with the household and its members. */
-meRoutes.get('/api/me', async (context) =>
+meRouter.get('/api/me', async (context) =>
   context.json(await loadMe(context.env.DB, context.get('session'))),
 );
 
@@ -72,7 +72,7 @@ meRoutes.get('/api/me', async (context) =>
  * PATCH /api/me: changes the session member's own name, color and theme (AUTH-04, TEMA-01). The target is always the
  * session member; the color check and the write are one statement, so two members cannot take the same color at once.
  */
-meRoutes.patch('/api/me', async (context) => {
+meRouter.patch('/api/me', async (context) => {
   const session = context.get('session');
   const body = await readJsonBody(context, updateProfileSchema);
   const color = body.color ?? null;
@@ -103,7 +103,7 @@ meRoutes.patch('/api/me', async (context) => {
 });
 
 /** POST /api/me/password: checks the current password, saves the new one, ends the other sessions (AUTH-05). */
-meRoutes.post('/api/me/password', async (context) => {
+meRouter.post('/api/me/password', async (context) => {
   const { userId, sessionId } = context.get('session');
   const body = await readJsonBody(context, changePasswordSchema);
   const db = context.env.DB;
