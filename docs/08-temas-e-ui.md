@@ -6,10 +6,10 @@ Cada pessoa vê **o mesmo app** (mesmos menus, nomes de seções, telas e fluxos
 ### O que um tema controla
 | Aspecto | Exemplos | Como |
 |---|---|---|
-| Cores | fundo, superfícies, texto, destaque, sucesso/erro, cores de gráfico | tokens CSS (`--color-*`) |
+| Cores | fundo, superfícies, texto, destaque, sucesso/erro, cores de gráfico | tokens CSS (`--theme-*`) |
 | Ícones | conjunto e estilo dos ícones (traço fino, preenchido, duotone, arredondado) | mapa de ícones do tema |
-| Forma | arredondamento de cantos, espessura de bordas, sombras | tokens (`--radius-*`, `--border-*`, `--shadow-*`) |
-| Tipografia | família, peso, tamanho base | tokens (`--font-*`), fontes auto-hospedadas |
+| Forma | arredondamento de cantos, espessura de bordas, sombras | tokens (`--theme-radius-*`, `--theme-border-width`, `--theme-shadow-*`) |
+| Tipografia | família, peso, tamanho base | tokens (`--theme-font-*`), fontes auto-hospedadas (pacotes `@fontsource-variable`) |
 | Modo | um modo por tema na v1 (`tema-a` claro, `tema-b` escuro) | modo complementar e "seguir o sistema" são ideia futura |
 
 O tema **não** muda: textos, ordem dos menus, telas, espaçamentos, animações, regras de negócio, layout estrutural.
@@ -28,7 +28,7 @@ src/client/theme/
     └── tema-b/ ...
 ```
 Regras para o código:
-- **Componentes nunca usam cor, raio, fonte ou ícone direto.** Só tokens (via Tailwind ligado às variáveis) e `<Icon name="..." />` com **nomes semânticos** (`finances`, `add`, `expense`, `income`, `category.transport`...). Um lint impede importar bibliotecas de ícones fora de `theme/themes/*`.
+- **Componentes nunca usam cor, raio, fonte ou ícone direto.** Só tokens (via Tailwind: `src/client/index.css` liga cada `--theme-*` a utilitários como `bg-surface`, `text-muted`, `rounded-card`) e `<Icon name="..." />` com **nomes semânticos** (`finances`, `add`, `expense`, `income`, `category.transport`...). Um lint impede importar bibliotecas de ícones fora de `theme/themes/*`.
 - `contract.ts` é a fonte da verdade: um tema só compila se fornecer todos os tokens e ícones. Teste automatizado percorre todos os temas.
 - Ícones de categoria também são nomes semânticos, então mudam com o tema.
 - Bibliotecas de ícones livres e tree-shakable (ex.: Lucide, Phosphor, Tabler). Cada tema importa só os ícones do seu mapa.
@@ -75,7 +75,8 @@ Novos temas = nova pasta em `themes/`, sem mexer em componentes.
 
 ## Navegação (mobile-first)
 - Barra inferior com 4 abas: **Início** (resumo do mês + pendências), **Finanças**, **Compras**, **Afazeres**. Configurações pelo avatar no topo.
-- Botão flutuante "+" contextual (nova despesa, novo item, nova tarefa).
+- Botão flutuante "+" contextual (nova despesa, novo item, nova tarefa). Entra com o primeiro módulo que tiver uma ação de criar (fase 2b); as páginas vazias da fase 1b não o mostram.
+- Rotas: `react-router` (`/`, `/financas`, `/compras`, `/afazeres`, `/configuracoes`).
 - Desktop (funciona por inteiro, mas não é otimizado): o mesmo layout mobile, centralizado com largura máxima (~480 px). Sem layout próprio para desktop.
 
 ## Telas principais

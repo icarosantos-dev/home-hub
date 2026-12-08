@@ -1,15 +1,75 @@
+import { Navigate, Route, Routes } from 'react-router';
+import { AppShell } from '../components/layout/AppShell';
+import { AuthProvider, useAuth } from '../features/auth/AuthProvider';
+import { ChangePasswordPage } from '../features/auth/ChangePasswordPage';
+import { LoginPage } from '../features/auth/LoginPage';
+import { ChoresPage } from '../features/chores/ChoresPage';
+import { FinancesPage } from '../features/finances/FinancesPage';
+import { HomePage } from '../features/home/HomePage';
+import { SettingsPage } from '../features/settings/SettingsPage';
+import { ShoppingPage } from '../features/shopping/ShoppingPage';
 import { ptBR } from '../i18n/pt-BR';
+import { isThemeId, readStoredThemeId } from '../theme/storage';
+import { ThemeProvider } from '../theme/ThemeProvider';
 
 interface AppProps {
   appName: string;
+  defaultThemeId: string;
 }
 
-/** Phase 1a placeholder page: proves the build, deploy and config pipeline end to end. */
-export function App({ appName }: AppProps) {
+/** Picks the theme: the signed-in member's choice, else the one remembered on this device, else the default (TEMA-01). */
+function useActiveThemeId(defaultThemeId: string): string {
+  const { state } = useAuth();
+  const memberTheme = state.status === 'authenticated' ? state.me.user.theme.themeId : undefined;
+  if (isThemeId(memberTheme)) return memberTheme;
+  return readStoredThemeId() ?? defaultThemeId;
+}
+
+/** Decides what to show from the auth state: connection problem, login, forced password change or the app. */
+function Screens({ appName, defaultThemeId }: AppProps) {
+  const { state, reload } = useAuth();
+  const themeId = useActiveThemeId(defaultThemeId);
+  return <ThemeProvider themeId={themeId}>{renderScreen()}</ThemeProvider>;
+
+  /** Chooses the screen for the current state. */
+  function renderScreen() {
+    if (state.status === 'loading') return <p className="p-6">{ptBR.common.loading}</p>;
+    if (state.status === 'offline') {
+      return (
+        <main className="mx-auto flex max-w-md flex-col items-start gap-4 p-6">
+          <p>{ptBR.connection.unreachable}</p>
+          <button
+            type="button"
+            onClick={() => void reload()}
+            className="bg-accent text-on-accent min-h-12 rounded-full px-6 font-bold"
+          >
+            {ptBR.connection.retry}
+          </button>
+        </main>
+      );
+    }
+    if (state.status === 'anonymous') return <LoginPage appName={appName} />;
+    if (state.me.user.mustChangePassword) return <ChangePasswordPage />;
+    return (
+      <Routes>
+        <Route element={<AppShell />}>
+          <Route index element={<HomePage />} />
+          <Route path="financas" element={<FinancesPage />} />
+          <Route path="compras" element={<ShoppingPage />} />
+          <Route path="afazeres" element={<ChoresPage />} />
+          <Route path="configuracoes" element={<SettingsPage />} />
+          <Route path="*" element={<Navigate to="/" replace />} />
+        </Route>
+      </Routes>
+    );
+  }
+}
+
+/** Root of the app: auth first, then theme, then the screens. The router is provided by the caller. */
+export function App(props: AppProps) {
   return (
-    <main className="mx-auto max-w-md p-6">
-      <h1 className="text-2xl font-semibold">{appName}</h1>
-      <p className="mt-2">{ptBR.hello.ready}</p>
-    </main>
+    <AuthProvider>
+      <Screens {...props} />
+    </AuthProvider>
   );
 }
