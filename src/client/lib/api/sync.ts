@@ -19,6 +19,9 @@ export interface PushMutation {
 export interface ServerRow {
   id: string;
   server_seq: number;
+  created_at: string;
+  client_updated_at: string;
+  deleted_at?: string | null;
   [column: string]: unknown;
 }
 

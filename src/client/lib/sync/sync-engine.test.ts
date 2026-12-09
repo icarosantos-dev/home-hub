@@ -220,31 +220,28 @@ describe('syncOnce', () => {
     expect((await device.shopping_items.get(ITEM))?.deleted_at).toBeNull();
   });
 
-  it('SYNC-01: an edit made while a sync is running is not undone by what the server sends', async () => {
-    await saveItem();
-    await sync();
-    server.applyFromOtherDevice([
-      {
-        id: 'o1',
-        table: 'shopping_items',
-        op: 'upsert',
-        record: {
-          ...(server.row('shopping_items', ITEM) as object),
-          name: 'Do outro aparelho',
-          client_updated_at: '2026-01-01T12:00:01.000Z',
-        },
-      },
-    ]);
-    clock = new Date('2026-01-01T12:00:02.000Z');
-    await saveItem({ name: 'Minha edição' });
-    const reading = {
+  it('SYNC-01: an edit made while a sync is running is not undone by what the server sends back', async () => {
+    await saveItem({ name: 'Primeira' });
+    let edited = false;
+    const editedDuringDownload = {
       ...server.api,
-      postSync: () => Promise.resolve({ kind: 'offline' as const }),
+      getSync: async (since: number) => {
+        const answer = await server.api.getSync(since);
+        if (!edited) {
+          edited = true;
+          clock = new Date('2026-01-01T12:00:05.000Z');
+          await saveItem({ name: 'Minha edição' });
+        }
+        return answer;
+      },
     };
 
-    await syncOnce({ database: device, api: reading, now: () => clock });
+    await syncOnce({ database: device, api: editedDuringDownload, now: () => clock });
 
     expect((await device.shopping_items.get(ITEM))?.name).toBe('Minha edição');
+    expect(await device.outbox.count()).toBe(1);
+    await sync();
+    expect(server.row('shopping_items', ITEM)).toMatchObject({ name: 'Minha edição' });
   });
 
   it('SYNC-01: when the server ignores an old edit, the device takes the server version', async () => {
