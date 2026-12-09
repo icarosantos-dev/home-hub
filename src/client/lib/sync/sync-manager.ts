@@ -113,15 +113,18 @@ export class SyncManager {
     }
   }
 
+  /** The connection came back: forget the failures so far and sync now. */
   private readonly onOnline = (): void => {
     this.failures = 0;
     void this.syncNow();
   };
 
+  /** The app got focus: sync, unless the member still has to sign in. */
   private readonly onFocus = (): void => {
     if (this.status !== 'signin-required') void this.syncNow();
   };
 
+  /** The tab became visible again: same as getting focus. */
   private readonly onVisible = (): void => {
     if (typeof document !== 'undefined' && document.visibilityState === 'visible') this.onFocus();
   };
