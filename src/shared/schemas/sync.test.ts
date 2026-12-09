@@ -4,6 +4,7 @@ import {
   mutationSchema,
   postSyncBodySchema,
   SYNC_TABLES,
+  SYNC_UPSERT_FIELDS,
   MAX_NOTE_LENGTH,
   MAX_ITEM_NAME_LENGTH,
   MAX_QUANTITY,
@@ -152,5 +153,49 @@ describe('mutationSchema', () => {
     expect(
       mutationSchema.safeParse({ id: MUTATION_ID, table: 'shopping_items', op: 'delete' }).success,
     ).toBe(false);
+  });
+});
+
+describe('SYNC_UPSERT_FIELDS', () => {
+  it('SYNC-01: a record made of exactly these fields is accepted for each table', () => {
+    const values: Record<string, unknown> = {
+      id: ITEM_ID,
+      created_at: NOW,
+      client_updated_at: NOW,
+      name: 'Arroz',
+      kind: 'custom',
+      fixed_key: null,
+      list_id: LIST_ID,
+      name_key: 'arroz',
+      quantity: null,
+      unit: null,
+      note: null,
+      checked_at: null,
+      checked_by: null,
+      cleared_at: null,
+    };
+
+    for (const table of SYNC_TABLES) {
+      const record = Object.fromEntries(
+        SYNC_UPSERT_FIELDS[table].map((field) => [field, values[field]]),
+      );
+      const parsed = mutationSchema.safeParse({ id: MUTATION_ID, table, op: 'upsert', record });
+      expect(parsed.success, table).toBe(true);
+    }
+  });
+
+  it('SYNC-01: never lists a column that only the server writes', () => {
+    for (const table of SYNC_TABLES) {
+      for (const field of [
+        'household_id',
+        'server_seq',
+        'updated_at',
+        'updated_by',
+        'created_by',
+        'deleted_at',
+      ]) {
+        expect(SYNC_UPSERT_FIELDS[table]).not.toContain(field);
+      }
+    }
   });
 });
