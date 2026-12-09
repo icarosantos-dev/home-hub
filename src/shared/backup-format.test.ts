@@ -25,8 +25,7 @@ const EXPORTED_AT = new Date('2026-03-01T12:00:00.000Z');
 function fullRow(table: (typeof SYNC_TABLES)[number], id: string, seq: number) {
   const row: Record<string, string | number | null> = {};
   for (const column of BACKUP_COLUMNS[table]) row[column] = null;
-  return {
-    ...row,
+  const values = {
     id,
     household_id: HOUSEHOLD.id,
     created_by: MEMBER.id,
@@ -39,6 +38,10 @@ function fullRow(table: (typeof SYNC_TABLES)[number], id: string, seq: number) {
     list_id: 'l1',
     name_key: `linha ${id}`,
   };
+  for (const column of BACKUP_COLUMNS[table]) {
+    if (column in values) row[column] = values[column as keyof typeof values];
+  }
+  return row;
 }
 
 /** A small valid export input with one deleted record. */
