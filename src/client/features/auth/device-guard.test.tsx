@@ -7,6 +7,7 @@ import { db, readMeta, writeMeta } from '../../lib/db/database';
 import { saveRecord } from '../../lib/db/outbox';
 import { ME_REPLY, mockApi, type MockReply, type MockRoutes } from '../../test/mock-api';
 import { resetLocalDatabase } from '../../test/reset-local-db';
+import { seedFixedLists } from '../../test/seed-fixed-lists';
 
 vi.mock('../../pwa/useAppUpdate', () => ({
   useAppUpdate: () => ({ updateAvailable: false, update: vi.fn() }),
@@ -65,6 +66,7 @@ describe('device guard', () => {
   beforeEach(async () => {
     localStorage.clear();
     await resetLocalDatabase();
+    await seedFixedLists(ME_REPLY.household.id);
   });
   afterEach(() => vi.unstubAllGlobals());
 

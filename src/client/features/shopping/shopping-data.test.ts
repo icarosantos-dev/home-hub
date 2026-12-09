@@ -6,7 +6,7 @@ import {
   type ShoppingItem,
 } from '../../../shared/shopping';
 import { UNDO_WINDOW_MS } from '../../../shared/sync-limits';
-import { db } from '../../lib/db/database';
+import { db, writeMeta } from '../../lib/db/database';
 import { resetLocalDatabase } from '../../test/reset-local-db';
 import {
   addItem,
@@ -38,7 +38,32 @@ async function itemOf(id: string): Promise<ShoppingItem> {
 }
 
 describe('ensureFixedLists', () => {
-  beforeEach(resetLocalDatabase);
+  beforeEach(async () => {
+    await resetLocalDatabase();
+    await writeMeta('epoch', 'e1');
+  });
+
+  it('COMP-01: waits for the first pull, so the lists another phone made are never competed with', async () => {
+    await db.meta.delete('epoch');
+
+    await ensureFixedLists(HOUSEHOLD, NOW);
+
+    expect(await db.shopping_lists.count()).toBe(0);
+    expect(await db.outbox.count()).toBe(0);
+  });
+
+  it('COMP-01: makes both lists or none when a sign-out clears the device at the same time', async () => {
+    const creating = ensureFixedLists(HOUSEHOLD, NOW);
+    await db.transaction('rw', db.tables, async () => {
+      await db.meta.delete('epoch');
+    });
+    await creating;
+
+    expect((await db.shopping_lists.count()) === 0 || (await db.shopping_lists.count()) === 2).toBe(
+      true,
+    );
+    expect(await db.outbox.count()).toBe(await db.shopping_lists.count());
+  });
 
   it('COMP-01: creates Mercado and Farmácia with the ids every phone computes', async () => {
     await ensureFixedLists(HOUSEHOLD, NOW);
@@ -86,7 +111,10 @@ describe('ensureFixedLists', () => {
 });
 
 describe('lists', () => {
-  beforeEach(resetLocalDatabase);
+  beforeEach(async () => {
+    await resetLocalDatabase();
+    await writeMeta('epoch', 'e1');
+  });
 
   it('COMP-01: creates an own list of kind custom without a fixed key', async () => {
     const id = await createList('  Churrasco ', NOW);
