@@ -70,6 +70,7 @@ export interface CallOptions {
   origin?: string | null;
   contentType?: string | null;
   rawBody?: string;
+  headers?: Record<string, string>;
 }
 
 /** Sends a JSON POST to the Worker, same-origin by default. */
@@ -102,6 +103,7 @@ function sendJson(
     headers.set('Content-Type', options.contentType ?? 'application/json');
   if (options.origin !== null) headers.set('Origin', options.origin ?? ORIGIN);
   if (options.cookie) headers.set('Cookie', options.cookie);
+  for (const [name, value] of Object.entries(options.headers ?? {})) headers.set(name, value);
   return exports.default.fetch(
     new Request(`${ORIGIN}${path}`, {
       method,
@@ -112,8 +114,12 @@ function sendJson(
 }
 
 /** Sends a GET to the Worker with an optional session cookie. */
-export function getWithCookie(path: string, cookie?: string): Promise<Response> {
-  const headers = new Headers();
+export function getWithCookie(
+  path: string,
+  cookie?: string,
+  extraHeaders: Record<string, string> = {},
+): Promise<Response> {
+  const headers = new Headers(extraHeaders);
   if (cookie) headers.set('Cookie', cookie);
   return exports.default.fetch(new Request(`${ORIGIN}${path}`, { headers }));
 }
