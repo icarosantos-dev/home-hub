@@ -15,7 +15,15 @@ export interface SeedOptions {
 
 /** Empties every core table so each test starts from a known state. */
 export async function resetDatabase(): Promise<void> {
-  for (const table of ['sessions', 'login_attempts', 'users', 'households']) {
+  for (const table of [
+    'shopping_items',
+    'shopping_lists',
+    'sessions',
+    'login_attempts',
+    'users',
+    'sync_counter',
+    'households',
+  ]) {
     await env.DB.prepare(`DELETE FROM ${table}`).run();
   }
 }
