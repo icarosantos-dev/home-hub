@@ -116,7 +116,7 @@ export const ptBR = {
     save: 'Salvar',
     back: 'Voltar às listas',
     refresh: 'Atualizar a lista',
-    refreshing: 'Atualizando…',
+    undoTooLate: 'Não foi possível desfazer: a exclusão já foi enviada.',
     listGone: 'Esta lista não existe mais.',
     addItem: 'Adicionar item',
     editTitle: 'Editar item',

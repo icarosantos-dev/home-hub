@@ -99,10 +99,7 @@ export function ShoppingListPage() {
     if (mutationId === null) return;
     undo.show({
       message: copy.itemDeleted,
-      undo: () => {
-        undo.close();
-        void undoDelete(mutationId, new Date());
-      },
+      undo: () => void undoRemoval(mutationId),
     });
   }
 
@@ -129,6 +126,12 @@ export function ShoppingListPage() {
     } else {
       await addItem(listId, pending.draft, new Date());
     }
+  }
+
+  /** Undoes a delete; when it was already sent, says so instead of failing silently. */
+  async function undoRemoval(mutationId: string) {
+    undo.close();
+    if (!(await undoDelete(mutationId, new Date()))) undo.show({ message: copy.undoTooLate });
   }
 
   if (list === null) {
@@ -195,7 +198,7 @@ export function ShoppingListPage() {
           {copy.clearBought(boughtCount)}
         </button>
       )}
-      <UndoToast offer={undo.offer} onUndo={() => undo.offer?.undo()} />
+      <UndoToast offer={undo.offer} onUndo={() => undo.offer?.undo?.()} />
       <Fab label={copy.addItem} onClick={() => setForm({ kind: 'add' })} />
       {form.kind === 'add' && (
         <ItemForm

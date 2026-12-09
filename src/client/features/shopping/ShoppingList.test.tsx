@@ -324,6 +324,33 @@ describe('shopping list screen', () => {
     expect(await screen.findByRole('button', { name: copy.editItem('Leite') })).toBeTruthy();
   });
 
+  it('COMP-11: says so when the delete can no longer be undone, instead of failing silently', async () => {
+    const user = userEvent.setup();
+    await seedItem({ name: 'Leite' });
+    renderShopping(LIST_PATH);
+    await user.click(await screen.findByRole('button', { name: copy.editItem('Leite') }));
+    await user.click(screen.getByRole('button', { name: copy.deleteItem }));
+    await screen.findByText(copy.itemDeleted);
+
+    await db.outbox.clear();
+    await user.click(screen.getByRole('button', { name: copy.undo }));
+
+    expect(await screen.findByText(copy.undoTooLate)).toBeTruthy();
+    expect(screen.queryByRole('button', { name: copy.undo })).toBeNull();
+    expect(screen.queryByRole('button', { name: copy.editItem('Leite') })).toBeNull();
+  });
+
+  it('COMP-02: refuses a name made only of combining marks, which has no comparable key', async () => {
+    const user = userEvent.setup();
+    renderShopping(LIST_PATH);
+    await openAddForm(user);
+
+    await user.type(screen.getByLabelText(copy.itemName), '\u0301');
+    await user.click(screen.getByRole('button', { name: copy.add }));
+
+    expect(await db.shopping_items.count()).toBe(0);
+  });
+
   it('COMP-11: dragging an item to the side deletes it, pending or bought', async () => {
     await seedItem({ name: 'Leite' });
     await seedItem({ name: 'Pão', checked_at: daysAgo(1) });
