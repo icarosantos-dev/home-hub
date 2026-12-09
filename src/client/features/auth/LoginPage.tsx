@@ -13,7 +13,10 @@ const MESSAGES: Record<Exclude<LoginOutcome['kind'], 'ok'>, string> = {
 
 /** Login screen (AUTH-01): same generic message for every wrong credential. */
 export function LoginPage({ appName }: { appName: string }) {
-  const { reload } = useAuth();
+  const { state, reload } = useAuth();
+  const blockedPending = state.status === 'anonymous' ? state.blockedPending : undefined;
+  const blockedMessage =
+    blockedPending === undefined ? null : ptBR.sync.blockedByPending(blockedPending);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState<string | null>(null);
@@ -29,8 +32,8 @@ export function LoginPage({ appName }: { appName: string }) {
       await reload();
     } else {
       setError(MESSAGES[outcome.kind]);
-      setSending(false);
     }
+    setSending(false);
   }
 
   return (
@@ -65,9 +68,9 @@ export function LoginPage({ appName }: { appName: string }) {
               className="border-theme bg-bg min-h-11 rounded-2xl px-4 text-base font-normal"
             />
           </label>
-          {error !== null && (
+          {(error ?? blockedMessage) !== null && (
             <p role="alert" className="text-attention text-sm font-semibold">
-              {error}
+              {error ?? blockedMessage}
             </p>
           )}
           <button

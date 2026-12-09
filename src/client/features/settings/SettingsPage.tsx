@@ -1,7 +1,9 @@
 import { ptBR } from '../../i18n/pt-BR';
 import { Icon } from '../../theme/Icon';
 import { InstallButton } from '../../pwa/InstallButton';
+import { useState } from 'react';
 import { useAuth } from '../auth/AuthProvider';
+import { UnsentList } from '../sync/UnsentList';
 import { ColorPicker } from './ColorPicker';
 import { NameField } from './NameField';
 import { ThemePicker } from './ThemePicker';
@@ -11,8 +13,15 @@ import { useProfileSave } from './useProfileSave';
 export function SettingsPage() {
   const { state, signOut } = useAuth();
   const { save, saving, message } = useProfileSave();
+  const [blockedBy, setBlockedBy] = useState<number | null>(null);
   const me = state.status === 'authenticated' ? state.me : null;
   const member = me?.user ?? null;
+  /** Signs out, or shows how many changes still wait when that is not allowed yet (AUTH-03). */
+  async function handleSignOut() {
+    const result = await signOut();
+    setBlockedBy(result.kind === 'blocked' ? result.pending : null);
+  }
+
   return (
     <section className="bg-surface shadow-card rounded-card flex flex-col gap-4 p-6">
       <h2 className="font-heading text-2xl font-semibold">{ptBR.nav.settings}</h2>
@@ -52,10 +61,16 @@ export function SettingsPage() {
           )}
         </>
       )}
+      <UnsentList />
       <InstallButton />
+      {blockedBy !== null && (
+        <p role="alert" className="text-attention text-sm font-semibold">
+          {ptBR.sync.blockedByPending(blockedBy)}
+        </p>
+      )}
       <button
         type="button"
-        onClick={() => void signOut()}
+        onClick={() => void handleSignOut()}
         className="bg-icon-bg text-accent flex min-h-12 items-center justify-center gap-2 rounded-full px-6 font-bold"
       >
         <Icon name="logout" className="size-5" />

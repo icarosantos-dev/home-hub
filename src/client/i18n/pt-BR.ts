@@ -56,6 +56,24 @@ export const ptBR = {
     updating: 'Atualizando o app…',
     outdated: 'Atualize o app para continuar sincronizando.',
     updateApp: 'Atualizar o app',
+    indicatorLabel: 'Sincronização',
+    unsent: {
+      heading: 'Não enviadas',
+      intro:
+        'O servidor recusou estas alterações. Elas não foram perdidas: ficam aqui até você dispensar.',
+      dismiss: 'Dispensar',
+      confirm: 'Confirmar',
+      cancel: 'Cancelar',
+      confirmQuestion: 'Dispensar esta alteração?',
+      tables: { shopping_lists: 'Lista de compras', shopping_items: 'Item de compras' },
+      operations: { upsert: 'Criar ou editar', delete: 'Excluir' },
+      reasons: {
+        REFERENCE_NOT_FOUND: 'A lista não existe mais.',
+        VALIDATION_ERROR: 'Os dados não eram válidos.',
+        WRITE_FAILED: 'O servidor não conseguiu gravar.',
+        UNKNOWN: 'Motivo desconhecido.',
+      },
+    },
     blockedByPending: (count: number) =>
       count === 1
         ? 'Há 1 alteração ainda não enviada. Conecte-se para sair.'

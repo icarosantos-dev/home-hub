@@ -1,5 +1,13 @@
 import { useLiveQuery } from 'dexie-react-hooks';
-import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
+import {
+  createContext,
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+} from 'react';
 import { appSync, outdatedHandler } from '../../lib/sync/app-sync';
 import type { SyncStatus } from '../../lib/sync/sync-manager';
 import { pendingCount } from '../../lib/db/outbox';
@@ -7,6 +15,8 @@ import { useAuth } from '../auth/AuthProvider';
 
 interface SyncContextValue {
   status: SyncStatus;
+  /** Updates the service worker and reloads: what the "Atualizar o app" button does. */
+  updateApp: () => void;
   /** Changes waiting to be sent plus refused ones not yet dismissed. */
   pending: number;
 }
@@ -24,9 +34,13 @@ export function SyncProvider({ children, onOutdated }: SyncProviderProps) {
   const { reload } = useAuth();
   const [status, setStatus] = useState<SyncStatus>(appSync.status);
   const counts = useLiveQuery(() => pendingCount(), []);
+  const latestOnOutdated = useRef(onOutdated);
+  useEffect(() => {
+    latestOnOutdated.current = onOutdated;
+  }, [onOutdated]);
 
   useEffect(() => {
-    outdatedHandler.current = onOutdated;
+    outdatedHandler.current = () => latestOnOutdated.current();
     const unsubscribe = appSync.subscribe((next) => {
       setStatus(next);
       if (next === 'signin-required') void reload();
@@ -37,9 +51,12 @@ export function SyncProvider({ children, onOutdated }: SyncProviderProps) {
       appSync.stop();
       outdatedHandler.current = null;
     };
-  }, [onOutdated, reload]);
+  }, [reload]);
 
-  const value = useMemo(() => ({ status, pending: counts?.total ?? 0 }), [status, counts]);
+  const value = useMemo(
+    () => ({ status, pending: counts?.total ?? 0, updateApp: () => latestOnOutdated.current() }),
+    [status, counts],
+  );
   return <SyncContext.Provider value={value}>{children}</SyncContext.Provider>;
 }
 
