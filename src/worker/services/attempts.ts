@@ -1,10 +1,11 @@
+import { sha256, toHex } from '../crypto';
+
 /** How long one window of failures lasts (SEG-05). */
 const FAILURE_WINDOW_MS = 60 * 60 * 1000;
 
 /** Hashes what identifies the attempts (the e-mail, or a member id with a purpose) into the key of login_attempts, so it is never stored in clear. */
 export async function hashAttemptKey(identity: string): Promise<string> {
-  const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(identity));
-  return Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, '0')).join('');
+  return toHex(await sha256(identity));
 }
 
 /** Tells whether the key already used up `limit` failures inside the current window. */

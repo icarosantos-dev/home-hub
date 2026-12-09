@@ -1,3 +1,4 @@
+import { fromBase64, toBase64 } from '../crypto';
 /** PBKDF2 iterations for new passwords: the Workers maximum (docs/07; R-06 decision: keep until error 1102). */
 export const PASSWORD_ITERATIONS = 100_000;
 
@@ -8,16 +9,6 @@ export interface StoredPassword {
   hash: string;
   salt: string;
   iterations: number;
-}
-
-/** Encodes bytes as base64 text for storage. */
-function toBase64(bytes: Uint8Array): string {
-  return btoa(String.fromCharCode(...bytes));
-}
-
-/** Decodes base64 text back into bytes. */
-function fromBase64(text: string): Uint8Array<ArrayBuffer> {
-  return Uint8Array.from(atob(text), (char) => char.charCodeAt(0));
 }
 
 /** Decodes base64 text from the database, or null when it is damaged (a bad stored value must read as "no match", never as an error). */
