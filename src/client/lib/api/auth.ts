@@ -39,10 +39,20 @@ export async function login(email: string, password: string): Promise<LoginOutco
   }
 }
 
+/**
+ * How long to wait for `GET /api/me` before treating the connection as offline, in milliseconds. A phone on a weak
+ * signal or a Wi-Fi with no internet does not fail the request, it leaves it hanging, and without a limit the app
+ * stays on "Carregando…" until the browser gives up minutes later (PWA-01).
+ */
+export const FETCH_ME_TIMEOUT_MS = 4000;
+
 /** Loads the signed-in member; 401 means there is no session, a failed request means offline. */
 export async function fetchMe(): Promise<MeOutcome> {
   try {
-    const response = await fetch('/api/me', { credentials: 'same-origin' });
+    const response = await fetch('/api/me', {
+      credentials: 'same-origin',
+      signal: AbortSignal.timeout(FETCH_ME_TIMEOUT_MS),
+    });
     if (response.status === UNAUTHORIZED) return { kind: 'anonymous' };
     if (!response.ok) return { kind: 'offline' };
     return { kind: 'ok', me: (await response.json()) as MeResponse };
