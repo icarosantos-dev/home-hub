@@ -9,7 +9,6 @@
   "src/shared/date.ts",
   "src/shared/invoice.ts",
   "src/shared/recurrence.ts",
-  "src/shared/schema-version.ts",
   "src/shared/shopping.ts",
   "tests/fixtures/attack-payloads.ts"
 ]

@@ -1,9 +1,8 @@
 import { bodyLimit } from 'hono/body-limit';
 import { createMiddleware } from 'hono/factory';
+import { MAX_BODY_BYTES } from '../../shared/sync-limits';
 import { ApiError } from '../errors';
 
-/** Largest request body accepted (SEG-02, docs/07). */
-const MAX_BODY_BYTES = 64 * 1024;
 const WRITE_METHODS = new Set(['POST', 'PUT', 'PATCH', 'DELETE']);
 
 /** CSRF defence: a write needs `Origin` equal to this host and a JSON content type (SEG-04). */
