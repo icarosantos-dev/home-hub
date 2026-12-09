@@ -7,3 +7,5 @@ floorplan/
 *.md
 *.jsonc
 migrations/
+reports/
+.stryker-tmp/
