@@ -25,6 +25,8 @@ export class FakeSyncServer {
   failures: number[] = [];
   /** Answer 401 to everything while true. */
   signedOut = false;
+  /** Record ids whose write fails in the database: answered as rejected WRITE_FAILED, nothing applied. */
+  readonly failingWrites = new Set<string>();
   /** Answer 426 to everything while true. */
   outdated = false;
   readonly rows: Record<Table, Map<string, ServerRow>> = {
@@ -100,6 +102,14 @@ export class FakeSyncServer {
       const rows = this.rows[mutation.table];
       const recordId = mutation.recordId ?? (mutation.record?.id as string);
       const existing = rows.get(recordId);
+      if (this.failingWrites.has(recordId)) {
+        return {
+          id: mutation.id,
+          status: 'rejected',
+          error: { code: 'WRITE_FAILED' },
+          current: existing === undefined ? null : structuredClone(existing),
+        };
+      }
       /** The answer for a mutation the server leaves as it was. */
       const ignored = (): MutationResult => ({
         id: mutation.id,
