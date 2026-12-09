@@ -21,6 +21,7 @@ O mapa abre no navegador local (o servidor só aceita conexões da própria máq
 ## Health check
 O Floorplan tem uma checagem de erros comuns de segurança. Rodar ao fechar cada fase. Achados viram issue ou teste (ver `12-qualidade-e-testes.md`).
 - **Fase 1b (2026-12-08):** sem achados (0 altos, 0 médios, 0 baixos) sobre 133 arquivos e 6 rotas.
+- **Fase 2a (2026-12-09):** 0 altos, 0 médios e 1 baixo sobre 192 arquivos e 8 rotas. O baixo é um falso positivo: aponta `GET /api/sync` como sem verificação de login porque o mapa não reconhece o `syncRouter.use('/api/sync', requireSession)` escrito antes das rotas. A proteção existe e é testada (SEG-07, `sync.security.test.ts`: sem sessão, 401 e nenhuma leitura no D1).
 
 ## O que fica no repositório
 - O Floorplan cria a pasta `floorplan/` (`index.html`, `architecture.json`, `descriptions/`), que **se ignora no git**. Ela não é commitada: o mapa é de uso local e é gerado de novo a partir do código.
