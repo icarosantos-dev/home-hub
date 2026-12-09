@@ -47,16 +47,16 @@ export interface MetaEntry {
  * The IndexedDB of this device (docs/06). Versions only ever add tables or optional columns: an older app must
  * keep working on data a newer one wrote, and an update must never lose the outbox (CLAUDE.md rule 8).
  */
-class HomeHubDatabase extends Dexie {
+export class HomeHubDatabase extends Dexie {
   shopping_lists!: Table<LocalRecord, string>;
   shopping_items!: Table<LocalRecord, string>;
   outbox!: Table<OutboxEntry, number>;
   unsent!: Table<UnsentEntry, string>;
   meta!: Table<MetaEntry, string>;
 
-  /** Declares the stores of version 1. */
-  constructor() {
-    super('home-hub');
+  /** Declares the stores of version 1; `name` is only ever different in tests that simulate a second device. */
+  constructor(name = 'home-hub') {
+    super(name);
     this.version(1).stores({
       shopping_lists: 'id',
       shopping_items: 'id, list_id',
@@ -71,16 +71,26 @@ class HomeHubDatabase extends Dexie {
 export const db = new HomeHubDatabase();
 
 /** The local table of a synced table, by name. */
-export function recordsOf(table: SyncTableName): Table<LocalRecord, string> {
-  return db[table];
+export function recordsOf(
+  table: SyncTableName,
+  database: HomeHubDatabase = db,
+): Table<LocalRecord, string> {
+  return database[table];
 }
 
 /** Reads a small device value. */
-export async function readMeta<Value>(key: string): Promise<Value | undefined> {
-  return (await db.meta.get(key))?.value as Value | undefined;
+export async function readMeta<Value>(
+  key: string,
+  database: HomeHubDatabase = db,
+): Promise<Value | undefined> {
+  return (await database.meta.get(key))?.value as Value | undefined;
 }
 
 /** Writes a small device value. */
-export async function writeMeta(key: string, value: unknown): Promise<void> {
-  await db.meta.put({ key, value });
+export async function writeMeta(
+  key: string,
+  value: unknown,
+  database: HomeHubDatabase = db,
+): Promise<void> {
+  await database.meta.put({ key, value });
 }

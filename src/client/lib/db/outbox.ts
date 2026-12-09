@@ -1,7 +1,13 @@
 import { SYNC_UPSERT_FIELDS } from '../../../shared/schemas/sync';
 import { nextClientUpdatedAt } from '../../../shared/sync-clock';
 import { UNDO_WINDOW_MS } from '../../../shared/sync-limits';
-import { db, recordsOf, type LocalRecord, type SyncTableName } from './database';
+import {
+  db,
+  recordsOf,
+  type HomeHubDatabase,
+  type LocalRecord,
+  type SyncTableName,
+} from './database';
 
 /** Keeps only the columns a client owns, which are the ones that travel in an upsert (SEG-06). */
 function ownedColumns(table: SyncTableName, record: LocalRecord): Record<string, unknown> {
@@ -17,17 +23,19 @@ export async function saveRecord(
   table: SyncTableName,
   fields: { id: string } & Record<string, unknown>,
   now: Date,
+  database: HomeHubDatabase = db,
 ): Promise<void> {
-  await db.transaction('rw', [recordsOf(table), db.outbox], async () => {
-    const existing = await recordsOf(table).get(fields.id);
+  const records = recordsOf(table, database);
+  await database.transaction('rw', [records, database.outbox], async () => {
+    const existing = await records.get(fields.id);
     const record: LocalRecord = {
       created_at: now.toISOString(),
       ...existing,
       ...fields,
       client_updated_at: nextClientUpdatedAt(now, existing?.client_updated_at),
     };
-    await recordsOf(table).put(record);
-    await db.outbox.add({
+    await records.put(record);
+    await database.outbox.add({
       id: crypto.randomUUID(),
       table,
       op: 'upsert',
@@ -47,13 +55,15 @@ export async function deleteRecord(
   table: SyncTableName,
   recordId: string,
   now: Date,
+  database: HomeHubDatabase = db,
 ): Promise<string | null> {
-  return db.transaction('rw', [recordsOf(table), db.outbox], async () => {
-    const existing = await recordsOf(table).get(recordId);
+  const records = recordsOf(table, database);
+  return database.transaction('rw', [records, database.outbox], async () => {
+    const existing = await records.get(recordId);
     if (existing === undefined) return null;
     const mutationId = crypto.randomUUID();
-    await recordsOf(table).put({ ...existing, deleted_at: now.toISOString() });
-    await db.outbox.add({
+    await records.put({ ...existing, deleted_at: now.toISOString() });
+    await database.outbox.add({
       id: mutationId,
       table,
       op: 'delete',
@@ -65,20 +75,28 @@ export async function deleteRecord(
 }
 
 /** Undoes a held delete: only possible while it is still in the queue and the window is open. */
-export async function undoDelete(mutationId: string, now: Date): Promise<boolean> {
-  return db.transaction('rw', [db.shopping_lists, db.shopping_items, db.outbox], async () => {
-    const entry = await db.outbox.where('id').equals(mutationId).first();
+export async function undoDelete(
+  mutationId: string,
+  now: Date,
+  database: HomeHubDatabase = db,
+): Promise<boolean> {
+  const { shopping_lists, shopping_items, outbox } = database;
+  return database.transaction('rw', [shopping_lists, shopping_items, outbox], async () => {
+    const entry = await outbox.where('id').equals(mutationId).first();
     const open = entry?.op === 'delete' && (entry.holdUntil ?? 0) > now.getTime();
     if (entry === undefined || !open) return false;
-    await db.outbox.delete(entry.seq as number);
-    const record = await recordsOf(entry.table).get(entry.recordId);
-    if (record !== undefined) await recordsOf(entry.table).put({ ...record, deleted_at: null });
+    await outbox.delete(entry.seq as number);
+    const records = recordsOf(entry.table, database);
+    const record = await records.get(entry.recordId);
+    if (record !== undefined) await records.put({ ...record, deleted_at: null });
     return true;
   });
 }
 
 /** How many changes still wait to be sent or dismissed; logout and another user's login depend on it (AUTH-03). */
-export async function pendingCount(): Promise<{ queued: number; unsent: number; total: number }> {
-  const [queued, unsent] = await Promise.all([db.outbox.count(), db.unsent.count()]);
+export async function pendingCount(
+  database: HomeHubDatabase = db,
+): Promise<{ queued: number; unsent: number; total: number }> {
+  const [queued, unsent] = await Promise.all([database.outbox.count(), database.unsent.count()]);
   return { queued, unsent, total: queued + unsent };
 }
