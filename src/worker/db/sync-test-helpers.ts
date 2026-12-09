@@ -1,8 +1,8 @@
 import { env } from 'cloudflare:test';
 
-export const NOW = new Date('2026-12-09T12:00:00.000Z');
-export const EARLIER = '2026-12-09T10:00:00.000Z';
-export const LATER = '2026-12-09T11:00:00.000Z';
+export const NOW = new Date('2026-01-01T12:00:00.000Z');
+export const EARLIER = '2026-01-01T10:00:00.000Z';
+export const LATER = '2026-01-01T11:00:00.000Z';
 
 /** A UUID-shaped id that is easy to read in a failing test: `id(7)` is `...-000000000007`. */
 export function id(number: number): string {
