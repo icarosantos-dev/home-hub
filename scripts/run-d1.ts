@@ -17,7 +17,12 @@ export function readOption(args: string[], name: string): string | undefined {
 }
 
 /** Runs SQL through `wrangler d1 execute` using a private temporary file that is always removed; `persistTo` picks another local database folder. */
-export function runSql(sql: string, target: '--remote' | '--local', persistTo?: string): void {
+export function runSql(
+  sql: string,
+  target: '--remote' | '--local',
+  persistTo?: string,
+  database: string = DATABASE_NAME,
+): void {
   const folder = mkdtempSync(join(tmpdir(), 'home-hub-'));
   const file = join(folder, 'statement.sql');
   try {
@@ -29,7 +34,7 @@ export function runSql(sql: string, target: '--remote' | '--local', persistTo?: 
         'wrangler',
         'd1',
         'execute',
-        DATABASE_NAME,
+        database,
         target,
         ...(persistTo === undefined ? [] : ['--persist-to', persistTo]),
         '--file',
@@ -45,10 +50,14 @@ export function runSql(sql: string, target: '--remote' | '--local', persistTo?: 
 }
 
 /** Runs a read-only query and returns its rows. */
-export function queryRows<Row>(sql: string, target: '--remote' | '--local'): Row[] {
+export function queryRows<Row>(
+  sql: string,
+  target: '--remote' | '--local',
+  database: string = DATABASE_NAME,
+): Row[] {
   const output = execFileSync(
     'pnpm',
-    ['exec', 'wrangler', 'd1', 'execute', DATABASE_NAME, target, '--json', '--command', sql],
+    ['exec', 'wrangler', 'd1', 'execute', database, target, '--json', '--command', sql],
     { encoding: 'utf8', stdio: ['ignore', 'pipe', 'inherit'] },
   );
   const parsed = JSON.parse(output.slice(output.indexOf('['))) as { results: Row[] }[];
