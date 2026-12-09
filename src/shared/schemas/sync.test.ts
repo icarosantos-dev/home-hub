@@ -1,0 +1,156 @@
+import { describe, expect, it } from 'vitest';
+import { MAX_MUTATIONS_PER_BATCH } from '../sync-limits';
+import {
+  mutationSchema,
+  postSyncBodySchema,
+  SYNC_TABLES,
+  MAX_NOTE_LENGTH,
+  MAX_ITEM_NAME_LENGTH,
+  MAX_QUANTITY,
+} from './sync';
+
+const LIST_ID = '0192f0a0-0000-7000-8000-000000000001';
+const ITEM_ID = '0192f0a0-0000-7000-8000-000000000002';
+const MUTATION_ID = '0192f0a0-0000-7000-8000-000000000003';
+const NOW = '2026-12-09T12:00:00.000Z';
+
+/** A valid shopping item upsert; tests override one field at a time. */
+function itemUpsert(record: Record<string, unknown> = {}): unknown {
+  return {
+    id: MUTATION_ID,
+    table: 'shopping_items',
+    op: 'upsert',
+    record: {
+      id: ITEM_ID,
+      client_updated_at: NOW,
+      created_at: NOW,
+      list_id: LIST_ID,
+      name: 'Arroz',
+      name_key: 'arroz',
+      quantity: 2,
+      unit: 'kg',
+      note: null,
+      checked_at: null,
+      checked_by: null,
+      cleared_at: null,
+      ...record,
+    },
+  };
+}
+
+describe('SYNC_TABLES', () => {
+  it('SYNC-01: lists the synced tables that exist in this phase', () => {
+    expect(SYNC_TABLES).toEqual(['shopping_lists', 'shopping_items']);
+  });
+});
+
+describe('postSyncBodySchema', () => {
+  it('SEG-02: accepts one to ten mutations and refuses zero or eleven', () => {
+    const mutation = { id: MUTATION_ID, table: 'x', op: 'y' };
+    const body = (count: number) => ({ mutations: Array.from({ length: count }, () => mutation) });
+
+    expect(postSyncBodySchema.safeParse(body(1)).success).toBe(true);
+    expect(postSyncBodySchema.safeParse(body(MAX_MUTATIONS_PER_BATCH)).success).toBe(true);
+    expect(postSyncBodySchema.safeParse(body(0)).success).toBe(false);
+    expect(postSyncBodySchema.safeParse(body(MAX_MUTATIONS_PER_BATCH + 1)).success).toBe(false);
+  });
+
+  it('SEG-02: refuses unknown top-level keys and a mutation without a usable id', () => {
+    expect(postSyncBodySchema.safeParse({ mutations: [], extra: 1 }).success).toBe(false);
+    expect(postSyncBodySchema.safeParse({ mutations: [{ table: 'x' }] }).success).toBe(false);
+    expect(postSyncBodySchema.safeParse({ mutations: [{ id: 'not-a-uuid' }] }).success).toBe(false);
+  });
+
+  it('SYNC-01: keeps an invalid mutation body so it can be rejected one by one, not as a 400', () => {
+    const parsed = postSyncBodySchema.parse({
+      mutations: [{ id: MUTATION_ID, table: 'unknown', op: 'upsert', record: 'oops' }],
+    });
+    expect(parsed.mutations[0]?.id).toBe(MUTATION_ID);
+  });
+});
+
+describe('mutationSchema', () => {
+  it('SYNC-01: accepts an item upsert and a delete', () => {
+    expect(mutationSchema.safeParse(itemUpsert()).success).toBe(true);
+    expect(
+      mutationSchema.safeParse({
+        id: MUTATION_ID,
+        table: 'shopping_items',
+        op: 'delete',
+        recordId: ITEM_ID,
+      }).success,
+    ).toBe(true);
+  });
+
+  it('SYNC-01: accepts server-owned fields that the client stored, so they can be ignored', () => {
+    const parsed = mutationSchema.safeParse(
+      itemUpsert({ household_id: 'outro-lar', server_seq: 9, updated_by: 'x', updated_at: NOW }),
+    );
+    expect(parsed.success).toBe(true);
+  });
+
+  it('SEG-06: never carries a household or sequence value through to the service', () => {
+    const parsed = mutationSchema.parse(itemUpsert({ household_id: 'outro-lar', server_seq: 9 }));
+    expect(JSON.stringify(parsed)).not.toContain('outro-lar');
+  });
+
+  it.each([
+    ['an unknown column', { surprise: 1 }],
+    ['a name with only spaces', { name: '   ' }],
+    ['a name longer than the limit', { name: 'a'.repeat(MAX_ITEM_NAME_LENGTH + 1) }],
+    ['a name with a control character', { name: 'Ar\u0000roz' }],
+    ['a note longer than the limit', { note: 'n'.repeat(MAX_NOTE_LENGTH + 1) }],
+    ['a negative quantity', { quantity: -1 }],
+    ['a quantity above the limit', { quantity: MAX_QUANTITY + 1 }],
+    ['a quantity that is not finite', { quantity: Number.POSITIVE_INFINITY }],
+    ['a quantity given as text', { quantity: '2' }],
+    ['a date that is not ISO', { client_updated_at: 'ontem' }],
+    ['a list id that is not a UUID', { list_id: "x'; DROP TABLE users;--" }],
+    ['a missing list id', { list_id: undefined }],
+  ])('SEG-02: refuses an item with %s', (_label, override) => {
+    expect(mutationSchema.safeParse(itemUpsert(override)).success).toBe(false);
+  });
+
+  it('SEG-02: accepts the quantity and name limits exactly', () => {
+    expect(
+      mutationSchema.safeParse(
+        itemUpsert({ quantity: MAX_QUANTITY, name: 'a'.repeat(MAX_ITEM_NAME_LENGTH) }),
+      ).success,
+    ).toBe(true);
+    expect(mutationSchema.safeParse(itemUpsert({ quantity: 0 })).success).toBe(true);
+  });
+
+  it('COMP-01: a list is fixed with a known key or custom without one', () => {
+    const list = (record: Record<string, unknown>) => ({
+      id: MUTATION_ID,
+      table: 'shopping_lists',
+      op: 'upsert',
+      record: { id: LIST_ID, client_updated_at: NOW, created_at: NOW, name: 'Mercado', ...record },
+    });
+
+    expect(mutationSchema.safeParse(list({ kind: 'fixed', fixed_key: 'market' })).success).toBe(
+      true,
+    );
+    expect(mutationSchema.safeParse(list({ kind: 'custom', fixed_key: null })).success).toBe(true);
+    expect(mutationSchema.safeParse(list({ kind: 'fixed', fixed_key: null })).success).toBe(false);
+    expect(mutationSchema.safeParse(list({ kind: 'custom', fixed_key: 'market' })).success).toBe(
+      false,
+    );
+    expect(mutationSchema.safeParse(list({ kind: 'fixed', fixed_key: 'bank' })).success).toBe(
+      false,
+    );
+    expect(mutationSchema.safeParse(list({ kind: 'other', fixed_key: null })).success).toBe(false);
+  });
+
+  it('SEG-02: refuses an unknown table, an unknown operation and a delete without a record id', () => {
+    expect(mutationSchema.safeParse({ ...(itemUpsert() as object), table: 'users' }).success).toBe(
+      false,
+    );
+    expect(mutationSchema.safeParse({ ...(itemUpsert() as object), op: 'merge' }).success).toBe(
+      false,
+    );
+    expect(
+      mutationSchema.safeParse({ id: MUTATION_ID, table: 'shopping_items', op: 'delete' }).success,
+    ).toBe(false);
+  });
+});
