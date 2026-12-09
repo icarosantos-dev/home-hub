@@ -4,7 +4,8 @@ import { UNDO_WINDOW_MS } from '../../../../shared/sync-limits';
 /** A message with an undo, shown for the undo window (COMP-05, COMP-11). */
 export interface UndoOffer {
   message: string;
-  undo: () => void;
+  /** Absent when the message is only information (the undo window already ended). */
+  undo?: () => void;
 }
 
 /** Holds the current undo offer and removes it when the 5-second window ends. */

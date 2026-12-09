@@ -15,9 +15,11 @@ export function UndoToast({ offer, onUndo }: UndoToastProps) {
       className="bg-ink text-bg shadow-card rounded-card fixed inset-x-3 bottom-44 z-10 mx-auto flex max-w-sm items-center justify-between gap-3 px-5 py-3"
     >
       <span>{offer.message}</span>
-      <button type="button" className="min-h-11 px-3 font-bold underline" onClick={onUndo}>
-        {ptBR.shopping.undo}
-      </button>
+      {offer.undo !== undefined && (
+        <button type="button" className="min-h-11 px-3 font-bold underline" onClick={onUndo}>
+          {ptBR.shopping.undo}
+        </button>
+      )}
     </div>
   );
 }

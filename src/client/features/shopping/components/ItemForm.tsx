@@ -1,7 +1,13 @@
 import { useId, useState, type FormEvent } from 'react';
 import {
+  MAX_ITEM_NAME_LENGTH,
+  MAX_NOTE_LENGTH,
+  MAX_UNIT_LENGTH,
+} from '../../../../shared/schemas/sync';
+import {
   SUGGESTED_UNITS,
   formatAmount,
+  normalizeName,
   parseQuantity,
   type ItemTemplate,
 } from '../../../../shared/shopping';
@@ -59,7 +65,7 @@ export function ItemForm({
   /** Sends the draft when the name is filled and the quantity is a valid number. */
   function submit(event: FormEvent) {
     event.preventDefault();
-    if (name.trim() === '' || !reading.ok) return;
+    if (normalizeName(name) === '' || !reading.ok) return;
     onSubmit({ name, quantity: reading.value, unit, note });
   }
 
@@ -78,7 +84,7 @@ export function ItemForm({
           <input
             className={FIELD_CLASS}
             value={name}
-            maxLength={120}
+            maxLength={MAX_ITEM_NAME_LENGTH}
             required
             autoFocus
             autoComplete="off"
@@ -117,7 +123,7 @@ export function ItemForm({
               className={FIELD_CLASS}
               value={unit}
               list={unitsId}
-              maxLength={20}
+              maxLength={MAX_UNIT_LENGTH}
               autoComplete="off"
               onChange={(event) => setUnit(event.target.value)}
             />
@@ -133,7 +139,7 @@ export function ItemForm({
           <input
             className={FIELD_CLASS}
             value={note}
-            maxLength={1000}
+            maxLength={MAX_NOTE_LENGTH}
             autoComplete="off"
             onChange={(event) => setNote(event.target.value)}
           />

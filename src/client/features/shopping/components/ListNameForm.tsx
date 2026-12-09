@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import { MAX_ITEM_NAME_LENGTH } from '../../../../shared/schemas/sync';
+import { normalizeName } from '../../../../shared/shopping';
 import { ptBR } from '../../../i18n/pt-BR';
 
 interface ListNameFormProps {
@@ -17,7 +18,7 @@ export function ListNameForm({ initialName, submitLabel, onSubmit, onCancel }: L
   /** Saves the name unless it is blank. */
   function submit(event: FormEvent) {
     event.preventDefault();
-    if (name.trim() !== '') onSubmit(name);
+    if (normalizeName(name) !== '') onSubmit(name);
   }
 
   return (

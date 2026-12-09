@@ -56,11 +56,14 @@ export function ShoppingPage() {
     if (mutationId === null) return;
     undo.show({
       message: copy.listDeleted,
-      undo: () => {
-        undo.close();
-        void undoDelete(mutationId, new Date());
-      },
+      undo: () => void undoRemoval(mutationId),
     });
+  }
+
+  /** Undoes a delete; when it was already sent, says so instead of failing silently. */
+  async function undoRemoval(mutationId: string) {
+    undo.close();
+    if (!(await undoDelete(mutationId, new Date()))) undo.show({ message: copy.undoTooLate });
   }
 
   return (
@@ -151,7 +154,7 @@ export function ShoppingPage() {
           </li>
         ))}
       </ul>
-      <UndoToast offer={undo.offer} onUndo={() => undo.offer?.undo()} />
+      <UndoToast offer={undo.offer} onUndo={() => undo.offer?.undo?.()} />
       <Fab label={copy.newList} onClick={() => setEditing({ kind: 'new' })} />
     </main>
   );
