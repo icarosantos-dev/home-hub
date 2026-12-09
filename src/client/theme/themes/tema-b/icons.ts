@@ -1,4 +1,9 @@
 import {
+  Check,
+  ArrowLeft,
+  PencilLine,
+  RotateCw,
+  Trash,
   House,
   LogOut,
   LockKeyhole,
@@ -24,4 +29,9 @@ export const icons: Record<IconName, LucideIcon> = {
   add: Plus,
   logout: LogOut,
   lock: LockKeyhole,
+  check: Check,
+  delete: Trash,
+  edit: PencilLine,
+  refresh: RotateCw,
+  back: ArrowLeft,
 };

@@ -34,6 +34,11 @@ export const REQUIRED_ICONS = [
   'add',
   'logout',
   'lock',
+  'check',
+  'delete',
+  'edit',
+  'refresh',
+  'back',
 ] as const;
 
 export type IconName = (typeof REQUIRED_ICONS)[number];
