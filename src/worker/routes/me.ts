@@ -5,12 +5,18 @@ import type { MemberView, MeResponse } from '../../shared/types/me';
 import { ApiError } from '../errors';
 import { requireSession, type SessionEnv } from '../middleware/session';
 import type { SessionInfo } from '../services/sessions';
+import { clearFailures, hashAttemptKey, isLockedOut, recordFailure } from '../services/attempts';
 import { hashPassword, verifyPassword } from '../services/password';
 import { readJsonBody } from './read-json-body';
 
 export const meRouter = new Hono<SessionEnv>();
 meRouter.use('/api/me', requireSession);
 meRouter.use('/api/me/*', requireSession);
+
+/** Wrong current passwords allowed per member and hour before the change is blocked (SEG-05). */
+const PASSWORD_CHANGE_FAILURE_LIMIT = 10;
+/** Prefix that keeps these failures apart from the sign-in failures of the same account. */
+const PASSWORD_CHANGE_KEY_PREFIX = 'password-change:';
 
 interface MemberRow {
   id: string;
@@ -107,6 +113,10 @@ meRouter.post('/api/me/password', async (context) => {
   const { userId, sessionId } = context.get('session');
   const body = await readJsonBody(context, changePasswordSchema);
   const db = context.env.DB;
+  const attemptKey = await hashAttemptKey(`${PASSWORD_CHANGE_KEY_PREFIX}${userId}`);
+  if (await isLockedOut(db, attemptKey, new Date(), PASSWORD_CHANGE_FAILURE_LIMIT)) {
+    throw new ApiError(429, 'TOO_MANY_ATTEMPTS', 'Muitas tentativas. Tente de novo mais tarde.');
+  }
   const row = await db
     .prepare('SELECT password_hash, password_salt, password_iterations FROM users WHERE id = ?')
     .bind(userId)
@@ -119,6 +129,7 @@ meRouter.post('/api/me/password', async (context) => {
       iterations: row.password_iterations,
     }));
   if (!matches) {
+    await recordFailure(db, attemptKey, new Date());
     throw new ApiError(403, 'WRONG_PASSWORD', 'A senha atual está incorreta.');
   }
   const next = await hashPassword(body.next);
@@ -131,5 +142,6 @@ meRouter.post('/api/me/password', async (context) => {
       .bind(next.hash, next.salt, next.iterations, new Date().toISOString(), userId),
     db.prepare('DELETE FROM sessions WHERE user_id = ? AND id != ?').bind(userId, sessionId),
   ]);
+  await clearFailures(db, attemptKey);
   return context.body(null, 204);
 });

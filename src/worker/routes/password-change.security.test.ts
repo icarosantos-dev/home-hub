@@ -16,6 +16,14 @@ async function failTimes(cookie: string, times: number): Promise<void> {
   }
 }
 
+/** Reads the stored password hash of a member. */
+async function hashOf(id: string): Promise<string | undefined> {
+  const row = await env.DB.prepare('SELECT password_hash FROM users WHERE id = ?')
+    .bind(id)
+    .first<{ password_hash: string }>();
+  return row?.password_hash;
+}
+
 /** Counts the rows of login_attempts. */
 async function countAttemptRows(): Promise<number> {
   const row = await env.DB.prepare('SELECT COUNT(*) AS total FROM login_attempts').first<{
@@ -34,6 +42,7 @@ describe('POST /api/me/password attempt limit (SEG-05)', () => {
 
   it('SEG-05: after the failure limit even the right current password is refused with 429', async () => {
     const cookie = await sessionCookieFor('u1');
+    const hashBefore = await hashOf('u1');
     await failTimes(cookie, FAILURE_LIMIT);
 
     const response = await postJson(
@@ -45,10 +54,7 @@ describe('POST /api/me/password attempt limit (SEG-05)', () => {
     expect(response.status).toBe(429);
     const body = (await response.json()) as { error: { code: string } };
     expect(body.error.code).toBe('TOO_MANY_ATTEMPTS');
-    const row = await env.DB.prepare(
-      "SELECT must_change_password FROM users WHERE id = 'u1'",
-    ).first<{ must_change_password: number }>();
-    expect(row?.must_change_password).toBe(1);
+    expect(await hashOf('u1')).toBe(hashBefore);
   });
 
   it('SEG-05: below the limit the right current password still works', async () => {
