@@ -58,4 +58,12 @@ describe('changePasswordSchema', () => {
       false,
     );
   });
+
+  it('AUTH-05, SEG-02: the current password must be present and is accepted up to the length limit', () => {
+    const next = 'a'.repeat(12);
+
+    expect(changePasswordSchema.safeParse({ current: '', next }).success).toBe(false);
+    expect(changePasswordSchema.safeParse({ current: 'x'.repeat(200), next }).success).toBe(true);
+    expect(changePasswordSchema.safeParse({ current: 'x'.repeat(201), next }).success).toBe(false);
+  });
 });
