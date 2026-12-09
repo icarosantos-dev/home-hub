@@ -32,6 +32,7 @@ Não há scripts de geração de configuração: o Vite lê `.env.dev` no desenv
 | `PERSONAL_DATA_DENYLIST` | `nome1,nome2` | palavras que nunca podem aparecer no repositório (hook local); no CI vem de um Secret do GitHub |
 
 Regras:
+- Os valores da tabela são só exemplos genéricos. Na produção do dono, as duas cores do manifesto (`APP_THEME_COLOR` e `APP_BACKGROUND_COLOR`) usam o fundo do tema Grafite (`#0a0b0c`), porque a barra de baixo do Android segue o manifesto e não o tema escolhido (ver `08-temas-e-ui.md`). Ao criar os Secrets, não copie as cores do exemplo.
 - Nos arquivos `.env`, valores com `#` (as cores) vão entre aspas (`APP_THEME_COLOR="#c2185b"`): sem aspas o `#` vira comentário e o valor fica vazio. Nos Secrets do GitHub, sem aspas.
 - Toda chave nova entra primeiro no `.example` (com valor genérico) e nesta tabela.
 - O código falha com mensagem clara se uma chave obrigatória estiver faltando.
