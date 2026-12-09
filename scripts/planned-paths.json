@@ -8,6 +8,5 @@
   "src/shared/balances.ts",
   "src/shared/date.ts",
   "src/shared/invoice.ts",
-  "src/shared/recurrence.ts",
-  "src/shared/shopping.ts"
+  "src/shared/recurrence.ts"
 ]
