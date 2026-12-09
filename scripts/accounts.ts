@@ -1,12 +1,11 @@
 import { hashPassword } from '../src/worker/services/password';
 import { MEMBER_COLORS } from '../src/shared/member-colors';
-import { MAX_DISPLAY_NAME_LENGTH } from '../src/shared/schemas/profile';
+import { MAX_EMAIL_LENGTH } from '../src/shared/schemas/auth';
+import { displayNameSchema } from '../src/shared/schemas/profile';
 
 export { MEMBER_COLORS };
 
-const MAX_EMAIL_LENGTH = 254;
 const SIMPLE_EMAIL = /^[a-z0-9._%+-]{1,64}@[a-z0-9-]+(\.[a-z0-9-]+)+$/;
-const CONTROL_CHARACTERS = /\p{Cc}/u;
 /** No 0/O/1/l/I: the temporary password is read from a terminal and typed on a phone. */
 const READABLE_CHARACTERS = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789';
 const PASSWORD_GROUPS = 4;
@@ -41,13 +40,11 @@ export function assertValidEmail(raw: string): string {
   return email;
 }
 
-/** Trims and checks a display name: 1 to 60 characters, no control characters. */
+/** Trims and checks a display name with the same rules the API applies (1 to 60 characters, no control characters). */
 export function assertValidDisplayName(raw: string): string {
-  const name = raw.trim();
-  if (name === '' || name.length > MAX_DISPLAY_NAME_LENGTH || CONTROL_CHARACTERS.test(name)) {
-    throw new Error('Invalid display name');
-  }
-  return name;
+  const parsed = displayNameSchema.safeParse(raw);
+  if (!parsed.success) throw new Error('Invalid display name');
+  return parsed.data;
 }
 
 /** Makes a readable temporary password: four groups of four characters, e.g. `Ab3x-Kp9m-...`. */
