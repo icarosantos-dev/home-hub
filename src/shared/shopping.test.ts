@@ -1,11 +1,18 @@
 import { describe, expect, it } from 'vitest';
 import {
+  FREQUENT_LIMIT,
   GENERATED_CLIENT_UPDATED_AT,
+  HISTORY_DAYS,
   SUGGESTED_UNITS,
+  SUGGESTION_LIMIT,
+  findDuplicate,
   fixedListId,
+  frequentItems,
   normalizeName,
   sortItems,
   sortLists,
+  suggestItems,
+  sumQuantity,
   type ShoppingItem,
   type ShoppingList,
 } from './shopping';
@@ -154,5 +161,227 @@ describe('constants', () => {
 
   it('COMP-01: stamps generated lists with an old time so any human edit wins', () => {
     expect(GENERATED_CLIENT_UPDATED_AT).toBe('1970-01-01T00:00:00Z');
+  });
+});
+
+const NOW = new Date('2026-06-30T12:00:00.000Z');
+
+/** A cleared item (bought and removed) `daysAgo` days before NOW. */
+function bought(
+  name: string,
+  daysAgo: number,
+  overrides: Partial<ShoppingItem> = {},
+): ShoppingItem {
+  const clearedAt = new Date(NOW.getTime() - daysAgo * 86_400_000).toISOString();
+  return item({
+    id: `${name}-${daysAgo}`,
+    name,
+    checked_at: clearedAt,
+    cleared_at: clearedAt,
+    created_at: clearedAt,
+    ...overrides,
+  });
+}
+
+describe('suggestItems', () => {
+  it('COMP-06: suggests names that start with the typed text, ignoring case and accents', () => {
+    const history = [bought('Pão de forma', 3), bought('Leite', 3), bought('Pastel', 5)];
+
+    expect(suggestItems(history, 'PA', NOW).map((entry) => entry.name)).toEqual([
+      'Pão de forma',
+      'Pastel',
+    ]);
+  });
+
+  it('COMP-06: also matches a word that starts with the typed text', () => {
+    const history = [bought('Pão de forma', 3), bought('Queijo prato', 4)];
+
+    expect(suggestItems(history, 'for', NOW).map((entry) => entry.name)).toEqual(['Pão de forma']);
+    expect(suggestItems(history, 'ato', NOW)).toEqual([]);
+  });
+
+  it('COMP-06: suggests nothing for empty or blank text', () => {
+    expect(suggestItems([bought('Leite', 1)], '   ', NOW)).toEqual([]);
+  });
+
+  it('COMP-06: orders by purchases in the last 90 days, then A-Z', () => {
+    const history = [
+      bought('Banana', 1),
+      bought('Banana', 8),
+      bought('Bolo', 2),
+      bought('Biscoito', 3),
+      bought('Biscoito', 10),
+      bought('Beterraba', 4),
+      bought('Beterraba', 11),
+      bought('Beterraba', 18),
+    ];
+
+    expect(suggestItems(history, 'b', NOW).map((entry) => entry.name)).toEqual([
+      'Beterraba',
+      'Banana',
+      'Biscoito',
+      'Bolo',
+    ]);
+  });
+
+  it('COMP-06: gives at most 5 suggestions', () => {
+    const history = ['a1', 'a2', 'a3', 'a4', 'a5', 'a6', 'a7'].map((name) => bought(name, 2));
+
+    expect(SUGGESTION_LIMIT).toBe(5);
+    expect(suggestItems(history, 'a', NOW)).toHaveLength(5);
+  });
+
+  it('COMP-06: fills quantity, unit and note with the ones used last', () => {
+    const history = [
+      bought('Arroz', 20, { quantity: 1, unit: 'kg', note: 'integral' }),
+      bought('Arroz', 5, { quantity: 2, unit: 'pct', note: null }),
+    ];
+
+    expect(suggestItems(history, 'arr', NOW)).toEqual([
+      { name: 'Arroz', name_key: 'arroz', quantity: 2, unit: 'pct', note: null },
+    ]);
+  });
+
+  it('COMP-06: still suggests a name bought only before the last 90 days, with zero count', () => {
+    const history = [bought('Mel', HISTORY_DAYS + 5), bought('Mamão', 2)];
+
+    expect(suggestItems(history, 'm', NOW).map((entry) => entry.name)).toEqual(['Mamão', 'Mel']);
+  });
+
+  it('COMP-06: ignores deleted items', () => {
+    const history = [bought('Mel', 2, { deleted_at: '2026-06-29T00:00:00.000Z' })];
+
+    expect(suggestItems(history, 'mel', NOW)).toEqual([]);
+  });
+
+  it('COMP-06: counts a purchase made exactly 90 days ago and not one a day older', () => {
+    const history = [
+      bought('Sal', HISTORY_DAYS),
+      bought('Sal', HISTORY_DAYS),
+      bought('Sagu', HISTORY_DAYS + 1),
+      bought('Sagu', HISTORY_DAYS + 1),
+      bought('Sagu', HISTORY_DAYS + 1),
+    ];
+
+    expect(suggestItems(history, 's', NOW).map((entry) => entry.name)).toEqual(['Sal', 'Sagu']);
+  });
+});
+
+describe('frequentItems', () => {
+  it('COMP-07: lists the most bought items of the last 90 days, by name key', () => {
+    const history = [
+      bought('Café', 1),
+      bought('cafe', 9),
+      bought('Leite', 2),
+      bought('Leite', 12),
+      bought('Leite', 22),
+      bought('Mel', HISTORY_DAYS + 1),
+    ];
+
+    expect(frequentItems(history, NOW).map((entry) => entry.name_key)).toEqual(['leite', 'cafe']);
+  });
+
+  it('COMP-07: leaves out what is already pending on the list', () => {
+    const history = [bought('Leite', 2), bought('Café', 3), item({ name: 'leite' })];
+
+    expect(frequentItems(history, NOW).map((entry) => entry.name)).toEqual(['Café']);
+  });
+
+  it('COMP-07: counts only items removed by "limpar comprados", not pending or just checked ones', () => {
+    const history = [
+      item({ name: 'Pera' }),
+      item({ name: 'Uva', checked_at: '2026-06-29T00:00:00.000Z' }),
+      bought('Figo', 2),
+    ];
+
+    expect(frequentItems(history, NOW).map((entry) => entry.name)).toEqual(['Figo']);
+  });
+
+  it('COMP-07: breaks ties A-Z and shows 12 at most', () => {
+    const names = 'abcdefghijklmn'.split('').map((letter) => `item ${letter}`);
+    const history = names.map((name) => bought(name, 4));
+
+    const frequent = frequentItems(history, NOW);
+
+    expect(FREQUENT_LIMIT).toBe(12);
+    expect(frequent).toHaveLength(12);
+    expect(frequent[0]?.name).toBe('item a');
+    expect(frequent[11]?.name).toBe('item l');
+  });
+
+  it('COMP-07: ignores deleted items and brings back the last quantity, unit and note', () => {
+    const history = [
+      bought('Ovo', 30, { quantity: 6, unit: 'un' }),
+      bought('Ovo', 3, { quantity: 12, unit: 'un', note: 'caipira' }),
+      bought('Ovo', 1, { deleted_at: '2026-06-29T00:00:00.000Z', quantity: 99 }),
+    ];
+
+    expect(frequentItems(history, NOW)).toEqual([
+      { name: 'Ovo', name_key: 'ovo', quantity: 12, unit: 'un', note: 'caipira' },
+    ]);
+  });
+});
+
+describe('findDuplicate', () => {
+  const candidate = (name: string, quantity: number | null, unit: string | null) => ({
+    name_key: normalizeName(name),
+    quantity,
+    unit,
+  });
+
+  it('COMP-08: finds nothing when no pending item has the same name key', () => {
+    const items = [item({ name: 'Leite' }), bought('Café', 2)];
+
+    expect(findDuplicate(items, candidate('Café', null, null))).toBeNull();
+  });
+
+  it('COMP-08: offers to sum when both have a quantity and the same unit', () => {
+    const existing = item({ name: 'Leite', quantity: 2, unit: 'L' });
+
+    expect(findDuplicate([existing], candidate('LEITE', 3, 'l'))).toEqual({
+      kind: 'sum',
+      item: existing,
+    });
+  });
+
+  it('COMP-08: only warns when a quantity is missing or the units differ', () => {
+    const existing = item({ name: 'Leite', quantity: 2, unit: 'L' });
+    const noQuantity = item({ name: 'Pão', quantity: null, unit: null });
+
+    expect(findDuplicate([existing], candidate('Leite', 500, 'ml'))?.kind).toBe('present');
+    expect(findDuplicate([existing], candidate('Leite', null, 'L'))?.kind).toBe('present');
+    expect(findDuplicate([noQuantity], candidate('Pão', 2, null))?.kind).toBe('present');
+  });
+
+  it('COMP-08: treats two quantities without unit as the same unit', () => {
+    const existing = item({ name: 'Ovo', quantity: 6, unit: null });
+
+    expect(findDuplicate([existing], candidate('Ovo', 6, null))?.kind).toBe('sum');
+  });
+
+  it('COMP-08: ignores items already bought, deleted or on other lists', () => {
+    const items = [
+      item({ name: 'Leite', checked_at: '2026-06-29T00:00:00.000Z' }),
+      item({ id: 'x', name: 'Leite', deleted_at: '2026-06-29T00:00:00.000Z' }),
+    ];
+
+    expect(findDuplicate(items, candidate('Leite', null, null))).toBeNull();
+  });
+
+  it('COMP-08: skips the item being edited', () => {
+    const editing = item({ id: 'edit', name: 'Leite' });
+
+    expect(findDuplicate([editing], candidate('Leite', null, null), 'edit')).toBeNull();
+  });
+});
+
+describe('sumQuantity', () => {
+  it('COMP-08: adds the quantities without floating point noise', () => {
+    expect(String(sumQuantity(0.1, 0.2))).toBe('0.3');
+    expect(sumQuantity(2, 3)).toBe(5);
+  });
+
+  it('COMP-08: never goes above the largest quantity the server accepts', () => {
+    expect(sumQuantity(999_999, 5)).toBe(1_000_000);
   });
 });
