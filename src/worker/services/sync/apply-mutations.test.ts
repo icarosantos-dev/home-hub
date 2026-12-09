@@ -9,6 +9,7 @@ import {
   id,
   insertItem,
   insertList,
+  installFailingItemTrigger,
   itemUpsert,
   LATER,
   listUpsert,
@@ -39,6 +40,7 @@ describe('applyMutations', () => {
     await seedMember({ id: 'u2', householdId: 'h2', email: 'membro-b@example.com' });
     await seedSyncCounter('h1');
     await seedSyncCounter('h2');
+    await installFailingItemTrigger();
   });
 
   it('SYNC-01: applies a new record with the household, author and sequence set by the server', async () => {
@@ -180,6 +182,18 @@ describe('applyMutations', () => {
     expect(await rowOf('shopping_items', id(20))).toBeNull();
   });
 
+  it('SEG-06: an item checked by a user that is not in the household is rejected', async () => {
+    await insertList({ id: id(10) });
+
+    const { results } = await apply([
+      itemUpsert(1, 20, 10, { checked_by: 'u2', checked_at: LATER }),
+      itemUpsert(2, 21, 10, { checked_by: 'u1', checked_at: LATER }),
+    ]);
+
+    expect(statuses(results)).toEqual(['rejected', 'applied']);
+    expect(await rowOf('shopping_items', id(20))).toBeNull();
+  });
+
   it('SEG-02: an invalid mutation is rejected alone and the error never repeats its data', async () => {
     const { results } = await apply([
       listUpsert(1, 10),
@@ -203,7 +217,7 @@ describe('applyMutations', () => {
   it('SYNC-01: a batch of 10 with one database failure in the middle gives 9 normal results and 1 rejected', async () => {
     await apply([listUpsert(100, 10)]);
     const mutations = Array.from({ length: 10 }, (_, index) =>
-      itemUpsert(index + 1, 20 + index, 10, index === 4 ? { checked_by: id(999) } : {}),
+      itemUpsert(index + 1, 20 + index, 10, index === 4 ? { name: 'Explode' } : {}),
     );
 
     const { results } = await apply(mutations);
@@ -343,7 +357,7 @@ describe('applyMutations', () => {
   it('SYNC-01: a batch of 10 uses far fewer than the 50 queries of the free plan, even when it must retry one by one', async () => {
     await apply([listUpsert(100, 10)]);
     const mutations = Array.from({ length: 10 }, (_, index) =>
-      itemUpsert(index + 1, 20 + index, 10, index === 4 ? { checked_by: id(999) } : {}),
+      itemUpsert(index + 1, 20 + index, 10, index === 4 ? { name: 'Explode' } : {}),
     );
     const { db, count } = countingDatabase(env.DB);
 

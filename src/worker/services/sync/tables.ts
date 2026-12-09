@@ -1,0 +1,102 @@
+/**
+ * Static SQL of every synced table. Statements are fixed text with `?` parameters, never built from input,
+ * because the table and column names of a write must not depend on what the client sends (SEG-01).
+ * The household filter lives in each statement, so a write can never touch another household's row (SEG-06).
+ */
+
+/** Adds one to the household counter; the next statement reads it as its `server_seq`. */
+export const BUMP_COUNTER_SQL = 'UPDATE sync_counter SET value = value + 1 WHERE household_id = ?';
+
+/** The household's current counter value, used as the `server_seq` of the row written right after a bump. */
+const NEXT_SEQ = '(SELECT value FROM sync_counter WHERE household_id = ?)';
+
+/** Upserts a list. A fixed list never changes after creation and the kind of a list never changes. */
+export const UPSERT_LIST_SQL = `
+INSERT INTO shopping_lists (id, household_id, created_by, created_at, updated_at, server_seq,
+  updated_by, client_updated_at, deleted_at, name, kind, fixed_key)
+VALUES (?, ?, ?, ?, ?, ${NEXT_SEQ}, ?, ?, NULL, ?, ?, ?)
+ON CONFLICT(id) DO UPDATE SET updated_at = excluded.updated_at, server_seq = excluded.server_seq,
+  updated_by = excluded.updated_by, client_updated_at = excluded.client_updated_at, name = excluded.name
+WHERE shopping_lists.household_id = ? AND shopping_lists.deleted_at IS NULL
+  AND shopping_lists.kind = 'custom'
+  AND excluded.client_updated_at > shopping_lists.client_updated_at`;
+
+/**
+ * Upserts an item. The row is only written when its list and, if set, the member who checked it belong to the
+ * household and the list is not deleted; the list of an existing item never changes.
+ */
+export const UPSERT_ITEM_SQL = `
+INSERT INTO shopping_items (id, household_id, created_by, created_at, updated_at, server_seq,
+  updated_by, client_updated_at, deleted_at, list_id, name, name_key, quantity, unit, note,
+  checked_at, checked_by, cleared_at)
+SELECT ?, ?, ?, ?, ?, ${NEXT_SEQ}, ?, ?, NULL, ?, ?, ?, ?, ?, ?, ?, ?, ?
+WHERE EXISTS (SELECT 1 FROM shopping_lists WHERE id = ? AND household_id = ? AND deleted_at IS NULL)
+  AND (? IS NULL OR EXISTS (SELECT 1 FROM users WHERE id = ? AND household_id = ?))
+ON CONFLICT(id) DO UPDATE SET updated_at = excluded.updated_at, server_seq = excluded.server_seq,
+  updated_by = excluded.updated_by, client_updated_at = excluded.client_updated_at,
+  name = excluded.name, name_key = excluded.name_key, quantity = excluded.quantity,
+  unit = excluded.unit, note = excluded.note, checked_at = excluded.checked_at,
+  checked_by = excluded.checked_by, cleared_at = excluded.cleared_at
+WHERE shopping_items.household_id = ? AND shopping_items.deleted_at IS NULL
+  AND excluded.client_updated_at > shopping_items.client_updated_at`;
+
+/** Soft-deletes a custom list. */
+export const DELETE_LIST_SQL = `
+UPDATE shopping_lists SET deleted_at = ?, updated_at = ?, updated_by = ?, server_seq = ${NEXT_SEQ}
+WHERE id = ? AND household_id = ? AND deleted_at IS NULL AND kind = 'custom'`;
+
+/** Soft-deletes an item. */
+export const DELETE_ITEM_SQL = `
+UPDATE shopping_items SET deleted_at = ?, updated_at = ?, updated_by = ?, server_seq = ${NEXT_SEQ}
+WHERE id = ? AND household_id = ? AND deleted_at IS NULL`;
+
+/**
+ * Soft-deletes the items of a list that was deleted with this very timestamp, giving each one its own number
+ * after the counter (rows must never share a `server_seq`, or a page could cut between them).
+ */
+export const DELETE_LIST_ITEMS_SQL = `
+UPDATE shopping_items SET deleted_at = ?, updated_at = ?, updated_by = ?, server_seq = ranked.seq
+FROM (
+  SELECT id, (SELECT value FROM sync_counter WHERE household_id = ?) + ROW_NUMBER() OVER (ORDER BY id) AS seq
+  FROM shopping_items WHERE list_id = ? AND household_id = ? AND deleted_at IS NULL
+) AS ranked
+WHERE shopping_items.id = ranked.id
+  AND EXISTS (SELECT 1 FROM shopping_lists WHERE id = ? AND household_id = ? AND deleted_at = ?)`;
+
+/** Moves the counter past the numbers {@link DELETE_LIST_ITEMS_SQL} just handed out. */
+export const BUMP_COUNTER_BY_DELETED_ITEMS_SQL = `
+UPDATE sync_counter SET value = value + (
+  SELECT COUNT(*) FROM shopping_items
+  WHERE list_id = ? AND household_id = ? AND deleted_at = ?
+    AND server_seq > (SELECT value FROM sync_counter WHERE household_id = ?)
+) WHERE household_id = ?`;
+
+/** Reads, for a JSON array of list ids, who owns each one and whether it is deleted (no household filter on purpose). */
+export const READ_LIST_OWNERS_SQL =
+  'SELECT id, household_id, kind, deleted_at FROM shopping_lists WHERE id IN (SELECT value FROM json_each(?))';
+
+/** Reads which of a JSON array of user ids are members of the household. */
+export const READ_MEMBERS_SQL =
+  'SELECT id FROM users WHERE household_id = ? AND id IN (SELECT value FROM json_each(?))';
+
+/** Reads the epoch of the household. */
+export const READ_EPOCH_SQL = 'SELECT epoch FROM sync_counter WHERE household_id = ?';
+
+/** The server's current rows for a JSON array of ids, of one household. */
+export const READ_CURRENT_SQL = {
+  shopping_lists:
+    'SELECT * FROM shopping_lists WHERE household_id = ? AND id IN (SELECT value FROM json_each(?))',
+  shopping_items:
+    'SELECT * FROM shopping_items WHERE household_id = ? AND id IN (SELECT value FROM json_each(?))',
+} as const;
+
+/** One page of a table's changes, in sequence order. */
+export const READ_CHANGES_SQL = {
+  shopping_lists:
+    'SELECT * FROM shopping_lists WHERE household_id = ? AND server_seq > ? ORDER BY server_seq LIMIT ?',
+  shopping_items:
+    'SELECT * FROM shopping_items WHERE household_id = ? AND server_seq > ? ORDER BY server_seq LIMIT ?',
+} as const;
+
+/** The household counter and epoch. */
+export const READ_COUNTER_SQL = 'SELECT value, epoch FROM sync_counter WHERE household_id = ?';

@@ -13,6 +13,8 @@ export const MAX_UNIT_LENGTH = 20;
 /** Largest item quantity accepted (SEG-02). */
 export const MAX_QUANTITY = 1_000_000;
 
+/** Longest member id accepted; membership of the household is checked by the server, not by the format. */
+const MAX_USER_ID_LENGTH = 64;
 const CONTROL_CHARACTERS = /\p{Cc}/u;
 const FIXED_LIST_KEYS = ['market', 'pharmacy'] as const;
 
@@ -73,7 +75,7 @@ const shoppingItemRecordSchema = z
     unit: z.string().trim().max(MAX_UNIT_LENGTH).nullable().default(null),
     note: z.string().max(MAX_NOTE_LENGTH).nullable().default(null),
     checked_at: timestampSchema.nullable().default(null),
-    checked_by: idSchema.nullable().default(null),
+    checked_by: z.string().min(1).max(MAX_USER_ID_LENGTH).nullable().default(null),
     cleared_at: timestampSchema.nullable().default(null),
   })
   .transform(withoutServerFields);

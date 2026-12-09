@@ -9,6 +9,14 @@ export function id(number: number): string {
   return `0192f0a0-0000-7000-8000-${String(number).padStart(12, '0')}`;
 }
 
+/** Makes the database refuse an item named "Explode", to test a write that passes validation but fails in D1. */
+export async function installFailingItemTrigger(): Promise<void> {
+  await env.DB.prepare(
+    `CREATE TRIGGER IF NOT EXISTS fail_explode BEFORE INSERT ON shopping_items WHEN NEW.name = 'Explode'
+     BEGIN SELECT RAISE(ABORT, 'boom'); END`,
+  ).run();
+}
+
 /** Gives a household its sync counter row, as the owner's create-user script does. */
 export async function seedSyncCounter(householdId: string, value = 0, epoch = 'epoca-1') {
   await env.DB.prepare(
