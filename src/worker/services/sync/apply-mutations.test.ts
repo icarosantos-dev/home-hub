@@ -138,6 +138,18 @@ describe('applyMutations', () => {
     });
   });
 
+  it('SYNC-01: two edits of one record in the same batch from a clock far ahead are both applied, the last one wins', async () => {
+    await insertList({ id: id(10), serverSeq: 1 });
+
+    const { results } = await apply([
+      listUpsert(1, 10, { client_updated_at: '2030-01-01T00:00:00.000Z', name: 'Primeira' }),
+      listUpsert(2, 10, { client_updated_at: '2030-01-01T00:00:01.000Z', name: 'Segunda' }),
+    ]);
+
+    expect(statuses(results)).toEqual(['applied', 'applied']);
+    expect(await rowOf('shopping_lists', id(10))).toMatchObject({ name: 'Segunda' });
+  });
+
   it('SYNC-01: a fixed list and 3 items created offline in one batch are all applied', async () => {
     const { results } = await apply([
       listUpsert(1, 10, { kind: 'fixed', fixed_key: 'market', name: 'Mercado' }),

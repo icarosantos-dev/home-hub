@@ -164,3 +164,6 @@ Um ajuste é um **ponto de conferência**: "no fim do dia D, o saldo desta conta
 - Uma migration aplicada nunca é editada; corrija com uma nova.
 - Migrations só **adicionam** tabelas e colunas (opcionais ou com padrão). Nunca renomear nem apagar (ver `06-pwa-offline.md`).
 - Seed de desenvolvimento em `scripts/seed-dev.ts`.
+
+## Pendência conhecida (fase 2b)
+- O servidor não impede duas listas fixas com a mesma `fixed_key` no mesmo lar; a garantia vem dos ids determinísticos do cliente. Avaliar, junto com a criação das listas fixas na 2b, um índice único parcial `(household_id, fixed_key)` (a migration `0001` ainda não foi aplicada em produção).

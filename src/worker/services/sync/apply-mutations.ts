@@ -405,7 +405,11 @@ export async function applyMutations(
 ): Promise<ApplyOutcome> {
   const parsed = rawMutations.map(parseOne);
   const references = await readReferences(db, actor, parsed);
-  const plans = parsed.map((item) => planOne(db, actor, item, references, now));
+  // Each mutation sees the server clock one millisecond later than the previous one, so a phone whose clock is
+  // ahead (every time clamped to "now") still keeps its edits of one record in order inside a batch.
+  const plans = parsed.map((item, position) =>
+    planOne(db, actor, item, references, new Date(now.getTime() + position)),
+  );
   await writeAll(db, plans);
   await attachCurrent(db, actor, plans);
   return { results: plans.map(toResult), epoch: references.epoch };
