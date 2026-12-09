@@ -3,6 +3,7 @@ import { ptBR } from '../../i18n/pt-BR';
 import type { IconName } from '../../theme/contract';
 import { Icon } from '../../theme/Icon';
 import { useAuth } from '../../features/auth/AuthProvider';
+import { SyncIndicator } from '../../features/sync/SyncIndicator';
 
 interface Tab {
   to: string;
@@ -23,7 +24,8 @@ export function AppShell() {
   const member = state.status === 'authenticated' ? state.me.user : null;
   return (
     <div className="mx-auto min-h-dvh max-w-md px-4 pb-28">
-      <header className="flex items-center justify-end py-4">
+      <header className="flex items-center justify-between gap-3 py-4">
+        <SyncIndicator />
         <NavLink
           to="/configuracoes"
           aria-label={ptBR.nav.settings}

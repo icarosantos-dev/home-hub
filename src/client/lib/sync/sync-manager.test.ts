@@ -253,6 +253,30 @@ describe('SyncManager', () => {
     manager.stop();
   });
 
+  it('SEG-08: a failure inside the run is not an unhandled error: it counts as a failed attempt and is retried', async () => {
+    const run = vi
+      .fn()
+      .mockRejectedValueOnce(new Error('local database closed'))
+      .mockResolvedValue({ kind: 'done' });
+    const manager = new SyncManager({
+      database,
+      api: { getSync: vi.fn(), postSync: vi.fn() },
+      now: () => clock,
+      run,
+      events,
+      onOutdated: vi.fn(),
+    });
+
+    manager.start();
+    await settle();
+    expect(manager.status).toBe('offline');
+    await vi.advanceTimersByTimeAsync(backoffDelayMs(0));
+    await settle();
+
+    expect(manager.status).toBe('idle');
+    manager.stop();
+  });
+
   it('SYNC-01: stop removes the listeners and the timers', async () => {
     const { manager, run } = makeManager();
     manager.start();

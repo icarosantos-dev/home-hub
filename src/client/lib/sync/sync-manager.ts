@@ -96,10 +96,13 @@ export class SyncManager {
         this.again = false;
         await this.runOnce();
       } while (this.again);
+      await this.scheduleHeldDeletes();
+    } catch {
+      // A local database failure must not become an unhandled error: it counts as a failed attempt, tried again later.
+      if (!this.stopped) this.handle({ kind: 'offline', failedOn: 'push' });
     } finally {
       this.running = false;
     }
-    await this.scheduleHeldDeletes();
   }
 
   private readonly onOnline = (): void => {
