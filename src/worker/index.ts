@@ -4,6 +4,7 @@ import { securityHeaders } from './middleware/security-headers';
 import { writeGuards } from './middleware/write-guards';
 import { authRouter } from './routes/auth';
 import { meRouter } from './routes/me';
+import { syncRouter } from './routes/sync';
 
 const app = new Hono();
 
@@ -15,6 +16,7 @@ app.get('/api/health', (context) => context.json({ status: 'ok' }));
 
 app.route('/', authRouter);
 app.route('/', meRouter);
+app.route('/', syncRouter);
 
 app.notFound(handleNotFound);
 app.onError(handleUnexpectedError);
