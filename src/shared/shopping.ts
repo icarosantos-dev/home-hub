@@ -251,3 +251,28 @@ export function sumQuantity(existing: number, added: number): number {
     MAX_QUANTITY,
   );
 }
+
+const QUANTITY_TEXT = /^\d+(?:[.,]\d+)?$/u;
+const AMOUNT_FORMAT = new Intl.NumberFormat('pt-BR', {
+  maximumFractionDigits: 3,
+  useGrouping: false,
+});
+
+/** The result of reading the quantity field: a number (or none) or a refusal. */
+export type QuantityReading = { ok: true; value: number | null } | { ok: false };
+
+/** Reads the quantity field: empty means none; a decimal point or comma is accepted (COMP-02). */
+export function parseQuantity(text: string): QuantityReading {
+  const trimmed = text.trim();
+  if (trimmed === '') return { ok: true, value: null };
+  if (!QUANTITY_TEXT.test(trimmed)) return { ok: false };
+  const value = Number(trimmed.replace(',', '.'));
+  return value <= MAX_QUANTITY ? { ok: true, value } : { ok: false };
+}
+
+/** Quantity and unit as the list shows them ("2 cx", "0,5 kg"); empty when there is no quantity (COMP-02). */
+export function formatAmount(quantity: number | null, unit: string | null): string {
+  if (quantity === null) return '';
+  const number = AMOUNT_FORMAT.format(quantity);
+  return unit === null || unit === '' ? number : `${number} ${unit}`;
+}
