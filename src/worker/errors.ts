@@ -15,7 +15,7 @@ export class ApiError extends Error {
 }
 
 /** Answers with the documented error shape (docs/05): `{ error: { code, message } }`. */
-export function errorResponse(
+function errorResponse(
   context: Context,
   status: ContentfulStatusCode,
   code: string,

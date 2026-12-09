@@ -1,7 +1,6 @@
-/** Themes the app ships with (TEMA-01..03). */
-const KNOWN_THEMES = ['tema-a', 'tema-b'] as const;
+import { THEME_IDS } from '../../shared/theme-ids';
 
-export type ThemeName = (typeof KNOWN_THEMES)[number];
+export type ThemeName = (typeof THEME_IDS)[number];
 
 export interface AppConfig {
   name: string;
@@ -26,7 +25,7 @@ function requireKey(env: RawEnv, key: string): string {
 /** Narrows a raw string to a known theme, throwing without echoing the rejected value. */
 function parseTheme(env: RawEnv, key: string): ThemeName {
   const value = requireKey(env, key);
-  const theme = KNOWN_THEMES.find((known) => known === value);
+  const theme = THEME_IDS.find((known) => known === value);
   if (theme === undefined) {
     throw new Error(`Invalid config key: ${key}`);
   }

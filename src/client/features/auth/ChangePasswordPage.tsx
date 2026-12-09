@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react';
-import { MIN_PASSWORD_LENGTH } from '../../../shared/schemas/auth';
+import { MAX_PASSWORD_LENGTH, MIN_PASSWORD_LENGTH } from '../../../shared/schemas/auth';
 import { ptBR } from '../../i18n/pt-BR';
 import { changePassword } from '../../lib/api/auth';
 import { useAuth } from './AuthProvider';
@@ -102,7 +102,7 @@ function PasswordField({ label, value, onChange, autoComplete }: PasswordFieldPr
         type="password"
         autoComplete={autoComplete}
         required
-        maxLength={200}
+        maxLength={MAX_PASSWORD_LENGTH}
         value={value}
         onChange={(event) => onChange(event.target.value)}
         className="border-theme bg-bg min-h-11 rounded-2xl px-4 text-base font-normal"

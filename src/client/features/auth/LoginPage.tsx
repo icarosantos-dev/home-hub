@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from 'react';
+import { MAX_EMAIL_LENGTH, MAX_PASSWORD_LENGTH } from '../../../shared/schemas/auth';
 import { ptBR } from '../../i18n/pt-BR';
 import { login, type LoginOutcome } from '../../lib/api/auth';
 import { Icon } from '../../theme/Icon';
@@ -46,7 +47,7 @@ export function LoginPage({ appName }: { appName: string }) {
               type="email"
               autoComplete="username"
               required
-              maxLength={254}
+              maxLength={MAX_EMAIL_LENGTH}
               value={email}
               onChange={(event) => setEmail(event.target.value)}
               className="border-theme bg-bg min-h-11 rounded-2xl px-4 text-base font-normal"
@@ -58,7 +59,7 @@ export function LoginPage({ appName }: { appName: string }) {
               type="password"
               autoComplete="current-password"
               required
-              maxLength={200}
+              maxLength={MAX_PASSWORD_LENGTH}
               value={password}
               onChange={(event) => setPassword(event.target.value)}
               className="border-theme bg-bg min-h-11 rounded-2xl px-4 text-base font-normal"

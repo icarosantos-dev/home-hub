@@ -25,5 +25,3 @@ export const updateProfileSchema = z
     theme: z.strictObject({ themeId: z.enum(THEME_IDS) }).optional(),
   })
   .refine((body) => Object.keys(body).length > 0);
-
-export type UpdateProfileBody = z.infer<typeof updateProfileSchema>;

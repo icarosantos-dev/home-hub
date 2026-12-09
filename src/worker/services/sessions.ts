@@ -116,8 +116,3 @@ export async function deleteSession(db: D1Database, token: string): Promise<void
     .bind(await hashSessionToken(token))
     .run();
 }
-
-/** Ends every session of a member (disabling the account, changing the password). */
-export async function deleteSessionsOfUser(db: D1Database, userId: string): Promise<void> {
-  await db.prepare('DELETE FROM sessions WHERE user_id = ?').bind(userId).run();
-}

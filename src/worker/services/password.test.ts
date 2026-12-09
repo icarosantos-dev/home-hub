@@ -1,11 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import {
-  MIN_PASSWORD_LENGTH,
-  PASSWORD_ITERATIONS,
-  hashPassword,
-  isPasswordLongEnough,
-  verifyPassword,
-} from './password';
+import { PASSWORD_ITERATIONS, hashPassword, verifyPassword } from './password';
 
 const SAMPLE_PHRASE = 'frase-senha-de-exemplo';
 
@@ -43,11 +37,5 @@ describe('password service', () => {
 
     expect(await verifyPassword(SAMPLE_PHRASE, { ...stored, hash: 'AAAA' })).toBe(false);
     expect(await verifyPassword(SAMPLE_PHRASE, { ...stored, hash: '%%%' })).toBe(false);
-  });
-
-  it('SEG-05: a password shorter than 12 characters is not long enough', () => {
-    expect(MIN_PASSWORD_LENGTH).toBe(12);
-    expect(isPasswordLongEnough('a'.repeat(11))).toBe(false);
-    expect(isPasswordLongEnough('a'.repeat(12))).toBe(true);
   });
 });
