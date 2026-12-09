@@ -1,4 +1,4 @@
-import { index, integer, sqliteTable, text } from 'drizzle-orm/sqlite-core';
+import { index, integer, real, sqliteTable, text } from 'drizzle-orm/sqlite-core';
 
 /** Households: one per home; currency and timezone are fixed when the owner's script creates it. */
 export const households = sqliteTable('households', {
@@ -63,3 +63,55 @@ export const syncCounter = sqliteTable('sync_counter', {
   value: integer('value').notNull().default(0),
   epoch: text('epoch').notNull(),
 });
+
+/** Columns every synced table shares (docs/04 › Regras comuns); the server fills the audit ones. */
+const syncColumns = {
+  id: text('id').primaryKey(),
+  householdId: text('household_id')
+    .notNull()
+    .references(() => households.id),
+  createdBy: text('created_by')
+    .notNull()
+    .references(() => users.id),
+  createdAt: text('created_at').notNull(),
+  updatedAt: text('updated_at').notNull(),
+  serverSeq: integer('server_seq').notNull(),
+  updatedBy: text('updated_by').references(() => users.id),
+  clientUpdatedAt: text('client_updated_at').notNull(),
+  deletedAt: text('deleted_at'),
+};
+
+/** Shopping lists: two fixed ones per household (created by the client) plus custom ones (COMP-01). */
+export const shoppingLists = sqliteTable(
+  'shopping_lists',
+  {
+    ...syncColumns,
+    name: text('name').notNull(),
+    kind: text('kind').notNull(),
+    fixedKey: text('fixed_key'),
+  },
+  (table) => [index('shopping_lists_sync_idx').on(table.householdId, table.serverSeq)],
+);
+
+/** Shopping items; `name_key` is the normalized name used for suggestions and duplicates (COMP-02, COMP-06). */
+export const shoppingItems = sqliteTable(
+  'shopping_items',
+  {
+    ...syncColumns,
+    listId: text('list_id')
+      .notNull()
+      .references(() => shoppingLists.id),
+    name: text('name').notNull(),
+    nameKey: text('name_key').notNull(),
+    quantity: real('quantity'),
+    unit: text('unit'),
+    note: text('note'),
+    checkedAt: text('checked_at'),
+    checkedBy: text('checked_by').references(() => users.id),
+    clearedAt: text('cleared_at'),
+  },
+  (table) => [
+    index('shopping_items_sync_idx').on(table.householdId, table.serverSeq),
+    index('shopping_items_list_idx').on(table.listId),
+  ],
+);
