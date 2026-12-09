@@ -12,7 +12,7 @@ Ordem revisada em 2026-12-05 (revisão técnica): a lista de compras vem antes d
 - [x] Revisões técnicas das specs aplicadas (duas rodadas, 05/12/2026)
 - [x] Repositório público criado no GitHub com esta estrutura (autor dos commits com e-mail `noreply` do GitHub; ver `10-convencoes.md` › Dados sensíveis)
 
-## Fase 1 — Base instalável (atual)
+## Fase 1 — Base instalável (concluída em 2026-12-08)
 ### 1a — Infraestrutura mínima
 Objetivo: um "olá mundo" em produção com o pipeline funcionando. Sem funcionalidade de usuário.
 - [x] Projeto Vite + React + TS + Tailwind; Worker Hono servindo a SPA; `/api/health`
@@ -42,8 +42,9 @@ Objetivo: um "olá mundo" em produção com o pipeline funcionando. Sem funciona
 - [x] Floorplan gerado a partir do código; risco R-02 validado (resultado e limitação em `13-mapa-de-integracoes-floorplan.md`)
 - [x] Mutação de `src/shared` (StrykerJS, `pnpm test:mutation`): 100% de mutantes mortos (meta: 80%), com `break: 80`
 **Pronto quando:** os dois conseguem instalar o app no celular, entrar, ver seu tema e abrir o app sem internet.
+- **Encerramento (2026-12-08):** critério conferido pelos dois membros em celular real (instalar, entrar, tema, abrir sem internet; no caminho saiu o ajuste da barra do navegador, ver `08-temas-e-ui.md`). Mutação de `src/shared` em 100% (meta 80%). Floorplan refeito do código, com o health check sem achados (risco R-02 validado). Smoke test pós-deploy verde e E2E de fumaça no CI.
 
-## Fase 2 — Sync e lista de compras
+## Fase 2 — Sync e lista de compras (atual)
 ### 2a — Sync e backup
 - [ ] Sync completo (SYNC-01): Dexie + outbox + `/api/sync` com paginação por linhas, época (e 409 `RESYNC_REQUIRED`), lotes de 10, backoff, retenção de exclusões para o "desfazer", versão do app (426, sem loop), `current` em `ignored`/`rejected` (sem sobrescrever registro com pendência na `outbox`), pai excluído como `ignored` e lista "Não enviadas"
 - [ ] Testes de cenários offline: modo avião, dois aparelhos, reenvio atrasado, edição antiga, relógio adiantado e atrasado, restauração (época nova), API respondendo 429/503 (SEG-08), pai e filho criados no mesmo lote, lote com uma mutação que falha no banco, item adicionado offline numa lista apagada pelo outro, exclusão sincronizada durante a janela do "desfazer", carga inicial com muitos buracos na numeração

@@ -20,6 +20,7 @@ O mapa abre no navegador local (o servidor só aceita conexões da própria máq
 
 ## Health check
 O Floorplan tem uma checagem de erros comuns de segurança. Rodar ao fechar cada fase. Achados viram issue ou teste (ver `12-qualidade-e-testes.md`).
+- **Fase 1b (2026-12-08):** sem achados (0 altos, 0 médios, 0 baixos) sobre 133 arquivos e 6 rotas.
 
 ## O que fica no repositório
 - O Floorplan cria a pasta `floorplan/` (`index.html`, `architecture.json`, `descriptions/`), que **se ignora no git**. Ela não é commitada: o mapa é de uso local e é gerado de novo a partir do código.
