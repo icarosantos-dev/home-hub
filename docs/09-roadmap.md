@@ -53,9 +53,9 @@ Objetivo: um "olá mundo" em produção com o pipeline funcionando. Sem funciona
 **Pronto quando:** o teste de ida e volta da restauração passa e dois aparelhos convergem nos testes offline.
 
 ### 2b — Lista de compras
-- [ ] Listas fixas (criadas pelo cliente, ver `04-modelo-de-dados.md`) e próprias, itens (editar e excluir), marcar e limpar comprados (COMP-01..05, COMP-11)
-- [ ] Sugestões, frequentes e aviso de repetido (COMP-06..08)
-- [ ] Offline total e puxar para atualizar (COMP-09, COMP-10)
+- [x] Listas fixas (criadas pelo cliente, ver `04-modelo-de-dados.md`) e próprias, itens (editar e excluir), marcar e limpar comprados (COMP-01..05, COMP-11)
+- [x] Sugestões, frequentes e aviso de repetido (COMP-06..08), regras puras em `src/shared/shopping.ts`
+- [x] Offline total e puxar para atualizar (COMP-09, COMP-10), com o teste E2E da ida ao mercado sem sinal
 **Pronto quando:** uma ida ao mercado sem sinal funciona do começo ao fim, e o outro celular vê as mudanças depois.
 
 ## Fase 3 — Finanças básicas com cartão mínimo (F1)

@@ -31,6 +31,8 @@ Regras para o código:
 - **Componentes nunca usam cor, raio, fonte ou ícone direto.** Só tokens (via Tailwind: `src/client/index.css` liga cada `--theme-*` a utilitários como `bg-surface`, `text-muted`, `rounded-card`) e `<Icon name="..." />` com **nomes semânticos** (`finances`, `add`, `expense`, `income`, `category.transport`...). Um lint impede importar bibliotecas de ícones fora de `theme/themes/*`.
 - `contract.ts` é a fonte da verdade: um tema só compila se fornecer todos os tokens e ícones. Teste automatizado percorre todos os temas.
 - Ícones de categoria também são nomes semânticos, então mudam com o tema.
+- Ícones da lista de compras (2b): `check` (marcar), `delete` (excluir), `edit` (editar), `refresh` (atualizar), `back` (voltar), além do `add` do botão "+".
+- **Gestos têm alternativa por botão:** arrastar o item para o lado exclui, mas o botão "Excluir item" da tela de edição faz o mesmo; puxar a lista para baixo atualiza, mas o botão "Atualizar a lista" no topo também. O botão "+" (`src/client/components/ui/Fab.tsx`, 62 px) é contextual: cada tela diz o que ele faz (nova lista, adicionar item).
 - Bibliotecas de ícones livres e tree-shakable (ex.: Lucide, Phosphor, Tabler). Cada tema importa só os ícones do seu mapa.
 - Os dois temas vão juntos no app (são pequenos; sem carregamento sob demanda). Fontes ficam no cache do service worker (funciona offline).
 - Nomes de temas são genéricos (`tema-a`, `oceano`...), **nunca nomes de pessoas** (repositório público).
