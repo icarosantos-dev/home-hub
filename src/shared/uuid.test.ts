@@ -42,3 +42,30 @@ describe('uuidV7', () => {
     expect(() => uuidV7(5, new Uint8Array(11))).toThrow();
   });
 });
+
+describe('uuidV5', () => {
+  it('SYNC-01: matches the published RFC 4122 example for the DNS namespace', async () => {
+    const { uuidV5 } = await import('./uuid');
+    const dnsNamespace = '6ba7b810-9dad-11d1-80b4-00c04fd430c8';
+
+    expect(uuidV5(dnsNamespace, 'python.org')).toBe('886313e1-3b8a-5372-9b90-0c9aee199e5d');
+  });
+
+  it('SYNC-01: gives the same id for the same input and another id for another input', async () => {
+    const { uuidV5 } = await import('./uuid');
+    const namespace = '6ba7b810-9dad-11d1-80b4-00c04fd430c8';
+
+    expect(uuidV5(namespace, 'a')).toBe(uuidV5(namespace, 'a'));
+    expect(uuidV5(namespace, 'a')).not.toBe(uuidV5(namespace, 'b'));
+  });
+
+  it('SYNC-01: hashes names longer than one SHA-1 block and non-ASCII text', async () => {
+    const { uuidV5 } = await import('./uuid');
+    const namespace = '6ba7b810-9dad-11d1-80b4-00c04fd430c8';
+
+    expect(uuidV5(namespace, 'x'.repeat(200))).toMatch(
+      /^[0-9a-f]{8}-[0-9a-f]{4}-5[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/,
+    );
+    expect(uuidV5(namespace, 'açaí')).not.toBe(uuidV5(namespace, 'acai'));
+  });
+});
