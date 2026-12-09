@@ -10,6 +10,8 @@ export interface SessionInfo {
   userId: string;
   householdId: string;
   mustChangePassword: boolean;
+  /** True when this lookup extended the session, so the cookie must be extended too (AUTH-02). */
+  renewed: boolean;
 }
 
 interface SessionRow {
@@ -91,7 +93,8 @@ export async function findSession(
     .first<SessionRow>();
   if (row === null) return null;
   const remainingMs = new Date(row.expires_at).getTime() - now.getTime();
-  if (remainingMs < RENEW_BELOW_DAYS * DAY_MS) {
+  const renewed = remainingMs < RENEW_BELOW_DAYS * DAY_MS;
+  if (renewed) {
     await db
       .prepare('UPDATE sessions SET expires_at = ?, last_seen_at = ? WHERE id = ?')
       .bind(isoAfterDays(now, SESSION_LIFETIME_DAYS), now.toISOString(), row.id)
@@ -102,6 +105,7 @@ export async function findSession(
     userId: row.user_id,
     householdId: row.household_id,
     mustChangePassword: row.must_change_password === 1,
+    renewed,
   };
 }
 

@@ -1,13 +1,11 @@
 import { Hono } from 'hono';
-import { deleteCookie, getCookie, setCookie } from 'hono/cookie';
+import { deleteCookie, getCookie } from 'hono/cookie';
 import { loginSchema } from '../../shared/schemas/auth';
 import { ApiError } from '../errors';
-import { SESSION_COOKIE } from '../middleware/session';
+import { SESSION_COOKIE, setSessionCookie } from '../middleware/session';
 import { login } from '../services/login';
-import { SESSION_LIFETIME_DAYS, deleteSession } from '../services/sessions';
+import { deleteSession } from '../services/sessions';
 import { readJsonBody } from './read-json-body';
-
-const SECONDS_PER_DAY = 24 * 60 * 60;
 
 export const authRouter = new Hono<{ Bindings: { DB: D1Database } }>();
 
@@ -24,13 +22,7 @@ authRouter.post('/api/auth/login', async (context) => {
   if (!result.ok) {
     throw new ApiError(401, 'INVALID_CREDENTIALS', 'E-mail ou senha incorretos.');
   }
-  setCookie(context, SESSION_COOKIE, result.token, {
-    httpOnly: true,
-    secure: true,
-    sameSite: 'Lax',
-    path: '/',
-    maxAge: SESSION_LIFETIME_DAYS * SECONDS_PER_DAY,
-  });
+  setSessionCookie(context, result.token);
   return context.json({ mustChangePassword: result.mustChangePassword });
 });
 

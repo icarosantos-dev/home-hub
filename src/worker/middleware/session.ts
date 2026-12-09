@@ -1,10 +1,24 @@
-import { getCookie } from 'hono/cookie';
+import type { Context } from 'hono';
+import { getCookie, setCookie } from 'hono/cookie';
 import { createMiddleware } from 'hono/factory';
 import { ApiError } from '../errors';
-import { findSession, type SessionInfo } from '../services/sessions';
+import { SESSION_LIFETIME_DAYS, findSession, type SessionInfo } from '../services/sessions';
 
 /** Name of the session cookie; `__Host-` pins it to this exact origin (docs/07). */
 export const SESSION_COOKIE = '__Host-session';
+const SECONDS_PER_DAY = 24 * 60 * 60;
+
+/** Sends the session cookie with its full 30-day life; login and renewal share these protections (SEG-03, AUTH-02). */
+export function setSessionCookie(context: Context, token: string): void {
+  setCookie(context, SESSION_COOKIE, token, {
+    httpOnly: true,
+    secure: true,
+    sameSite: 'Lax',
+    path: '/',
+    maxAge: SESSION_LIFETIME_DAYS * SECONDS_PER_DAY,
+  });
+}
+
 /** Calls (method and path) a member can make while the password is still temporary: reading who they are, changing the password, leaving (docs/05). */
 const ALLOWED_WHILE_TEMPORARY = new Set([
   'GET /api/me',
@@ -39,5 +53,6 @@ export const requireSession = createMiddleware<SessionEnv>(async (context, next)
     );
   }
   context.set('session', session);
+  if (session.renewed) setSessionCookie(context, token);
   await next();
 });
