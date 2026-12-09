@@ -27,10 +27,12 @@ interface MemberRow {
   must_change_password: number;
 }
 
-/** Parses the stored theme JSON, falling back to an empty preference when it is damaged. */
+/** Reads the stored theme JSON, passing on only a text theme id; anything damaged or unexpected is "no preference". */
 function parseTheme(raw: string): MemberView['theme'] {
   try {
-    return JSON.parse(raw) as MemberView['theme'];
+    const stored: unknown = JSON.parse(raw);
+    const themeId = (stored as { themeId?: unknown } | null)?.themeId;
+    return typeof themeId === 'string' ? { themeId } : {};
   } catch {
     return {};
   }
@@ -62,11 +64,12 @@ async function loadMe(db: D1Database, session: SessionInfo): Promise<MeResponse>
       .bind(session.householdId),
   ]);
   const views = (members?.results as MemberRow[]).map(toMemberView);
-  return {
-    user: views.find((member) => member.id === session.userId) as MeResponse['user'],
-    household: household?.results[0] as MeResponse['household'],
-    members: views,
-  };
+  const user = views.find((member) => member.id === session.userId);
+  const householdRow = household?.results[0] as MeResponse['household'] | undefined;
+  if (user === undefined || householdRow === undefined) {
+    throw new Error('The session member or household no longer exists');
+  }
+  return { user, household: householdRow, members: views };
 }
 
 /** GET /api/me: who is signed in, with the household and its members. */

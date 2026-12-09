@@ -1,3 +1,5 @@
+import { sha256, toBase64Url } from '../crypto';
+
 /** How long a session lives, and how little must remain before it is renewed (AUTH-02). */
 export const SESSION_LIFETIME_DAYS = 30;
 const RENEW_BELOW_DAYS = 15;
@@ -22,14 +24,6 @@ interface SessionRow {
   must_change_password: number;
 }
 
-/** Encodes bytes as base64url, the format of the cookie token. */
-function toBase64Url(bytes: Uint8Array): string {
-  return btoa(String.fromCharCode(...bytes))
-    .replaceAll('+', '-')
-    .replaceAll('/', '_')
-    .replaceAll('=', '');
-}
-
 /** Adds whole days to a date, returning an ISO string. */
 function isoAfterDays(from: Date, days: number): string {
   return new Date(from.getTime() + days * DAY_MS).toISOString();
@@ -42,8 +36,7 @@ export function generateSessionToken(): string {
 
 /** Hashes a token with SHA-256; this hash is the session id in the database (the token is never stored). */
 export async function hashSessionToken(token: string): Promise<string> {
-  const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(token));
-  return toBase64Url(new Uint8Array(digest));
+  return toBase64Url(await sha256(token));
 }
 
 /** Starts a session for a member and removes that member's expired sessions (no Cron needed). */
