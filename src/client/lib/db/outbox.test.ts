@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { UNDO_WINDOW_MS } from '../../../shared/sync-limits';
 import { resetLocalDatabase } from '../../test/reset-local-db';
 import { db } from './database';
@@ -90,11 +90,10 @@ describe('saveRecord', () => {
   });
 
   it('SYNC-01: nothing is written when the queue cannot be written (one transaction)', async () => {
-    const original = db.outbox.add.bind(db.outbox);
-    db.outbox.add = () => Promise.reject(new Error('disk full'));
+    const failing = vi.spyOn(db.outbox, 'add').mockRejectedValueOnce(new Error('disk full'));
 
     await expect(saveRecord('shopping_items', itemFields(), NOW)).rejects.toThrow();
-    db.outbox.add = original;
+    failing.mockRestore();
 
     expect(await db.shopping_items.get(ITEM_ID)).toBeUndefined();
   });
