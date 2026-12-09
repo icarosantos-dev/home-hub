@@ -66,6 +66,7 @@ export default tseslint.config(
       'docs/',
       'floorplan/',
       'reports/',
+      '.stryker-tmp/',
     ],
   },
   js.configs.recommended,
