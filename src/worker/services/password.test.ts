@@ -38,6 +38,13 @@ describe('password service', () => {
     expect(await verifyPassword(SAMPLE_PHRASE, stored)).toBe(true);
   });
 
+  it('AUTH-01: a damaged stored hash never matches and never throws', async () => {
+    const stored = await hashPassword(SAMPLE_PHRASE, 1_000);
+
+    expect(await verifyPassword(SAMPLE_PHRASE, { ...stored, hash: 'AAAA' })).toBe(false);
+    expect(await verifyPassword(SAMPLE_PHRASE, { ...stored, hash: '%%%' })).toBe(false);
+  });
+
   it('SEG-05: a password shorter than 12 characters is not long enough', () => {
     expect(MIN_PASSWORD_LENGTH).toBe(12);
     expect(isPasswordLongEnough('a'.repeat(11))).toBe(false);
