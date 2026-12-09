@@ -125,7 +125,7 @@ export class FakeSyncServer {
         household_id: 'h1',
         deleted_at: null,
         server_seq: this.counter,
-      });
+      } as unknown as ServerRow);
       return { id: mutation.id, status: 'applied' };
     });
   }
