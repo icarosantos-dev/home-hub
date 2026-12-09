@@ -7,6 +7,7 @@ import {
 } from '../../../shared/shopping';
 import { uuidV7 } from '../../../shared/uuid';
 import { db, type LocalRecord } from '../../lib/db/database';
+import { EPOCH_KEY } from '../../lib/sync/sync-engine';
 import { deleteRecord, saveGeneratedRecord, saveRecord } from '../../lib/db/outbox';
 
 const UUID_RANDOM_BYTES = 10;
@@ -53,16 +54,23 @@ function itemFields(draft: ItemDraft): Record<string, unknown> {
   };
 }
 
-/** Creates Mercado and Farmácia on this device if they are missing; call it after a finished sync (COMP-01). */
+/**
+ * Creates Mercado and Farmácia on this device if they are missing (COMP-01). It does nothing until a pull has
+ * finished, so the lists the other phone made are already here, and it runs in one transaction with that check, so a
+ * sign-out that clears the device at the same moment is never followed by a stray list.
+ */
 export async function ensureFixedLists(householdId: string, now: Date): Promise<void> {
-  for (const { key, name } of FIXED_LISTS) {
-    await saveGeneratedRecord(
-      'shopping_lists',
-      { id: fixedListId(householdId, key), name, kind: 'fixed', fixed_key: key },
-      now,
-      GENERATED_CLIENT_UPDATED_AT,
-    );
-  }
+  await db.transaction('rw', [db.shopping_lists, db.outbox, db.meta], async () => {
+    if ((await db.meta.get(EPOCH_KEY)) === undefined) return;
+    for (const { key, name } of FIXED_LISTS) {
+      await saveGeneratedRecord(
+        'shopping_lists',
+        { id: fixedListId(householdId, key), name, kind: 'fixed', fixed_key: key },
+        now,
+        GENERATED_CLIENT_UPDATED_AT,
+      );
+    }
+  });
 }
 
 /** Creates an own list and returns its id (COMP-01). */
