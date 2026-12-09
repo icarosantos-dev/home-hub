@@ -74,4 +74,12 @@ describe('auth API client', () => {
     mockApi({ 'POST /api/me/password': { status: 204 } });
     expect(await changePassword('certa', 'nova-frase-longa')).toEqual({ kind: 'ok' });
   });
+
+  it('SEG-05: changePassword reports too many attempts apart from a wrong password', async () => {
+    mockApi({
+      'POST /api/me/password': { status: 429, body: { error: { code: 'TOO_MANY_ATTEMPTS' } } },
+    });
+
+    expect(await changePassword('qualquer', 'nova-frase-longa')).toEqual({ kind: 'busy' });
+  });
 });
