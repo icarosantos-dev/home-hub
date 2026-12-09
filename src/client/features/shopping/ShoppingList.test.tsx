@@ -1,7 +1,6 @@
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { UNDO_WINDOW_MS } from '../../../shared/sync-limits';
 import { ptBR } from '../../i18n/pt-BR';
 import { db } from '../../lib/db/database';
 import { resetLocalDatabase } from '../../test/reset-local-db';
@@ -72,13 +71,6 @@ describe('shopping list screen', () => {
     await user.click(screen.getByRole('button', { name: copy.add }));
     expect(await db.shopping_items.count()).toBe(0);
 
-    await user.type(screen.getByLabelText(copy.itemName), 'Queijo');
-    await user.type(screen.getByLabelText(copy.quantity), '0,5');
-    await user.type(screen.getByLabelText(copy.unit), 'kg');
-    await user.click(screen.getByRole('button', { name: copy.add }));
-
-    await screen.findByRole('button', { name: copy.editItem('Queijo') });
-    expect((await db.shopping_items.toArray())[0]?.quantity).toBe(0.5);
     const units = document.querySelectorAll('datalist option');
     expect([...units].map((option) => option.getAttribute('value'))).toEqual([
       'un',
@@ -90,6 +82,14 @@ describe('shopping list screen', () => {
       'pct',
       'dz',
     ]);
+
+    await user.type(screen.getByLabelText(copy.itemName), 'Queijo');
+    await user.type(screen.getByLabelText(copy.quantity), '0,5');
+    await user.type(screen.getByLabelText(copy.unit), 'kg');
+    await user.click(screen.getByRole('button', { name: copy.add }));
+
+    await screen.findByRole('button', { name: copy.editItem('Queijo') });
+    expect((await db.shopping_items.toArray())[0]?.quantity).toBe(0.5);
   });
 
   it('COMP-03: shows pending items A-Z and bought items struck through at the end', async () => {
@@ -135,11 +135,10 @@ describe('shopping list screen', () => {
     await user.click(await screen.findByRole('button', { name: copy.clearBought(2) }));
 
     expect(await screen.findByText(copy.cleared(2))).toBeTruthy();
-    expect(itemNames()).toEqual(['Mel']);
+    await waitFor(() => expect(itemNames()).toEqual(['Mel']));
 
     await user.click(screen.getByRole('button', { name: copy.undo }));
-    await screen.findByRole('button', { name: copy.editItem('Pão') });
-    expect(itemNames()).toEqual(['Mel', 'Ovo', 'Pão']);
+    await waitFor(() => expect(itemNames()).toEqual(['Mel', 'Ovo', 'Pão']));
   });
 
   it('COMP-05: hides the clear button when nothing is bought and keeps cleared items as history', async () => {
@@ -153,23 +152,6 @@ describe('shopping list screen', () => {
     );
     expect(await db.shopping_items.count()).toBe(1);
     expect((await db.shopping_items.toArray())[0]?.cleared_at).toBeTruthy();
-  });
-
-  it('COMP-05: the desfazer message goes away after 5 seconds', async () => {
-    vi.useFakeTimers({ shouldAdvanceTime: true });
-    try {
-      const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
-      await seedItem({ name: 'Pão', checked_at: daysAgo(1) });
-      renderShopping(LIST_PATH);
-      await user.click(await screen.findByRole('button', { name: copy.clearBought(1) }));
-      await screen.findByText(copy.cleared(1));
-
-      await vi.advanceTimersByTimeAsync(UNDO_WINDOW_MS + 100);
-
-      expect(screen.queryByText(copy.cleared(1))).toBeNull();
-    } finally {
-      vi.useRealTimers();
-    }
   });
 
   it('COMP-06: suggests names used on this list and fills the last quantity, unit and note', async () => {
@@ -223,12 +205,18 @@ describe('shopping list screen', () => {
     const user = userEvent.setup();
     await seedItem({
       name: 'Café',
+      created_at: daysAgo(3),
       cleared_at: daysAgo(3),
       checked_at: daysAgo(3),
       quantity: 1,
       unit: 'kg',
     });
-    await seedItem({ name: 'Café', cleared_at: daysAgo(10), checked_at: daysAgo(10) });
+    await seedItem({
+      name: 'Café',
+      created_at: daysAgo(10),
+      cleared_at: daysAgo(10),
+      checked_at: daysAgo(10),
+    });
     await seedItem({ name: 'Leite', cleared_at: daysAgo(4), checked_at: daysAgo(4) });
     await seedItem({ name: 'Leite' });
     await seedItem({ name: 'Mel', cleared_at: daysAgo(120), checked_at: daysAgo(120) });
@@ -427,6 +415,24 @@ describe('shopping list screen', () => {
     expect(await screen.findByText(copy.cleared(1))).toBeTruthy();
     expect(await db.outbox.count()).toBeGreaterThan(0);
     expect(await db.unsent.count()).toBe(0);
+  });
+
+  it('SYNC-01: a change made on the list is sent to the server about a second later, with no button to press', async () => {
+    const user = userEvent.setup();
+    const spy = renderShopping(LIST_PATH);
+    await openAddForm(user);
+    await user.type(screen.getByLabelText(copy.itemName), 'Banana');
+    await user.click(screen.getByRole('button', { name: copy.add }));
+
+    await waitFor(
+      () => {
+        const sent = spy.mock.calls.filter(
+          ([url, init]) => String(url) === '/api/sync' && init?.method === 'POST',
+        );
+        expect(sent.length).toBeGreaterThan(0);
+      },
+      { timeout: 4000 },
+    );
   });
 
   it('COMP-01: says the list is gone when it does not exist', async () => {

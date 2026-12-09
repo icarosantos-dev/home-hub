@@ -101,6 +101,8 @@ export const ptBR = {
     reminderOld: 'Faz mais de 30 dias desde o último backup neste aparelho.',
   },
   shopping: {
+    lists: 'Listas',
+    items: 'Itens',
     newList: 'Nova lista',
     listName: 'Nome da lista',
     createList: 'Criar lista',

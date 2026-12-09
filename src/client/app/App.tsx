@@ -9,6 +9,8 @@ import { FinancesPage } from '../features/finances/FinancesPage';
 import { HomePage } from '../features/home/HomePage';
 import { SettingsPage } from '../features/settings/SettingsPage';
 import { SyncProvider } from '../features/sync/SyncProvider';
+import { FixedListsKeeper } from '../features/shopping/FixedListsKeeper';
+import { ShoppingListPage } from '../features/shopping/ShoppingListPage';
 import { ShoppingPage } from '../features/shopping/ShoppingPage';
 import { ptBR } from '../i18n/pt-BR';
 import { requestPersistentStorage } from '../pwa/storage-persistence';
@@ -67,11 +69,13 @@ function Screens({ appName, defaultThemeId }: AppProps) {
     if (state.me.user.mustChangePassword) return <ChangePasswordPage />;
     return (
       <SyncProvider onOutdated={update}>
+        <FixedListsKeeper />
         <Routes>
           <Route element={<AppShell />}>
             <Route index element={<HomePage />} />
             <Route path="financas" element={<FinancesPage />} />
             <Route path="compras" element={<ShoppingPage />} />
+            <Route path="compras/:listId" element={<ShoppingListPage />} />
             <Route path="afazeres" element={<ChoresPage />} />
             <Route path="configuracoes" element={<SettingsPage />} />
             <Route path="*" element={<Navigate to="/" replace />} />

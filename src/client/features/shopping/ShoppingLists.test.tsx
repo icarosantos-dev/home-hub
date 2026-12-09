@@ -1,4 +1,4 @@
-import { screen, within } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { fixedListId } from '../../../shared/shopping';
@@ -37,6 +37,7 @@ describe('shopping lists screen', () => {
     renderShopping('/compras');
 
     await screen.findByRole('link', { name: 'Mercado' });
+    await screen.findByRole('link', { name: 'Farmácia' });
 
     expect(listNames()).toEqual(['Mercado', 'Farmácia', 'Churrasco', 'Viagem']);
     expect(await db.shopping_lists.get(fixedListId(HOUSEHOLD_ID, 'market'))).toBeDefined();
@@ -120,7 +121,7 @@ describe('shopping lists screen', () => {
 
     await user.click(screen.getByRole('button', { name: copy.deleteList('Viagem') }));
     await user.click(screen.getByRole('button', { name: copy.confirmDelete }));
-    expect(screen.queryByRole('link', { name: 'Viagem' })).toBeNull();
+    await waitFor(() => expect(screen.queryByRole('link', { name: 'Viagem' })).toBeNull());
     expect((await db.shopping_lists.get(OWN_LIST_ID))?.deleted_at).toBeTruthy();
   });
 
