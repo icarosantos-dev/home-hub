@@ -6,9 +6,11 @@ import {
   SUGGESTED_UNITS,
   SUGGESTION_LIMIT,
   findDuplicate,
+  formatAmount,
   fixedListId,
   frequentItems,
   normalizeName,
+  parseQuantity,
   sortItems,
   sortLists,
   suggestItems,
@@ -383,5 +385,50 @@ describe('sumQuantity', () => {
 
   it('COMP-08: never goes above the largest quantity the server accepts', () => {
     expect(sumQuantity(999_999, 5)).toBe(1_000_000);
+  });
+});
+
+describe('parseQuantity', () => {
+  it('COMP-02: reads a number with a decimal point or comma', () => {
+    expect(parseQuantity('2')).toEqual({ ok: true, value: 2 });
+    expect(parseQuantity('0,5')).toEqual({ ok: true, value: 0.5 });
+    expect(parseQuantity(' 1.25 ')).toEqual({ ok: true, value: 1.25 });
+  });
+
+  it('COMP-02: treats an empty field as no quantity', () => {
+    expect(parseQuantity('')).toEqual({ ok: true, value: null });
+    expect(parseQuantity('   ')).toEqual({ ok: true, value: null });
+  });
+
+  it('COMP-02: refuses text, negatives and numbers above the largest the server accepts', () => {
+    expect(parseQuantity('abc').ok).toBe(false);
+    expect(parseQuantity('1,2,3').ok).toBe(false);
+    expect(parseQuantity('-1').ok).toBe(false);
+    expect(parseQuantity('1000001').ok).toBe(false);
+    expect(parseQuantity('Infinity').ok).toBe(false);
+    expect(parseQuantity('1e3').ok).toBe(false);
+  });
+
+  it('COMP-02: accepts zero and the largest quantity', () => {
+    expect(parseQuantity('0')).toEqual({ ok: true, value: 0 });
+    expect(parseQuantity('1000000')).toEqual({ ok: true, value: 1_000_000 });
+  });
+});
+
+describe('formatAmount', () => {
+  it('COMP-02: shows quantity and unit, with a decimal comma', () => {
+    expect(formatAmount(2, 'cx')).toBe('2 cx');
+    expect(formatAmount(0.5, 'kg')).toBe('0,5 kg');
+  });
+
+  it('COMP-02: shows only the quantity when there is no unit, and nothing without a quantity', () => {
+    expect(formatAmount(6, null)).toBe('6');
+    expect(formatAmount(null, 'kg')).toBe('');
+    expect(formatAmount(null, null)).toBe('');
+  });
+
+  it('COMP-02: keeps up to three decimals and groups no thousands', () => {
+    expect(formatAmount(1.2345, null)).toBe('1,235');
+    expect(formatAmount(1500, 'g')).toBe('1500 g');
   });
 });
