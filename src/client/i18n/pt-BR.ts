@@ -47,6 +47,20 @@ export const ptBR = {
     update: 'Atualizar',
     install: 'Instalar app',
   },
+  sync: {
+    synced: 'Sincronizado',
+    syncing: 'Sincronizando…',
+    offline: 'Offline',
+    pending: (count: number) => `Pendente (${count})`,
+    signInRequired: 'Entre de novo para enviar suas alterações.',
+    updating: 'Atualizando o app…',
+    outdated: 'Atualize o app para continuar sincronizando.',
+    updateApp: 'Atualizar o app',
+    blockedByPending: (count: number) =>
+      count === 1
+        ? 'Há 1 alteração ainda não enviada. Conecte-se para sair.'
+        : `Há ${count} alterações ainda não enviadas. Conecte-se para sair.`,
+  },
   settings: {
     signOut: 'Sair',
     signedInAs: 'Você entrou como',
