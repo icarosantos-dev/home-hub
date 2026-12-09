@@ -42,14 +42,14 @@ describe('readChanges', () => {
 
   it('SYNC-01: returns what changed after the cursor, deleted rows included, with the new cursor and the epoch', async () => {
     await insertList({ id: id(1), serverSeq: 1 });
-    await insertList({ id: id(2), serverSeq: 4, deletedAt: '2026-12-09T09:00:00.000Z' });
+    await insertList({ id: id(2), serverSeq: 4, deletedAt: '2026-01-01T09:00:00.000Z' });
     await insertItem({ id: id(3), listId: id(1), serverSeq: 6 });
 
     const page = await readChanges(env.DB, 'h1', 1);
 
     expect(idsOf(page)).toEqual([id(2), id(3)]);
     expect(page.changes.shopping_lists[0]).toMatchObject({
-      deleted_at: '2026-12-09T09:00:00.000Z',
+      deleted_at: '2026-01-01T09:00:00.000Z',
     });
     expect(page).toMatchObject({ cursor: 10, epoch: 'epoca-7', hasMore: false });
   });

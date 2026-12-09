@@ -93,7 +93,7 @@ describe('applyMutations', () => {
     expect(old.results[0]).toMatchObject({ status: 'ignored', current: { name: 'Nova' } });
 
     const newer = await apply([
-      listUpsert(3, 10, { client_updated_at: '2026-12-09T11:30:00.000Z', name: 'Mais nova' }),
+      listUpsert(3, 10, { client_updated_at: '2026-01-01T11:30:00.000Z', name: 'Mais nova' }),
     ]);
     expect(newer.results[0]?.status).toBe('applied');
     expect(await rowOf('shopping_lists', id(10))).toMatchObject({ name: 'Mais nova' });
@@ -104,7 +104,7 @@ describe('applyMutations', () => {
 
     await apply([
       listUpsert(2, 10, {
-        client_updated_at: '2026-12-09T11:30:00.000Z',
+        client_updated_at: '2026-01-01T11:30:00.000Z',
         kind: 'fixed',
         fixed_key: 'market',
         created_at: '2020-01-01T00:00:00.000Z',
