@@ -142,7 +142,7 @@ Um ajuste é um **ponto de conferência**: "no fim do dia D, o saldo desta conta
 
 ## Lista de compras (fase 2)
 **shopping_lists** — comuns + `name`, `kind` (`fixed` | `custom`), `fixed_key` (`market` | `pharmacy` | NULL).
-- As duas listas fixas têm ids determinísticos (UUID v5 de `household_id + fixed_key`), então nunca duplicam. São criadas **pelo cliente**, ao terminar uma sincronização, se ainda não existirem no banco local, com `client_updated_at` fixo antigo (`GENERATED_CLIENT_UPDATED_AT`, igual aos previstos). Se os dois celulares criarem ao mesmo tempo, é o mesmo registro e a segunda gravação é `ignored`. Não há migration de dados nem passo no `create-user` (a migration é pública e não pode conter o id do lar; o SQLite também não calcula UUID v5).
+- As duas listas fixas têm ids determinísticos (UUID v5 de `household_id + fixed_key`), então nunca duplicam. São criadas **pelo cliente**, ao terminar uma sincronização, se ainda não existirem no banco local, com `client_updated_at` fixo antigo (`GENERATED_CLIENT_UPDATED_AT`, igual aos previstos). Se os dois celulares criarem ao mesmo tempo, é o mesmo registro e a segunda gravação é `ignored`. A criação (`ensureFixedLists`) só acontece depois que uma sincronização já trouxe dados (existe a época no `meta`) e roda numa única transação com essa conferência: se um logout limpar o aparelho no mesmo instante, nenhuma lista avulsa sobra para trás. Não há migration de dados nem passo no `create-user` (a migration é pública e não pode conter o id do lar; o SQLite também não calcula UUID v5).
 - Servidor rejeita renomear ou excluir lista `fixed`.
 - Ordem calculada na UI: fixas (mercado, farmácia) e depois `custom` por nome.
 
@@ -166,4 +166,4 @@ Um ajuste é um **ponto de conferência**: "no fim do dia D, o saldo desta conta
 - Seed de desenvolvimento em `scripts/seed-dev.ts`.
 
 ## Pendência conhecida (fase 2b)
-- O servidor não impede duas listas fixas com a mesma `fixed_key` no mesmo lar; a garantia vem dos ids determinísticos do cliente. Avaliar, junto com a criação das listas fixas na 2b, um índice único parcial `(household_id, fixed_key)` (a migration `0001` ainda não foi aplicada em produção).
+- O servidor não impede duas listas fixas com a mesma `fixed_key` no mesmo lar; a garantia vem dos ids determinísticos do cliente. Um índice único parcial `(household_id, fixed_key)` exigiria a migration `0002`, porque a `0001` já está em produção desde o fim da 2a; ficou **fora da 2b** (a garantia continua sendo o id determinístico, e um cliente que ignore a regra só consegue duplicar a própria lista fixa dentro do lar dele). Reavaliar se um dia houver outro cliente além do app.
