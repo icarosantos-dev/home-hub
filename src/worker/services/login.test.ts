@@ -9,6 +9,8 @@ const HOUR_MS = 60 * 60 * 1000;
 const EMAIL = 'membro-a@example.com';
 const GOOD_PHRASE = 'frase-senha-de-exemplo';
 const WRONG_PHRASE = 'outra-frase-senha-errada';
+/** Timing samples per kind of attempt in the SEG-05 time check. */
+const SAMPLES = 9;
 
 /** Inserts a household and one member whose password is GOOD_PHRASE. */
 async function seedMember(disabledAt: string | null = null): Promise<void> {
@@ -143,11 +145,19 @@ describe('login service', () => {
       await attempt(email, WRONG_PHRASE);
       return performance.now() - start;
     };
+    /** The middle value: one slow sample (a busy CI runner) cannot move it, a real missing hash would. */
+    const median = (values: number[]): number =>
+      values.toSorted((a, b) => a - b)[Math.floor(values.length / 2)] as number;
     await timeOf(EMAIL);
 
-    const known = ((await timeOf(EMAIL)) + (await timeOf(EMAIL))) / 2;
-    const unknown =
-      ((await timeOf('ninguem@example.com')) + (await timeOf('outro@example.com'))) / 2;
+    const knownTimes: number[] = [];
+    const unknownTimes: number[] = [];
+    for (let round = 0; round < SAMPLES; round += 1) {
+      knownTimes.push(await timeOf(EMAIL));
+      unknownTimes.push(await timeOf(`ninguem-${round}@example.com`));
+    }
+    const known = median(knownTimes);
+    const unknown = median(unknownTimes);
 
     expect(unknown).toBeGreaterThan(known * 0.5);
   });
