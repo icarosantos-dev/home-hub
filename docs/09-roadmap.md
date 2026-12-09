@@ -40,6 +40,7 @@ Objetivo: um "olá mundo" em produção com o pipeline funcionando. Sem funciona
     - **Alerta de DDoS:** criado pelo dono em Notifications (nível da conta), entrega por e-mail. Só aparece no painel, então não é verificável de fora.
 - [x] Perfil e tema em Configurações (AUTH-04, TEMA-01, TEMA-03): `PATCH /api/me` (nome, cor entre as 8 fixas, tema), cor única por lar (`409 COLOR_TAKEN`), troca de tema salva na conta e aplicada no mesmo instante; testes de segurança em `me.security.test.ts`
 - [x] Floorplan gerado a partir do código; risco R-02 validado (resultado e limitação em `13-mapa-de-integracoes-floorplan.md`)
+- [x] Mutação de `src/shared` (StrykerJS, `pnpm test:mutation`): 100% de mutantes mortos (meta: 80%), com `break: 80`
 **Pronto quando:** os dois conseguem instalar o app no celular, entrar, ver seu tema e abrir o app sem internet.
 
 ## Fase 2 — Sync e lista de compras

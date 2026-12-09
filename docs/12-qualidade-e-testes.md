@@ -36,7 +36,10 @@ Cobertura de linha diz que o código rodou, não que o teste verificou algo. Tes
 - **Meta única:** mutation score mínimo de **80%** no escopo (`break: 80`).
 - **Quando roda:** manualmente (`pnpm test:mutation`) ao fechar cada fase, como parte da definição de pronto da fase. **Não é portão de PR** nem roda no CI a cada push.
 - Mutante sobrevivente deve ser resolvido com um teste melhor ou removendo o código morto. Ignorar um mutante (`// Stryker disable next-line ...`) exige comentário com o motivo (ex.: mutante equivalente).
-- Relatório HTML publicado como artefato do workflow.
+- **Como rodar:** `pnpm test:mutation` (cerca de 30 s hoje). Usa `stryker.config.json` e roda só os testes de `src/shared` (`vitest.mutation.config.ts`, Node puro). O plugin do Vitest é declarado em `plugins` porque o pnpm isola os pacotes e o Stryker não o acharia sozinho.
+- **Relatório:** HTML na pasta reports/mutation, só na sua máquina (a pasta é ignorada pelo git). Como a execução é manual e não roda no CI, não há artefato de workflow: o relatório mostra o código-fonte e não deve circular fora do repositório.
+- **Mutante equivalente** (o código mutado se comporta igual) se resolve de preferência simplificando o código, para o mutante deixar de existir. Só quando isso não for possível entra `// Stryker disable next-line <Mutador>: <motivo>`. Hoje há dois, nas fronteiras da curva sRGB de `contrast.ts`, onde as duas partes da curva se encontram.
+- **Primeira medição (2026-12-08):** 68,07% (`profile.ts` sem nenhum teste em `src/shared`), depois de testes com valores de referência e casos de fronteira, 100%. Todo arquivo novo em `src/shared` precisa de teste ao lado, no mesmo PR.
 
 ## 4. CI/CD (GitHub Actions)
 Tudo que chega em `main` passou pelos portões abaixo; nada é publicado manualmente.
