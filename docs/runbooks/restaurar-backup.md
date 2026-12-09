@@ -21,4 +21,4 @@
 ## Registro de ensaios
 | Data | Cenário | Resultado |
 |---|---|---|
-| | | |
+| 2026-12-09 | Ida e volta automatizada (`src/worker/services/backup-roundtrip.test.ts`): exporta, apaga tudo, restaura num D1 vazio e compara as tabelas, incluindo excluídos, texto com aspas, quebras de linha e SQL | Passou. Ensaio manual com `wrangler` (local e remoto) ainda por fazer pelo dono |
