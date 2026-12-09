@@ -112,6 +112,10 @@ describe('sessions service', () => {
     expect(renewed?.expires_at).toBe(new Date(later.getTime() + 30 * DAY_MS).toISOString());
   });
 
+  it('AUTH-02: the session id stays the base64url SHA-256 of the token, so live sessions keep matching', async () => {
+    expect(await hashSessionToken('abc')).toBe('ungWv48Bz-pBQUDeXa4iI7ADYaOWF3qctBD_YfIAFa0');
+  });
+
   it('AUTH-03: logout deletes only that session', async () => {
     const first = await createSession(env.DB, 'u1', 'agente', START);
     await createSession(env.DB, 'u1', 'agente', START);
