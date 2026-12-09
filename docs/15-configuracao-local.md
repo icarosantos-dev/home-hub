@@ -22,8 +22,8 @@ Não há scripts de geração de configuração: o Vite lê `.env.dev` no desenv
 | `APP_NAME` | `Casa` | título, manifest, tela de login |
 | `APP_SHORT_NAME` | `Casa` | nome embaixo do ícone (até 12 caracteres) |
 | `APP_DESCRIPTION` | `Finanças, compras e afazeres da casa` | manifest |
-| `APP_THEME_COLOR` | `#c2185b` | barra do navegador / manifest |
-| `APP_BACKGROUND_COLOR` | `#ffffff` | tela de abertura do PWA |
+| `APP_THEME_COLOR` | `#c2185b` | manifest: barra de cima antes de o app carregar e barra de baixo do Android (não muda com o tema; ver `08-temas-e-ui.md`) |
+| `APP_BACKGROUND_COLOR` | `#ffffff` | manifest: tela de abertura do PWA (não muda com o tema; ver `08-temas-e-ui.md`) |
 | `APP_DEFAULT_THEME` | `tema-a` | tema da tela de login |
 | `PROD_URL` | `https://casa.example.com` | só `.env.prod` e Secret: smoke test do deploy (nunca impresso no log) |
 | `HOUSEHOLD_TIMEZONE` | `America/Sao_Paulo` | script `create-user` (padrão do lar) |
