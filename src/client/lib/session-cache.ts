@@ -3,6 +3,18 @@ import type { MeResponse } from '../../shared/types/me';
 /** Where this device keeps who signed in last, so the app shell opens without internet (docs/06 > Por fase). */
 const LAST_ME_KEY = 'home-hub-last-me';
 
+/** Tells whether a value has the shape of `GET /api/me`, so a cache from another app version or a damaged one is never trusted. */
+function looksLikeMe(value: unknown): value is MeResponse {
+  const me = value as Partial<MeResponse> | null;
+  return (
+    typeof me === 'object' &&
+    me !== null &&
+    typeof me.user?.id === 'string' &&
+    typeof me.household?.id === 'string' &&
+    Array.isArray(me.members)
+  );
+}
+
 /** Remembers the signed-in member and household; no passwords or tokens are ever in `MeResponse`. */
 export function cacheMe(me: MeResponse): void {
   try {
@@ -16,7 +28,8 @@ export function cacheMe(me: MeResponse): void {
 export function readCachedMe(): MeResponse | null {
   try {
     const raw = localStorage.getItem(LAST_ME_KEY);
-    return raw === null ? null : (JSON.parse(raw) as MeResponse);
+    const parsed: unknown = raw === null ? null : JSON.parse(raw);
+    return looksLikeMe(parsed) ? parsed : null;
   } catch {
     return null;
   }
