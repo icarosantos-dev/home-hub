@@ -84,7 +84,8 @@ describe('sync indicator', () => {
 
     const indicator = await screen.findByRole('status', { name: 'Sincronização' });
     expect(await within(indicator).findByText(/Offline/)).toBeTruthy();
-    expect(indicator.textContent).toContain('Pendente (1)');
+    // The count comes from a live query that can land a moment after the status, so wait for it.
+    await vi.waitFor(() => expect(indicator.textContent).toContain('Pendente (1)'));
   });
 
   it('SYNC-01: an app that is too old updates itself once, then shows a button without reloading in a loop', async () => {
