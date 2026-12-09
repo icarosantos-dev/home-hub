@@ -13,3 +13,8 @@ export const appSync = new SyncManager({
   events: window,
   onOutdated: () => outdatedHandler.current?.(),
 });
+
+// Every change saved on this device wakes the sync, which waits a moment so a burst of taps is one request.
+db.outbox.hook('creating', () => {
+  appSync.notifyChange();
+});

@@ -1,6 +1,7 @@
 import { render } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import { vi } from 'vitest';
+import { normalizeName } from '../../../shared/shopping';
 import { App } from '../../app/App';
 import { db } from '../../lib/db/database';
 import { ME_REPLY, mockApi, type MockRoutes } from '../../test/mock-api';
@@ -66,7 +67,7 @@ export function seedItem(overrides: Record<string, unknown> & { name: string }) 
   return db.shopping_items.put({
     id: `0192f0a0-0000-7000-8000-${String(counter).padStart(12, '0')}`,
     list_id: OWN_LIST_ID,
-    name_key: overrides.name.toLowerCase(),
+    name_key: normalizeName(overrides.name),
     quantity: null,
     unit: null,
     note: null,
