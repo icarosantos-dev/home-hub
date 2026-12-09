@@ -31,6 +31,19 @@ async function insertUser(id: string, householdId: string, email: string): Promi
     .run();
 }
 
+/** Columns every synced table has (docs/04 › Regras comuns). */
+const SYNC_COLUMNS = [
+  'id',
+  'household_id',
+  'created_by',
+  'created_at',
+  'updated_at',
+  'server_seq',
+  'updated_by',
+  'client_updated_at',
+  'deleted_at',
+];
+
 describe('core schema (phase 1b)', () => {
   beforeAll(applyAllMigrations);
 
@@ -66,6 +79,59 @@ describe('core schema (phase 1b)', () => {
 
   it('SYNC-01: sync_counter holds the value and the epoch per household', async () => {
     expect(await columnsOf('sync_counter')).toEqual(['household_id', 'value', 'epoch'].sort());
+  });
+
+  it('COMP-01: shopping_lists has the common sync columns plus name, kind and fixed key', async () => {
+    expect(await columnsOf('shopping_lists')).toEqual(
+      [...SYNC_COLUMNS, 'name', 'kind', 'fixed_key'].sort(),
+    );
+  });
+
+  it('COMP-02: shopping_items has the common sync columns plus the item fields', async () => {
+    expect(await columnsOf('shopping_items')).toEqual(
+      [
+        ...SYNC_COLUMNS,
+        'list_id',
+        'name',
+        'name_key',
+        'quantity',
+        'unit',
+        'note',
+        'checked_at',
+        'checked_by',
+        'cleared_at',
+      ].sort(),
+    );
+  });
+
+  it.each(['shopping_lists', 'shopping_items'])(
+    'SYNC-01: %s has the (household_id, server_seq) index the sync pages by',
+    async (table) => {
+      const indexes = await env.DB.prepare(`SELECT name FROM pragma_index_list('${table}')`).all<{
+        name: string;
+      }>();
+      const columnsPerIndex = await Promise.all(
+        indexes.results.map(async ({ name }) => {
+          const info = await env.DB.prepare(
+            `SELECT name FROM pragma_index_info('${name}') ORDER BY seqno`,
+          ).all<{ name: string }>();
+          return info.results.map((column) => column.name);
+        }),
+      );
+      expect(columnsPerIndex).toContainEqual(['household_id', 'server_seq']);
+    },
+  );
+
+  it('SEG-06: a shopping item cannot point to a list that does not exist', async () => {
+    await insertHousehold('lar-compras');
+    await expect(
+      env.DB.prepare(
+        `INSERT INTO shopping_items (id, household_id, created_by, created_at, updated_at, server_seq,
+           client_updated_at, list_id, name, name_key)
+         VALUES ('i1', 'lar-compras', 'u1', '2026-01-01T00:00:00Z', '2026-01-01T00:00:00Z', 1,
+           '2026-01-01T00:00:00Z', 'lista-inexistente', 'Arroz', 'arroz')`,
+      ).run(),
+    ).rejects.toThrow();
   });
 
   it('AUTH-01: two users cannot share an e-mail', async () => {
