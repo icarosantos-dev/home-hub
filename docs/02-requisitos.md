@@ -139,7 +139,7 @@ Requisito do sistema: o app precisa **continuar no ar e com os dados íntegros**
   - Aceite: descrição `<script>alert(1)</script>` ou `<img src=x onerror=alert(1)>` aparece como texto; a resposta de `/` traz CSP sem `unsafe-inline`.
 - **SEG-04 CSRF e clickjacking.** Escritas só com `Content-Type: application/json` e `Origin` igual ao host; cookie `SameSite=Lax`; o app não pode ser aberto dentro de `<iframe>` de outro site (`frame-ancestors 'none'`).
   - Aceite: POST com `Origin` de outro site → 403; POST com formulário (`application/x-www-form-urlencoded`) → 415.
-- **SEG-05 Força bruta e vazamento de senhas.** Limite de tentativas por IP (WAF) e por conta (D1), mesma resposta e mesmo tempo para e-mail inexistente, senha mínima de 12 caracteres (AUTH-01).
+- **SEG-05 Força bruta e vazamento de senhas.** Limite de tentativas por IP (WAF) e por conta (D1), mesma resposta e mesmo tempo para e-mail inexistente, senha mínima de 12 caracteres (AUTH-01). A troca de senha (`POST /api/me/password`) tem limite próprio: 10 senhas atuais erradas por membro e por hora, depois `429 TOO_MANY_ATTEMPTS` até a janela vencer.
   - Aceite: a 21ª falha em uma hora para a mesma conta é recusada mesmo com a senha certa, até a janela acabar.
 - **SEG-06 Acesso indevido a dados (IDOR).** Nenhuma requisição lê, altera ou exclui registro de outro lar, nem com id adivinhado ou copiado.
   - Aceite: teste com dois lares cobre leitura, upsert, exclusão e ids referenciados.
