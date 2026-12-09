@@ -199,3 +199,40 @@ describe('SYNC_UPSERT_FIELDS', () => {
     }
   });
 });
+
+describe('item record details', () => {
+  /** The record that comes out of a successful parse. */
+  function parsed(record: Record<string, unknown>): Record<string, unknown> | null {
+    const result = mutationSchema.safeParse(itemUpsert(record));
+    return result.success && result.data.op === 'upsert'
+      ? (result.data.record as Record<string, unknown>)
+      : null;
+  }
+
+  it('SEG-06: server-owned columns the client echoes back are dropped, the rest is kept', () => {
+    const record = parsed({
+      household_id: 'h-outro',
+      server_seq: 9,
+      created_by: 'u9',
+      updated_at: NOW,
+    });
+
+    expect(record).not.toBeNull();
+    expect(record).not.toHaveProperty('household_id');
+    expect(record).not.toHaveProperty('server_seq');
+    expect(record).not.toHaveProperty('created_by');
+    expect(record).not.toHaveProperty('updated_at');
+    expect(record).toMatchObject({ name: 'Arroz', quantity: 2 });
+  });
+
+  it('SEG-02: the unit is trimmed', () => {
+    expect(parsed({ unit: '  kg  ' })?.unit).toBe('kg');
+  });
+
+  it('SEG-02: checked_by must be 1 to 64 characters', () => {
+    expect(parsed({ checked_by: 'u1' })).not.toBeNull();
+    expect(parsed({ checked_by: 'u'.repeat(64) })).not.toBeNull();
+    expect(parsed({ checked_by: '' })).toBeNull();
+    expect(parsed({ checked_by: 'u'.repeat(65) })).toBeNull();
+  });
+});

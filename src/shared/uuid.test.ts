@@ -38,7 +38,7 @@ describe('uuidV7', () => {
   });
 
   it('SYNC-01: needs exactly 10 random bytes', () => {
-    expect(() => uuidV7(5, new Uint8Array(9))).toThrow();
+    expect(() => uuidV7(5, new Uint8Array(9))).toThrow('uuidV7 needs exactly 10 random bytes');
     expect(() => uuidV7(5, new Uint8Array(11))).toThrow();
   });
 });

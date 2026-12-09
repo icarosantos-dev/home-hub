@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { CLIENT_SCHEMA_VERSION } from './schema-version';
+import { CLIENT_SCHEMA_HEADER, CLIENT_SCHEMA_VERSION } from './schema-version';
 import {
   MAX_BODY_BYTES,
   MAX_MUTATIONS_PER_BATCH,
@@ -24,5 +24,11 @@ describe('sync limits', () => {
   it('SYNC-01: the app schema version is a positive integer', () => {
     expect(Number.isInteger(CLIENT_SCHEMA_VERSION)).toBe(true);
     expect(CLIENT_SCHEMA_VERSION).toBeGreaterThan(0);
+  });
+});
+
+describe('schema header', () => {
+  it('SYNC-01: the header that carries the client schema version is X-Client-Schema', () => {
+    expect(CLIENT_SCHEMA_HEADER).toBe('X-Client-Schema');
   });
 });
