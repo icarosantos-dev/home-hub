@@ -3,7 +3,7 @@ import { createMiddleware } from 'hono/factory';
 import { ApiError } from '../errors';
 
 /** Largest request body accepted (SEG-02, docs/07). */
-export const MAX_BODY_BYTES = 64 * 1024;
+const MAX_BODY_BYTES = 64 * 1024;
 const WRITE_METHODS = new Set(['POST', 'PUT', 'PATCH', 'DELETE']);
 
 /** CSRF defence: a write needs `Origin` equal to this host and a JSON content type (SEG-04). */

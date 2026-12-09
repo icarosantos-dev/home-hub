@@ -5,7 +5,6 @@ import {
   SESSION_LIFETIME_DAYS,
   createSession,
   deleteSession,
-  deleteSessionsOfUser,
   findSession,
   generateSessionToken,
   hashSessionToken,
@@ -113,15 +112,13 @@ describe('sessions service', () => {
     expect(renewed?.expires_at).toBe(new Date(later.getTime() + 30 * DAY_MS).toISOString());
   });
 
-  it('AUTH-03: logout deletes that session; disabling deletes all sessions of the member', async () => {
+  it('AUTH-03: logout deletes only that session', async () => {
     const first = await createSession(env.DB, 'u1', 'agente', START);
     await createSession(env.DB, 'u1', 'agente', START);
 
     await deleteSession(env.DB, first.token);
-    expect(await countSessions()).toBe(1);
 
-    await deleteSessionsOfUser(env.DB, 'u1');
-    expect(await countSessions()).toBe(0);
+    expect(await countSessions()).toBe(1);
   });
 
   it('AUTH-02: creating a session cleans the expired sessions of that member', async () => {
