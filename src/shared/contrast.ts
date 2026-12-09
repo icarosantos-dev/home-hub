@@ -19,11 +19,13 @@ function clamp01(value: number): number {
 
 /** Applies the sRGB transfer curve to a linear channel. */
 function encodeChannel(linear: number): number {
+  // Stryker disable next-line EqualityOperator: the two parts of the curve meet at the threshold, so `<` and `<=` give the same value.
   return linear <= GAMMA_THRESHOLD ? 12.92 * linear : 1.055 * linear ** (1 / 2.4) - 0.055;
 }
 
 /** Removes the sRGB transfer curve from an encoded channel. */
 function decodeChannel(encoded: number): number {
+  // Stryker disable next-line EqualityOperator: the two parts of the curve meet at the threshold, so `<` and `<=` give the same value.
   return encoded <= 0.04045 ? encoded / 12.92 : ((encoded + 0.055) / 1.055) ** 2.4;
 }
 
@@ -47,16 +49,10 @@ function parseHex(text: string): Rgb {
 /** Reads `oklch(L C H)` and converts it to sRGB, clipping colors outside the gamut. */
 function parseOklch(text: string): Rgb {
   const parts = text.slice('oklch('.length, -1).trim().split(/\s+/).map(Number);
-  const [lightness, chroma, hue] = parts;
-  if (
-    parts.length !== OKLCH_PARTS ||
-    lightness === undefined ||
-    chroma === undefined ||
-    hue === undefined ||
-    parts.some(Number.isNaN)
-  ) {
+  if (parts.length !== OKLCH_PARTS || parts.some(Number.isNaN)) {
     throw new Error(`Unsupported color: ${text}`);
   }
+  const [lightness, chroma, hue] = parts as [number, number, number];
   const a = chroma * Math.cos(hue * DEGREES_TO_RADIANS);
   const b = chroma * Math.sin(hue * DEGREES_TO_RADIANS);
   const l = (lightness + 0.3963377774 * a + 0.2158037573 * b) ** 3;
@@ -86,6 +82,5 @@ export function relativeLuminance({ r, g, b }: Rgb): number {
 export function contrastRatio(first: string, second: string): number {
   const one = relativeLuminance(parseColor(first));
   const two = relativeLuminance(parseColor(second));
-  const [lighter, darker] = one >= two ? [one, two] : [two, one];
-  return (lighter + 0.05) / (darker + 0.05);
+  return (Math.max(one, two) + 0.05) / (Math.min(one, two) + 0.05);
 }
