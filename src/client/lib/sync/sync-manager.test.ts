@@ -63,6 +63,27 @@ describe('SyncManager', () => {
     manager.stop();
   });
 
+  it('GER-05: asking for a sync while one is running waits for it and for the pass that follows', async () => {
+    const { manager, run } = makeManager();
+    const releases: ((value: SyncResult) => void)[] = [];
+    run.mockImplementationOnce(() => new Promise<SyncResult>((resolve) => releases.push(resolve)));
+    manager.start();
+    await settle();
+    expect(manager.status).toBe('syncing');
+
+    let finished = false;
+    const waiting = manager.syncNow().then(() => (finished = true));
+    await settle();
+    expect(finished).toBe(false);
+    releases[0]?.({ kind: 'done' });
+    await waiting;
+
+    expect(finished).toBe(true);
+    expect(manager.status).toBe('idle');
+    expect(run).toHaveBeenCalledTimes(2);
+    manager.stop();
+  });
+
   it('SYNC-01: waits 1 s after a change, and many changes in a row make one run', async () => {
     const { manager, run } = makeManager();
     manager.start();

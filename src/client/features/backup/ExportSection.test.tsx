@@ -144,7 +144,7 @@ describe('export section', () => {
     mockApi(routes());
     const user = userEvent.setup();
     await openSettings();
-    expect(screen.getByText(/ainda não exportou/)).toBeTruthy();
+    expect(await screen.findByText(/ainda não exportou/)).toBeTruthy();
 
     await user.click(screen.getByRole('button', { name: /Exportar backup \(JSON\)/ }));
 
@@ -160,7 +160,7 @@ describe('export section', () => {
     mockApi(routes());
     await openSettings();
 
-    expect(screen.getByText(/mais de 30 dias/)).toBeTruthy();
+    expect(await screen.findByText(/mais de 30 dias/)).toBeTruthy();
   });
 
   it('GER-05: no reminder with a recent export', async () => {
@@ -168,6 +168,7 @@ describe('export section', () => {
     mockApi(routes());
     await openSettings();
 
+    await waitFor(async () => expect(await readMeta('lastExportAt')).toBeTypeOf('string'));
     expect(screen.queryByText(/mais de 30 dias/)).toBeNull();
     expect(screen.queryByText(/ainda não exportou/)).toBeNull();
   });

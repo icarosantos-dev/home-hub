@@ -3,6 +3,7 @@ import { Icon } from '../../theme/Icon';
 import { InstallButton } from '../../pwa/InstallButton';
 import { useState } from 'react';
 import { useAuth } from '../auth/AuthProvider';
+import { ExportSection } from '../backup/ExportSection';
 import { UnsentList } from '../sync/UnsentList';
 import { ColorPicker } from './ColorPicker';
 import { NameField } from './NameField';
@@ -62,6 +63,7 @@ export function SettingsPage() {
         </>
       )}
       <UnsentList />
+      <ExportSection />
       <InstallButton />
       {blockedBy !== null && (
         <p role="alert" className="text-attention text-sm font-semibold">

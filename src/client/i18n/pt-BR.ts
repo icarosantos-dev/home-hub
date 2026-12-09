@@ -79,6 +79,21 @@ export const ptBR = {
         ? 'Há 1 alteração ainda não enviada. Conecte-se para sair.'
         : `Há ${count} alterações ainda não enviadas. Conecte-se para sair.`,
   },
+  backup: {
+    heading: 'Exportar dados',
+    warning:
+      'O arquivo contém os dados da sua casa, inclusive dados financeiros. Guarde-o em local seguro.',
+    exportJson: 'Exportar backup (JSON)',
+    exportCsv: 'Exportar para planilha (CSV)',
+    csvNote: 'A planilha serve para consultar. Só o backup JSON permite restaurar.',
+    working: 'Preparando o arquivo…',
+    done: 'Arquivo gerado. Guarde-o em local seguro.',
+    notSynced:
+      'Não foi possível exportar agora: há alterações sem enviar ou o aparelho está sem conexão. Conecte-se e tente de novo.',
+    incomplete: 'Alguns dados ainda não terminaram de sincronizar. Tente de novo em instantes.',
+    reminderNever: 'Você ainda não exportou um backup neste aparelho.',
+    reminderOld: 'Faz mais de 30 dias desde o último backup neste aparelho.',
+  },
   settings: {
     signOut: 'Sair',
     signedInAs: 'Você entrou como',
