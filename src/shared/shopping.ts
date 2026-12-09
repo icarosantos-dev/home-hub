@@ -76,8 +76,8 @@ export function normalizeName(name: string): string {
     .normalize('NFD')
     .replaceAll(/\p{M}/gu, '')
     .toLowerCase()
+    .trim()
     .split(/\s+/u)
-    .filter((word) => word !== '')
     .join(' ');
 }
 
@@ -142,8 +142,10 @@ function groupByNameKey(items: readonly ShoppingItem[]): Map<string, ShoppingIte
 /** How many items of the group were bought and cleared inside the history window. */
 function recentPurchases(group: readonly ShoppingItem[], now: Date): number {
   const since = now.getTime() - HISTORY_DAYS * MS_PER_DAY;
-  return group.filter((item) => item.cleared_at !== null && Date.parse(item.cleared_at) >= since)
-    .length;
+  const clearedTimes = group.flatMap((item) =>
+    item.cleared_at === null ? [] : [Date.parse(item.cleared_at)],
+  );
+  return clearedTimes.filter((time) => time >= since).length;
 }
 
 /** The template of a group: the item added last, so quantity, unit and note are the ones used last. */

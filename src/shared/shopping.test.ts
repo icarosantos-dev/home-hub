@@ -83,6 +83,21 @@ describe('sortItems', () => {
     expect(input.map((entry) => entry.id)).toEqual(['b', 'a']);
   });
 
+  it('COMP-03: orders several items of the same name by id, whatever order they come in', () => {
+    const ids = (order: string[]) =>
+      sortItems(order.map((id) => item({ id, name: 'leite' }))).map((entry) => entry.id);
+
+    expect(ids(['c', 'a', 'b'])).toEqual(['a', 'b', 'c']);
+    expect(ids(['a', 'b', 'c'])).toEqual(['a', 'b', 'c']);
+    expect(ids(['b', 'c', 'a'])).toEqual(['a', 'b', 'c']);
+  });
+
+  it('COMP-03: names that differ only by case or accent are equal for ordering, so the id decides', () => {
+    const sorted = sortItems([item({ id: 'b', name: 'Pão' }), item({ id: 'a', name: 'pao' })]);
+
+    expect(sorted.map((entry) => entry.id)).toEqual(['a', 'b']);
+  });
+
   it('COMP-05: hides cleared and deleted items from the list', () => {
     const sorted = sortItems([
       item({ name: 'a', cleared_at: '2026-01-03T00:00:00.000Z' }),
@@ -309,6 +324,24 @@ describe('frequentItems', () => {
     expect(frequent).toHaveLength(12);
     expect(frequent[0]?.name).toBe('item a');
     expect(frequent[11]?.name).toBe('item l');
+  });
+
+  it('COMP-07: an item that is only checked (bought, not cleared yet) is not pending, so its name still shows', () => {
+    const history = [
+      bought('Ovo', 5),
+      item({ id: 'ovo-now', name: 'Ovo', checked_at: '2026-06-29T00:00:00.000Z' }),
+    ];
+
+    expect(frequentItems(history, NOW).map((entry) => entry.name)).toEqual(['Ovo']);
+  });
+
+  it('COMP-07: a cleared item always leaves the pending state, even without a checked time', () => {
+    const history = [
+      bought('Ovo', 5),
+      item({ id: 'ovo-gone', name: 'Ovo', cleared_at: '2026-06-28T00:00:00.000Z' }),
+    ];
+
+    expect(frequentItems(history, NOW).map((entry) => entry.name)).toEqual(['Ovo']);
   });
 
   it('COMP-07: ignores deleted items and brings back the last quantity, unit and note', () => {
