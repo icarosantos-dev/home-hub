@@ -25,6 +25,7 @@
 - Rate limit do login em duas camadas:
   - **Por IP, fora do Worker:** a regra de rate limiting gratuita do WAF da Cloudflare (o plano Free tem **uma**, por IP, janela de 10 s), aplicada a todo `/api/*` (ver Resistência a ataques). Barra robôs antes de chegarem ao Worker e ao D1. Configurada uma vez no painel (passo da fase 1b).
   - **Por conta, no D1** (`login_attempts`, chave = hash do e-mail): 20 falhas / hora, qualquer IP. Só conta e-mails que existem em `users`, então e-mails aleatórios não geram escrita. Acima do limite, a resposta é a mesma mensagem genérica.
+  - **Troca de senha**, mesma tabela com outra chave (hash de `password-change:` + id do membro, para que errar a senha atual nunca bloqueie o login): 10 falhas / hora por membro; a escrita só acontece em falha e o sucesso apaga a contagem.
   - Motivo: desde set/2026 o D1 é bloqueado ao estourar o limite diário de escritas; uma enxurrada de logins não pode tirar o app do ar.
 - A cada login bem-sucedido, apagar sessões expiradas do usuário e janelas vencidas de `login_attempts` (sem Cron).
 
