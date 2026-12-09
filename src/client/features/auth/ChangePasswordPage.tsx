@@ -37,6 +37,7 @@ export function ChangePasswordPage() {
     }
     const messages = {
       'wrong-current': ptBR.changePassword.wrongCurrent,
+      busy: ptBR.changePassword.busy,
       invalid: ptBR.changePassword.failed,
       offline: ptBR.changePassword.offline,
     };
