@@ -54,4 +54,53 @@ describe('zip', () => {
   it('GER-05: an empty zip is still a valid archive', () => {
     expect(readZip(zipStored([], new Date('2026-03-01T12:00:00Z')))).toEqual([]);
   });
+
+  it('GER-05: the headers carry the version, the UTF-8 flag, "stored", the DOS date and time and the sizes', () => {
+    const zip = zipStored([{ name: 'a.csv', content: 'xyz' }], new Date('2026-03-01T12:34:56Z'));
+    const view = new DataView(zip.buffer, zip.byteOffset, zip.byteLength);
+    const dosTime = (12 << 11) | (34 << 5) | 28;
+    const dosDay = ((2026 - 1980) << 9) | (3 << 5) | 1;
+
+    expect(view.getUint16(4, true)).toBe(20);
+    expect(view.getUint16(6, true)).toBe(0x0800);
+    expect(view.getUint16(8, true)).toBe(0);
+    expect(view.getUint16(10, true)).toBe(dosTime);
+    expect(view.getUint16(12, true)).toBe(dosDay);
+    expect(view.getUint32(14, true)).toBe(crc32(encoder.encode('xyz')));
+    expect(view.getUint32(18, true)).toBe(3);
+    expect(view.getUint32(22, true)).toBe(3);
+    expect(view.getUint16(26, true)).toBe(5);
+    const central = 30 + 5 + 3;
+    expect(view.getUint16(central + 4, true)).toBe(20);
+    expect(view.getUint16(central + 6, true)).toBe(20);
+    expect(view.getUint16(central + 8, true)).toBe(0x0800);
+    expect(view.getUint16(central + 10, true)).toBe(0);
+    expect(view.getUint16(central + 12, true)).toBe(dosTime);
+    expect(view.getUint16(central + 14, true)).toBe(dosDay);
+    expect(view.getUint32(central + 16, true)).toBe(crc32(encoder.encode('xyz')));
+    expect(view.getUint32(central + 20, true)).toBe(3);
+    expect(view.getUint32(central + 24, true)).toBe(3);
+    expect(view.getUint16(central + 28, true)).toBe(5);
+    expect(view.getUint32(central + 42, true)).toBe(0);
+    const end = zip.length - 22;
+    expect(view.getUint16(end + 8, true)).toBe(1);
+    expect(view.getUint16(end + 10, true)).toBe(1);
+    expect(view.getUint32(end + 12, true)).toBe(46 + 5);
+    expect(view.getUint32(end + 16, true)).toBe(central);
+  });
+
+  it('GER-05: the second file starts where the first one ends', () => {
+    const zip = zipStored(
+      [
+        { name: 'a', content: 'xx' },
+        { name: 'bb', content: 'y' },
+      ],
+      new Date('2026-03-01T12:00:00Z'),
+    );
+    const view = new DataView(zip.buffer, zip.byteOffset, zip.byteLength);
+    const firstCentral = view.getUint32(zip.length - 22 + 16, true);
+
+    expect(view.getUint32(firstCentral + 42, true)).toBe(0);
+    expect(view.getUint32(firstCentral + 46 + 1 + 42, true)).toBe(30 + 1 + 2);
+  });
 });

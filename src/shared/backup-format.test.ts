@@ -149,4 +149,51 @@ describe('backup format', () => {
     expect(() => parseBackup('{}')).toThrow(BackupError);
     expect(() => parseBackup('null')).toThrow(BackupError);
   });
+
+  it('GER-05: each refusal says why, in words that do not quote the file', () => {
+    const file = buildBackup(input());
+
+    expect(() => parseBackup('not json')).toThrow('The file is not JSON');
+    expect(() => parseBackup('{}')).toThrow('The file is not a valid backup');
+    expect(() => parseBackup(JSON.stringify({ ...file, formatVersion: 2 }))).toThrow(
+      'Unsupported format version 2',
+    );
+  });
+
+  it('GER-05: a file with a version that is not a number is refused as invalid', () => {
+    const file = { ...buildBackup(input()), formatVersion: 'one' };
+
+    expect(() => parseBackup(JSON.stringify(file))).toThrow('The file is not a valid backup');
+  });
+
+  it('GER-05: a file without members is refused', () => {
+    const file = { ...buildBackup(input()), members: [] };
+
+    expect(() => parseBackup(JSON.stringify(file))).toThrow(BackupError);
+  });
+
+  it('GER-05: two members are accepted', () => {
+    const data = input();
+    data.members = [MEMBER, { ...MEMBER, id: 'membro-2', email: 'membro-b@example.com' }];
+
+    expect(parseBackup(JSON.stringify(buildBackup(data))).members).toHaveLength(2);
+  });
+
+  it('GER-05: a server_seq of 0, negative or fractional is refused', () => {
+    for (const seq of [0, -1, 1.5]) {
+      const data = input();
+      data.tables.shopping_lists = [fullRow('shopping_lists', 'l1', seq)];
+      expect(() => parseBackup(JSON.stringify(buildBackup(data)))).toThrow(BackupError);
+    }
+  });
+
+  it('GER-05: one foreign row among good ones is enough to refuse the file', () => {
+    const data = input();
+    data.tables.shopping_items = [
+      fullRow('shopping_items', 'i1', 2),
+      { ...fullRow('shopping_items', 'i2', 3), household_id: 'outro' },
+    ];
+
+    expect(() => parseBackup(JSON.stringify(buildBackup(data)))).toThrow(/household/);
+  });
 });
