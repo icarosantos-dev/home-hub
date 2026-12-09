@@ -1,3 +1,9 @@
+/** The sentence that says how many pending items a shopping list has (COMP-01). */
+function pendingItemsSentence(pending: number): string {
+  if (pending === 0) return 'Ela não tem itens pendentes.';
+  return pending === 1 ? 'Ela tem 1 item pendente.' : `Ela tem ${pending} itens pendentes.`;
+}
+
 /** UI strings (pt-BR), centralised so no text is hard-coded in components (GER-01). */
 export const ptBR = {
   common: {
@@ -93,6 +99,48 @@ export const ptBR = {
     incomplete: 'Alguns dados ainda não terminaram de sincronizar. Tente de novo em instantes.',
     reminderNever: 'Você ainda não exportou um backup neste aparelho.',
     reminderOld: 'Faz mais de 30 dias desde o último backup neste aparelho.',
+  },
+  shopping: {
+    newList: 'Nova lista',
+    listName: 'Nome da lista',
+    createList: 'Criar lista',
+    itemsCount: (count: number) => (count === 1 ? '1 item' : `${count} itens`),
+    renameList: (name: string) => `Renomear a lista ${name}`,
+    deleteList: (name: string) => `Excluir a lista ${name}`,
+    deleteListQuestion: (name: string, pending: number) =>
+      `Excluir a lista "${name}"? ${pendingItemsSentence(pending)}`,
+    confirmDelete: 'Excluir',
+    cancel: 'Cancelar',
+    save: 'Salvar',
+    back: 'Voltar às listas',
+    refresh: 'Atualizar a lista',
+    refreshing: 'Atualizando…',
+    listGone: 'Esta lista não existe mais.',
+    addItem: 'Adicionar item',
+    editTitle: 'Editar item',
+    itemName: 'Nome do item',
+    quantity: 'Quantidade',
+    unit: 'Unidade',
+    note: 'Observação',
+    add: 'Adicionar',
+    suggestions: 'Sugestões',
+    frequentHeading: 'Comprados com frequência',
+    frequentAdd: (name: string) => `Adicionar ${name}`,
+    empty: 'Nenhum item. Toque em + para adicionar.',
+    markBought: (name: string) => `Marcar ${name} como comprado`,
+    unmark: (name: string) => `Desmarcar ${name}`,
+    editItem: (name: string) => `Editar ${name}`,
+    deleteItem: 'Excluir item',
+    clearBought: (count: number) => `Limpar comprados (${count})`,
+    cleared: (count: number) => (count === 1 ? '1 item removido.' : `${count} itens removidos.`),
+    itemDeleted: 'Item excluído.',
+    listDeleted: 'Lista excluída.',
+    undo: 'Desfazer',
+    duplicateHere: (name: string, amount: string) =>
+      amount === '' ? `"${name}" já está na lista.` : `"${name}" já está na lista (${amount}).`,
+    sumTo: (amount: string) => `Somar (${amount})`,
+    addAnyway: 'Adicionar mesmo assim',
+    swipeHint: 'Arraste para o lado para excluir.',
   },
   settings: {
     signOut: 'Sair',
