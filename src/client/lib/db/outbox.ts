@@ -47,6 +47,39 @@ export async function saveRecord(
 }
 
 /**
+ * Creates a record the app makes on its own (like the fixed shopping lists) unless the device already has it.
+ * It carries a fixed old `client_updated_at`, so an edit made by a person, here or on another phone, always wins.
+ * Returns whether it was created.
+ */
+export async function saveGeneratedRecord(
+  table: SyncTableName,
+  fields: { id: string } & Record<string, unknown>,
+  now: Date,
+  clientUpdatedAt: string,
+  database: HomeHubDatabase = db,
+): Promise<boolean> {
+  const records = recordsOf(table, database);
+  return database.transaction('rw', [records, database.outbox], async () => {
+    if ((await records.get(fields.id)) !== undefined) return false;
+    const record: LocalRecord = {
+      created_at: now.toISOString(),
+      ...fields,
+      client_updated_at: clientUpdatedAt,
+    };
+    await records.put(record);
+    await database.outbox.add({
+      id: crypto.randomUUID(),
+      table,
+      op: 'upsert',
+      recordId: record.id,
+      record: ownedColumns(table, record),
+      holdUntil: null,
+    });
+    return true;
+  });
+}
+
+/**
  * Deletes a record: it disappears from the screen now, and the delete waits in the queue for the undo window,
  * so undoing never depends on reverting something already on the server. Returns the mutation id, or null when
  * the device does not have the record.
