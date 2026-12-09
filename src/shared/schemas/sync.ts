@@ -4,6 +4,28 @@ import { MAX_MUTATIONS_PER_BATCH } from '../sync-limits';
 /** Synced tables that exist in the database so far; later phases add theirs with their own migration. */
 export const SYNC_TABLES = ['shopping_lists', 'shopping_items'] as const;
 
+/**
+ * Columns a client sends when it upserts a record: the ones it owns. The server fills the rest (household, author,
+ * sequence, audit times, deletion), so they never travel back (SEG-06).
+ */
+export const SYNC_UPSERT_FIELDS = {
+  shopping_lists: ['id', 'created_at', 'client_updated_at', 'name', 'kind', 'fixed_key'],
+  shopping_items: [
+    'id',
+    'created_at',
+    'client_updated_at',
+    'list_id',
+    'name',
+    'name_key',
+    'quantity',
+    'unit',
+    'note',
+    'checked_at',
+    'checked_by',
+    'cleared_at',
+  ],
+} as const satisfies Record<(typeof SYNC_TABLES)[number], readonly string[]>;
+
 /** Longest shopping list or item name accepted (SEG-02). */
 export const MAX_ITEM_NAME_LENGTH = 120;
 /** Longest item note accepted (SEG-02). */
