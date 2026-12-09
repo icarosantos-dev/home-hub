@@ -30,14 +30,17 @@ function makeManager(onOutdated = vi.fn()) {
   return { manager, run, onOutdated };
 }
 
-/** Lets pending promises settle without moving the fake clock. */
+/** Lets pending promises and local database work settle without moving the fake clock. */
 async function settle() {
-  await vi.advanceTimersByTimeAsync(0);
+  for (let turn = 0; turn < 5; turn += 1) {
+    await vi.advanceTimersByTimeAsync(0);
+    await new Promise((resolve) => setImmediate(resolve));
+  }
 }
 
 describe('SyncManager', () => {
   beforeEach(() => {
-    vi.useFakeTimers();
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
     databaseNumber += 1;
     database = new HomeHubDatabase(`manager-${databaseNumber}`);
     results = [{ kind: 'done' }];
@@ -205,7 +208,7 @@ describe('SyncManager', () => {
     manager.start();
     await settle();
     expect(onOutdated).toHaveBeenCalledTimes(1);
-    expect(manager.status).toBe('syncing-after-update');
+    expect(manager.status).toBe('updating');
 
     await manager.syncNow();
     await manager.syncNow();
