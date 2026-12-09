@@ -32,6 +32,7 @@ export class SyncManager {
   private readonly options: SyncManagerOptions;
   private readonly listeners = new Set<Listener>();
   private running = false;
+  private current: Promise<void> | null = null;
   private again = false;
   private stopped = true;
   private failures = 0;
@@ -83,14 +84,20 @@ export class SyncManager {
     void this.syncNow();
   }
 
-  /** Runs a sync now, or right after the one in progress. */
-  async syncNow(): Promise<void> {
-    if (this.running) {
+  /** Runs a sync now, or right after the one in progress; resolves when that whole run, extra pass included, is over. */
+  syncNow(): Promise<void> {
+    if (this.running && this.current !== null) {
       this.again = true;
-      return;
+      return this.current;
     }
     this.running = true;
     this.clearTimers();
+    this.current = this.runUntilQuiet();
+    return this.current;
+  }
+
+  /** Runs the engine again for as long as someone asked for another pass, then plans the held deletes. */
+  private async runUntilQuiet(): Promise<void> {
     try {
       do {
         this.again = false;
@@ -102,6 +109,7 @@ export class SyncManager {
       if (!this.stopped) this.handle({ kind: 'offline', failedOn: 'push' });
     } finally {
       this.running = false;
+      this.current = null;
     }
   }
 

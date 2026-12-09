@@ -46,7 +46,7 @@ function dosDateTime(date: Date): { time: number; day: number } {
  * Packs text files into a zip without compression ("stored"), so no library is needed (GER-05, cost zero).
  * The CSV export is small; compression would not be worth a dependency.
  */
-export function zipStored(files: readonly ZipFile[], date: Date): Uint8Array {
+export function zipStored(files: readonly ZipFile[], date: Date): Uint8Array<ArrayBuffer> {
   const encoder = new TextEncoder();
   const { time, day } = dosDateTime(date);
   const parts: Uint8Array[] = [];
@@ -95,7 +95,7 @@ export function zipStored(files: readonly ZipFile[], date: Date): Uint8Array {
 }
 
 /** Joins byte chunks into one array. */
-function concat(chunks: readonly Uint8Array[]): Uint8Array {
+function concat(chunks: readonly Uint8Array[]): Uint8Array<ArrayBuffer> {
   const result = new Uint8Array(chunks.reduce((sum, chunk) => sum + chunk.length, 0));
   let position = 0;
   for (const chunk of chunks) {
