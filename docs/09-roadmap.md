@@ -57,6 +57,7 @@ Objetivo: um "olá mundo" em produção com o pipeline funcionando. Sem funciona
 - [x] Sugestões, frequentes e aviso de repetido (COMP-06..08), regras puras em `src/shared/shopping.ts`
 - [x] Offline total e puxar para atualizar (COMP-09, COMP-10), com o teste E2E da ida ao mercado sem sinal
 **Pronto quando:** uma ida ao mercado sem sinal funciona do começo ao fim, e o outro celular vê as mudanças depois.
+- **Verificação (2026-12-09):** teste E2E da ida ao mercado offline com dois contextos passa; mutação de `src/shared` em 96,9% (meta 80%); Floorplan refeito sem achados novos. Pendente do dono: teste manual no celular real (`pnpm dev:phone`).
 
 ## Fase 3 — Finanças básicas com cartão mínimo (F1)
 - [ ] Contas com saldo inicial (FIN-01)
