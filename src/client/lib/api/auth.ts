@@ -15,7 +15,11 @@ export type MeOutcome =
   { kind: 'ok'; me: MeResponse } | { kind: 'anonymous' } | { kind: 'offline' };
 
 export type ChangePasswordOutcome =
-  { kind: 'ok' } | { kind: 'wrong-current' } | { kind: 'invalid' } | { kind: 'offline' };
+  | { kind: 'ok' }
+  | { kind: 'wrong-current' }
+  | { kind: 'busy' }
+  | { kind: 'invalid' }
+  | { kind: 'offline' };
 
 /** Signs in; failures become outcomes the screen can explain, never exceptions (AUTH-01). */
 export async function login(email: string, password: string): Promise<LoginOutcome> {
@@ -73,6 +77,7 @@ export async function changePassword(
       credentials: 'same-origin',
       body: JSON.stringify({ current, next }),
     });
+    if (response.status === TOO_MANY_REQUESTS) return { kind: 'busy' };
     if (response.status === FORBIDDEN) return { kind: 'wrong-current' };
     return response.ok ? { kind: 'ok' } : { kind: 'invalid' };
   } catch {

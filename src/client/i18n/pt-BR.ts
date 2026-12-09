@@ -27,6 +27,7 @@ export const ptBR = {
     tooShort: 'Use pelo menos 12 caracteres.',
     mismatch: 'As senhas não conferem.',
     wrongCurrent: 'A senha atual está incorreta.',
+    busy: 'Muitas tentativas. Tente de novo mais tarde.',
     failed: 'Não foi possível salvar a senha. Tente de novo.',
     offline: 'Sem conexão. Conecte-se para trocar a senha.',
   },
