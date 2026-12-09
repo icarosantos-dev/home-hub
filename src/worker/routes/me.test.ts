@@ -104,3 +104,36 @@ describe('PATCH /api/me', () => {
     expect(read.status).toBe(200);
   });
 });
+
+describe('GET /api/me with a damaged stored theme', () => {
+  beforeEach(async () => {
+    await resetDatabase();
+    await seedMember();
+  });
+
+  it.each([
+    ['text that is not JSON', 'isto-nao-e-json'],
+    ['JSON that is not an object', '"tema-a"'],
+    ['a list', '[1,2]'],
+    ['null', 'null'],
+    ['a theme id that is not text', '{"themeId":5}'],
+  ])('TEMA-01: %s is read as "no preference", never passed on', async (_name, stored) => {
+    await env.DB.prepare("UPDATE users SET theme = ? WHERE id = 'u1'").bind(stored).run();
+    const cookie = await sessionCookieFor('u1');
+
+    const body = (await (await getWithCookie(ME_PATH, cookie)).json()) as MeResponse;
+
+    expect(body.user.theme).toEqual({});
+  });
+
+  it('TEMA-01: only the theme id is passed on, not extra stored keys', async () => {
+    await env.DB.prepare('UPDATE users SET theme = ? WHERE id = ?')
+      .bind('{"themeId":"tema-b","css":"body{}"}', 'u1')
+      .run();
+    const cookie = await sessionCookieFor('u1');
+
+    const body = (await (await getWithCookie(ME_PATH, cookie)).json()) as MeResponse;
+
+    expect(body.user.theme).toEqual({ themeId: 'tema-b' });
+  });
+});

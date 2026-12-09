@@ -38,4 +38,16 @@ describe('password service', () => {
     expect(await verifyPassword(SAMPLE_PHRASE, { ...stored, hash: 'AAAA' })).toBe(false);
     expect(await verifyPassword(SAMPLE_PHRASE, { ...stored, hash: '%%%' })).toBe(false);
   });
+
+  it('AUTH-01: a password stored by an earlier version still verifies (stored formats must not change)', async () => {
+    // Made outside the app: PBKDF2-SHA-256, salt = bytes 0..15, 1000 iterations.
+    const stored = {
+      salt: 'AAECAwQFBgcICQoLDA0ODw==',
+      hash: 'V4T+dr6C2jBbngJDUsHYO+vBBXu/eRAdTMkCPb1RKfs=',
+      iterations: 1_000,
+    };
+
+    expect(await verifyPassword(SAMPLE_PHRASE, stored)).toBe(true);
+    expect(await verifyPassword('outra-frase-senha', stored)).toBe(false);
+  });
 });
