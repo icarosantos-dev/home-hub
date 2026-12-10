@@ -1,9 +1,6 @@
 import { MAX_QUANTITY } from './schemas/sync';
 import { uuidV5 } from './uuid';
 
-/** `client_updated_at` of a record the app generates, so any human edit of it wins (docs/04). */
-export const GENERATED_CLIENT_UPDATED_AT = '1970-01-01T00:00:00Z';
-
 /** Units offered while typing an item; the field also takes free text (COMP-02). */
 export const SUGGESTED_UNITS = ['un', 'kg', 'g', 'L', 'ml', 'cx', 'pct', 'dz'] as const;
 

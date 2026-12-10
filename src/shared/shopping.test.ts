@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
+import { GENERATED_CLIENT_UPDATED_AT } from './sync-clock';
 import {
   FREQUENT_LIMIT,
-  GENERATED_CLIENT_UPDATED_AT,
   HISTORY_DAYS,
   SUGGESTED_UNITS,
   SUGGESTION_LIMIT,

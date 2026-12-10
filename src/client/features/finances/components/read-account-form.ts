@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { cleanName } from '../../../../shared/names';
 import { parseCents } from '../../../../shared/money';
 import { nameSchema, type AccountType } from '../../../../shared/schemas/sync';
 import { ptBR } from '../../../i18n/pt-BR';
@@ -18,7 +19,7 @@ export type AccountReading = { ok: true; draft: AccountDraft } | { ok: false; me
 /** Turns what was typed into a draft the server accepts, or says which field is wrong (FIN-01, SEG-02). */
 export function readAccountForm(fields: AccountFields): AccountReading {
   const copy = ptBR.finances;
-  const name = fields.name.trim().replaceAll(/\s+/gu, ' ');
+  const name = cleanName(fields.name);
   if (!nameSchema.safeParse(name).success) return { ok: false, message: copy.invalidName };
   const cents = parseCents(fields.balance);
   if (cents === null) return { ok: false, message: copy.invalidBalance };

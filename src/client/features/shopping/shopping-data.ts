@@ -1,16 +1,15 @@
 import {
-  GENERATED_CLIENT_UPDATED_AT,
   fixedListId,
   normalizeName,
   sumQuantity,
   type FixedListKey,
 } from '../../../shared/shopping';
-import { uuidV7 } from '../../../shared/uuid';
+import { cleanName } from '../../../shared/names';
+import { GENERATED_CLIENT_UPDATED_AT } from '../../../shared/sync-clock';
+import { newId } from '../../lib/db/new-id';
 import { db, type LocalRecord } from '../../lib/db/database';
 import { EPOCH_KEY } from '../../lib/sync/sync-engine';
 import { deleteRecord, saveGeneratedRecord, saveRecord } from '../../lib/db/outbox';
-
-const UUID_RANDOM_BYTES = 10;
 
 /** What the item form saves: the four fields of COMP-02. */
 export interface ItemDraft {
@@ -25,16 +24,6 @@ const FIXED_LISTS: readonly { key: FixedListKey; name: string }[] = [
   { key: 'market', name: 'Mercado' },
   { key: 'pharmacy', name: 'Farmácia' },
 ];
-
-/** A new record id: time-ordered and made on the device, so offline records never collide (docs/04). */
-function newId(now: Date): string {
-  return uuidV7(now.getTime(), crypto.getRandomValues(new Uint8Array(UUID_RANDOM_BYTES)));
-}
-
-/** A name without the spaces around it or repeated inside it; accents and case stay as typed. */
-function cleanName(name: string): string {
-  return name.trim().replaceAll(/\s+/gu, ' ');
-}
 
 /** Free text that is only blank becomes nothing. */
 function textOrNull(text: string | null): string | null {

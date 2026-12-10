@@ -1,10 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import {
-  GENERATED_CLIENT_UPDATED_AT,
-  fixedListId,
-  normalizeName,
-  type ShoppingItem,
-} from '../../../shared/shopping';
+import { GENERATED_CLIENT_UPDATED_AT } from '../../../shared/sync-clock';
+import { fixedListId, normalizeName, type ShoppingItem } from '../../../shared/shopping';
 import { UNDO_WINDOW_MS } from '../../../shared/sync-limits';
 import { db, writeMeta } from '../../lib/db/database';
 import { resetLocalDatabase } from '../../test/reset-local-db';
