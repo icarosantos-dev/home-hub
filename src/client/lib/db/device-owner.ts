@@ -3,7 +3,7 @@ import { db, recordsOf, type HomeHubDatabase } from './database';
 import { pendingCount } from './outbox';
 
 const OWNER_KEY = 'ownerUserId';
-const SYNC_META_KEYS = ['cursor', 'epoch'];
+const SYNC_META_KEYS = ['cursor', 'epoch', 'cursorTables'];
 
 export type ClaimOutcome = { kind: 'ok' } | { kind: 'blocked'; pending: number };
 export type SignOutOutcome = { kind: 'cleared' } | { kind: 'blocked'; pending: number };

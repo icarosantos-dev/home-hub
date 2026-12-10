@@ -108,7 +108,12 @@ describe('export section', () => {
     await waitFor(() => expect(downloads).toHaveLength(1));
     expect(downloads[0]?.name).toMatch(/^backup-\d{4}-\d{2}-\d{2}\.json$/);
     const file = parseBackup((await downloads[0]?.blob.text()) as string);
-    expect(file.counts).toEqual({ shopping_lists: 3, shopping_items: 0, accounts: 0 });
+    expect(file.counts).toEqual({
+      shopping_lists: 3,
+      shopping_items: 0,
+      accounts: 0,
+      categories: 0,
+    });
     expect(await screen.findByText(/Arquivo gerado/)).toBeTruthy();
   });
 

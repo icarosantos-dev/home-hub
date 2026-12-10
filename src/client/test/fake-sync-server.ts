@@ -1,4 +1,4 @@
-import type { SYNC_TABLES } from '../../shared/schemas/sync';
+import { SYNC_TABLES } from '../../shared/schemas/sync';
 import type {
   ChangesPage,
   MutationResult,
@@ -9,7 +9,6 @@ import type {
 } from '../lib/api/sync';
 
 type Table = (typeof SYNC_TABLES)[number];
-const TABLES: Table[] = ['shopping_lists', 'shopping_items', 'accounts'];
 
 /**
  * A small stand-in for the Worker's /api/sync, with the same rules that matter to the client: a counter, an epoch,
@@ -29,11 +28,9 @@ export class FakeSyncServer {
   readonly failingWrites = new Set<string>();
   /** Answer 426 to everything while true. */
   outdated = false;
-  readonly rows: Record<Table, Map<string, ServerRow>> = {
-    shopping_lists: new Map(),
-    shopping_items: new Map(),
-    accounts: new Map(),
-  };
+  readonly rows = Object.fromEntries(
+    SYNC_TABLES.map((table) => [table, new Map<string, ServerRow>()]),
+  ) as Record<Table, Map<string, ServerRow>>;
   readonly posts: PushMutation[][] = [];
   readonly gets: number[] = [];
 
@@ -75,14 +72,14 @@ export class FakeSyncServer {
     const failure = this.pendingFailure();
     if (failure !== null) return failure;
     if (since > this.counter) return { kind: 'resync' };
-    const all = TABLES.flatMap((table) =>
+    const all = SYNC_TABLES.flatMap((table) =>
       [...this.rows[table].values()].map((row) => ({ table, row })),
     )
       .filter(({ row }) => row.server_seq > since)
       .sort((a, b) => a.row.server_seq - b.row.server_seq);
     const page = all.slice(0, this.pageSize);
     const hasMore = all.length > page.length;
-    const changes = Object.fromEntries(TABLES.map((table) => [table, [] as ServerRow[]]));
+    const changes = Object.fromEntries(SYNC_TABLES.map((table) => [table, [] as ServerRow[]]));
     for (const { table, row } of page) changes[table]?.push(structuredClone(row));
     const cursor = hasMore ? (page.at(-1)?.row.server_seq as number) : this.counter;
     const body: ChangesPage = { cursor, epoch: this.epoch, changes, hasMore };
