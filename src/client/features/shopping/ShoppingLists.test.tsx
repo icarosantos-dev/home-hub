@@ -62,7 +62,8 @@ describe('shopping lists screen', () => {
 
     const link = await screen.findByRole('link', { name: 'Churrasco' });
 
-    expect(within(link).getByText(copy.itemsCount(1))).toBeTruthy();
+    // The items are read apart from the lists, so the count can arrive after the link.
+    expect(await within(link).findByText(copy.itemsCount(1))).toBeTruthy();
   });
 
   it('COMP-01: creates an own list from the + button', async () => {
