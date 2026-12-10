@@ -120,7 +120,8 @@ describe('App', () => {
 
     await screen.findByRole('navigation', { name: 'Principal' });
 
-    expect(document.documentElement.dataset.theme).toBe('tema-b');
+    // The theme is applied by an effect, which can run after the navigation is already on screen.
+    await waitFor(() => expect(document.documentElement.dataset.theme).toBe('tema-b'));
   });
 
   it('AUTH-04: each tab opens its own empty module page', async () => {
