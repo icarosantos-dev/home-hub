@@ -44,7 +44,7 @@ Objetivo: um "olá mundo" em produção com o pipeline funcionando. Sem funciona
 **Pronto quando:** os dois conseguem instalar o app no celular, entrar, ver seu tema e abrir o app sem internet.
 - **Encerramento (2026-12-08):** critério conferido pelos dois membros em celular real (instalar, entrar, tema, abrir sem internet; no caminho saiu o ajuste da barra do navegador, ver `08-temas-e-ui.md`). Mutação de `src/shared` em 100% (meta 80%). Floorplan refeito do código, com o health check sem achados (risco R-02 validado). Smoke test pós-deploy verde e E2E de fumaça no CI.
 
-## Fase 2 — Sync e lista de compras (atual)
+## Fase 2 — Sync e lista de compras (concluída em 2026-12-10)
 ### 2a — Sync e backup
 - [x] Sync completo (SYNC-01): Dexie + outbox + `/api/sync` com paginação por linhas, época (e 409 `RESYNC_REQUIRED`), lotes de 10, backoff, retenção de exclusões para o "desfazer", versão do app (426, sem loop), `current` em `ignored`/`rejected` (sem sobrescrever registro com pendência na `outbox`), pai excluído como `ignored` e lista "Não enviadas"
 - [x] Testes de cenários offline: modo avião, dois aparelhos, reenvio atrasado, edição antiga, relógio adiantado e atrasado, restauração (época nova), API respondendo 429/503 (SEG-08), pai e filho criados no mesmo lote, lote com uma mutação que falha no banco, item adicionado offline numa lista apagada pelo outro, exclusão sincronizada durante a janela do "desfazer", carga inicial com muitos buracos na numeração
@@ -57,9 +57,9 @@ Objetivo: um "olá mundo" em produção com o pipeline funcionando. Sem funciona
 - [x] Sugestões, frequentes e aviso de repetido (COMP-06..08), regras puras em `src/shared/shopping.ts`
 - [x] Offline total e puxar para atualizar (COMP-09, COMP-10), com o teste E2E da ida ao mercado sem sinal
 **Pronto quando:** uma ida ao mercado sem sinal funciona do começo ao fim, e o outro celular vê as mudanças depois.
-- **Verificação (2026-12-09):** teste E2E da ida ao mercado offline com dois contextos passa; mutação de `src/shared` em 96,9% (meta 80%); Floorplan refeito sem achados novos. Pendente do dono: teste manual no celular real (`pnpm dev:phone`).
+- **Verificação (2026-12-09):** teste E2E da ida ao mercado offline com dois contextos passa; mutação de `src/shared` em 96,9% (meta 80%); Floorplan refeito sem achados novos. Teste manual no celular real feito pelo dono em 2026-12-10, sem problemas aparentes; erros que surgirem no uso são corrigidos como bug (teste que reproduz primeiro).
 
-## Fase 3 — Finanças básicas com cartão mínimo (F1)
+## Fase 3 — Finanças básicas com cartão mínimo (F1) (atual)
 - [ ] Contas com saldo inicial (FIN-01)
 - [ ] Despesas, receitas e transferências (FIN-02..05)
 - [ ] Cartões (cadastro) e gasto no cartão pela data da compra, com mês da fatura calculado (FIN-11, FIN-12, regra do FIN-13); validar o risco R-03 com os cartões reais
