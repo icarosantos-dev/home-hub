@@ -23,14 +23,14 @@ src/client/theme/
 └── themes/
     ├── tema-a/
     │   ├── tokens.css   # [data-theme="tema-a"] { --color-...; --radius-...; }
-    │   ├── icons.ts     # { finances: ..., shopping: ..., chores: ..., add: ..., category.mercado: ... }
+    │   ├── icons.ts     # { finances: ..., shopping: ..., chores: ..., add: ... } e categoryIcons { market: ..., home: ... }
     │   └── meta.ts      # id, nome exibido, prévia
     └── tema-b/ ...
 ```
 Regras para o código:
-- **Componentes nunca usam cor, raio, fonte ou ícone direto.** Só tokens (via Tailwind: `src/client/index.css` liga cada `--theme-*` a utilitários como `bg-surface`, `text-muted`, `rounded-card`) e `<Icon name="..." />` com **nomes semânticos** (`finances`, `add`, `expense`, `income`, `category.transport`...). Um lint impede importar bibliotecas de ícones fora de `theme/themes/*`.
+- **Componentes nunca usam cor, raio, fonte ou ícone direto.** Só tokens (via Tailwind: `src/client/index.css` liga cada `--theme-*` a utilitários como `bg-surface`, `text-muted`, `rounded-card`) e `<Icon name="..." />` com **nomes semânticos** (`finances`, `add`, `expense`, `income`...) e, para categorias, `<CategoryIcon name="transport" />`. Um lint impede importar bibliotecas de ícones fora de `theme/themes/*`.
 - `contract.ts` é a fonte da verdade: um tema só compila se fornecer todos os tokens e ícones. Teste automatizado percorre todos os temas.
-- Ícones de categoria também são nomes semânticos, então mudam com o tema.
+- Ícones de categoria também são nomes semânticos (as chaves de `CATEGORY_ICONS` em `src/shared/categories.ts`), então mudam com o tema.
 - Ícones da lista de compras (2b): `check` (marcar), `delete` (excluir), `edit` (editar), `refresh` (atualizar), `back` (voltar), além do `add` do botão "+".
 - **Gestos têm alternativa por botão:** arrastar o item para o lado exclui, mas o botão "Excluir item" da tela de edição faz o mesmo; puxar a lista para baixo atualiza, mas o botão "Atualizar a lista" no topo também. O botão "+" (`src/client/components/ui/Fab.tsx`, 62 px) é contextual: cada tela diz o que ele faz (nova lista, adicionar item).
 - Bibliotecas de ícones livres e tree-shakable (ex.: Lucide, Phosphor, Tabler). Cada tema importa só os ícones do seu mapa.
@@ -79,9 +79,6 @@ Novos temas = nova pasta em `themes/`, sem mexer em componentes.
 
 ### Qualidade
 - Todo tema passa contraste WCAG AA no seu modo (teste automatizado sobre os tokens).
-
-### Ícones de categoria
-Um desenho por significado (`src/client/theme/themes/category-icons.ts`), igual nos dois temas; só a espessura do traço segue o tema. Ficam fora do contrato de ícones (`REQUIRED_ICONS`) para um tema novo não precisar mapear todos.
 
 ## Navegação (mobile-first)
 - Barra inferior com 4 abas: **Início** (resumo do mês + pendências), **Finanças**, **Compras**, **Afazeres**. Configurações pelo avatar no topo.
