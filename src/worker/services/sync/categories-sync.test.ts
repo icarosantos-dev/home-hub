@@ -1,5 +1,6 @@
 import { env } from 'cloudflare:test';
 import { beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { SQL_INJECTION_PAYLOADS } from '../../../../tests/fixtures/attack-payloads';
 import { applyAllMigrations } from '../../db/test-helpers';
 import {
   categoryUpsert,
@@ -75,6 +76,13 @@ describe('categories in the sync', () => {
 
     expect(results[0]).toMatchObject({ status: 'ignored', current: { id: id(10) } });
     expect(await rowOf('categories', id(10))).toMatchObject({ deleted_at: null });
+  });
+
+  it.each(SQL_INJECTION_PAYLOADS)('SEG-01: stores %j as plain text', async (payload) => {
+    const { results } = await apply([categoryUpsert(1, 10, { name: payload })]);
+
+    expect(results[0]?.status).toBe('applied');
+    expect(await rowOf('categories', id(10))).toMatchObject({ name: payload.trim() });
   });
 
   it("SEG-06: never overwrites or reveals another household's category", async () => {
