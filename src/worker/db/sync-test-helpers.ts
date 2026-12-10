@@ -8,6 +8,7 @@ const SELECT_BY_ID: Record<SyncTable, string> = {
   shopping_lists: 'SELECT * FROM shopping_lists WHERE id = ?',
   shopping_items: 'SELECT * FROM shopping_items WHERE id = ?',
   accounts: 'SELECT * FROM accounts WHERE id = ?',
+  categories: 'SELECT * FROM categories WHERE id = ?',
 };
 
 export const NOW = new Date('2026-01-01T12:00:00.000Z');
@@ -156,6 +157,29 @@ export function accountUpsert(
       type: 'wallet',
       opening_balance_cents: 1000,
       opening_date: '2026-01-01',
+      ...overrides,
+    },
+  };
+}
+
+/** An upsert mutation for a category, as the client sends it. */
+export function categoryUpsert(
+  mutationNumber: number,
+  categoryNumber: number,
+  overrides: Record<string, unknown> = {},
+): Record<string, unknown> {
+  return {
+    id: id(mutationNumber),
+    table: 'categories',
+    op: 'upsert',
+    record: {
+      id: id(categoryNumber),
+      created_at: EARLIER,
+      client_updated_at: LATER,
+      name: 'Mercado',
+      kind: 'expense',
+      icon: 'market',
+      color: '#00796b',
       ...overrides,
     },
   };

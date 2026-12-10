@@ -11,6 +11,7 @@ import {
   READ_LIST_OWNERS_SQL,
   READ_MEMBERS_SQL,
   UPSERT_ACCOUNT_SQL,
+  UPSERT_CATEGORY_SQL,
   UPSERT_ITEM_SQL,
   UPSERT_LIST_SQL,
 } from './tables';
@@ -256,6 +257,38 @@ function accountUpsertStatements(
   ];
 }
 
+/** Statements of a category upsert. */
+function categoryUpsertStatements(
+  db: D1Database,
+  actor: Actor,
+  mutation: Extract<Mutation, { table: 'categories'; op: 'upsert' }>,
+  now: Date,
+): D1PreparedStatement[] {
+  const { record } = mutation;
+  return [
+    bump(db, actor),
+    db
+      .prepare(UPSERT_CATEGORY_SQL)
+      .bind(
+        record.id,
+        actor.householdId,
+        actor.userId,
+        new Date(record.created_at).toISOString(),
+        now.toISOString(),
+        actor.householdId,
+        actor.userId,
+        clampToNow(record.client_updated_at, now),
+        record.name,
+        record.kind,
+        record.icon,
+        record.color,
+        record.sort_order,
+        record.archived_at,
+        actor.householdId,
+      ),
+  ];
+}
+
 /** Statements of a delete: for a list also its items, each with its own sequence number. */
 function deleteStatements(
   db: D1Database,
@@ -330,9 +363,12 @@ function judgeItemUpsert(
   return list.deleted ? { kind: 'ignored' } : { kind: 'write' };
 }
 
+/** Tables whose records are put away and never deleted (FIN-01, FIN-06). */
+const ARCHIVE_ONLY_TABLES: ReadonlySet<SyncTable> = new Set<SyncTable>(['accounts', 'categories']);
+
 /**
- * Fills a plan for a delete. An account is archived, never deleted (FIN-01), so that request is answered as
- * `ignored`: `rejected` would put it in "Não enviadas" and block the logout.
+ * Fills a plan for a delete. A record that is only archived is answered as `ignored`: `rejected` would put it in
+ * "Não enviadas" and block the logout.
  */
 function planDelete(
   db: D1Database,
@@ -341,7 +377,7 @@ function planDelete(
   plan: Plan,
   now: Date,
 ): void {
-  if (mutation.table === 'accounts') plan.verdict = { kind: 'ignored' };
+  if (ARCHIVE_ONLY_TABLES.has(mutation.table)) plan.verdict = { kind: 'ignored' };
   else plan.statements = deleteStatements(db, actor, mutation, now);
 }
 
@@ -372,6 +408,8 @@ function planOne(
     plan.statements = listUpsertStatements(db, actor, mutation, now);
   } else if (mutation.table === 'accounts') {
     plan.statements = accountUpsertStatements(db, actor, mutation, now);
+  } else if (mutation.table === 'categories') {
+    plan.statements = categoryUpsertStatements(db, actor, mutation, now);
   } else {
     plan.verdict = judgeItemUpsert(mutation.record, references);
     if (plan.verdict.kind === 'write') {

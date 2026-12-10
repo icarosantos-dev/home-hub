@@ -53,8 +53,9 @@ async function snapshot(): Promise<unknown> {
   const lists = await env.DB.prepare('SELECT * FROM shopping_lists ORDER BY id').all();
   const items = await env.DB.prepare('SELECT * FROM shopping_items ORDER BY id').all();
   const accounts = await env.DB.prepare('SELECT * FROM accounts ORDER BY id').all();
+  const categories = await env.DB.prepare('SELECT * FROM categories ORDER BY id').all();
   const counters = await env.DB.prepare('SELECT * FROM sync_counter ORDER BY household_id').all();
-  return [lists.results, items.results, accounts.results, counters.results];
+  return [lists.results, items.results, accounts.results, categories.results, counters.results];
 }
 
 /** Rows of the synced tables only: ignored writes still use up a counter number, which is harmless. */

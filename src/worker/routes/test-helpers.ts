@@ -19,6 +19,7 @@ export async function resetDatabase(): Promise<void> {
     'shopping_items',
     'shopping_lists',
     'accounts',
+    'categories',
     'sessions',
     'login_attempts',
     'users',
