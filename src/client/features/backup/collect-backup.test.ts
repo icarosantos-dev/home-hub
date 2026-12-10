@@ -85,7 +85,7 @@ describe('collectBackup', () => {
     expect(synced).toBe(true);
     expect(outcome.kind).toBe('ready');
     if (outcome.kind !== 'ready') return;
-    expect(outcome.file.counts).toEqual({ shopping_lists: 1, shopping_items: 2 });
+    expect(outcome.file.counts).toEqual({ shopping_lists: 1, shopping_items: 2, accounts: 0 });
     expect(outcome.file.household.id).toBe('h1');
     expect(outcome.file.members.map((member) => member.email)).toEqual(['membro-a@example.com']);
     expect(JSON.stringify(outcome.file)).not.toContain('mustChangePassword');

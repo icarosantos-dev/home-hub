@@ -18,6 +18,8 @@ import {
 } from '../db/database';
 
 const CURSOR_KEY = 'cursor';
+/** Meta key of the tables the cursor covers: the ones the server was sending when it was saved. */
+const CURSOR_TABLES_KEY = 'cursorTables';
 /** Meta key of the epoch last pulled from; it exists once a pull finished and is removed when the device is cleared. */
 export const EPOCH_KEY = 'epoch';
 /** Times one run may start the download over (a restore seen twice in a row is a server problem, not ours). */
@@ -168,6 +170,8 @@ async function applyPage(database: HomeHubDatabase, page: ChangesPage): Promise<
       await recordsOf(table, database).bulkPut(rows);
     }
     await writeMeta(CURSOR_KEY, page.cursor, database);
+    const sent = SYNC_TABLES.filter((table) => page.changes[table] !== undefined);
+    await writeMeta(CURSOR_TABLES_KEY, sent, database);
     await writeMeta(EPOCH_KEY, page.epoch, database);
   });
 }
@@ -207,10 +211,20 @@ async function restartRequest(
   return changed ? { epoch: outcome.page.epoch } : null;
 }
 
+/**
+ * Where the download continues from. The app before an update ignored the tables it did not know but still moved
+ * the cursor past their rows, so a cursor that does not cover every table of this app starts over from zero.
+ */
+async function resumeCursor(database: HomeHubDatabase): Promise<number> {
+  const covered = (await readMeta<string[]>(CURSOR_TABLES_KEY, database)) ?? [];
+  if (SYNC_TABLES.some((table) => !covered.includes(table))) return 0;
+  return (await readMeta<number>(CURSOR_KEY, database)) ?? 0;
+}
+
 /** Downloads every page after the cursor, starting over when the server says its data was restored. */
 async function pullChanges(deps: SyncDeps): Promise<SyncResult> {
   const { database, api } = deps;
-  let cursor = (await readMeta<number>(CURSOR_KEY, database)) ?? 0;
+  let cursor = await resumeCursor(database);
   let restarts = 0;
   for (;;) {
     const outcome = await api.getSync(cursor);
