@@ -64,7 +64,7 @@ Objetivo: um "olá mundo" em produção com o pipeline funcionando. Sem funciona
 - [ ] Despesas, receitas e transferências (FIN-02..05)
 - [ ] Cartões (cadastro) e gasto no cartão pela data da compra, com mês da fatura calculado (FIN-11, FIN-12, regra do FIN-13); validar o risco R-03 com os cartões reais
 - [ ] Pagamento de fatura (FIN-15), para a conta corrente bater com o banco desde já
-- [x] Categorias padrão, criar, editar, arquivar (FIN-06), feitas antes dos lançamentos com o acordo do dono, porque toda despesa e receita exige uma. Falta o teste no celular (`pnpm dev:phone`)
+- [x] Categorias padrão, criar, editar, arquivar (FIN-06), feitas antes dos lançamentos com o acordo do dono, porque toda despesa e receita exige uma. Teste no celular (`pnpm dev:phone`) feito pelo dono em 2026-12-10, sem problemas aparentes
 - [ ] Etiquetas (FIN-07): nascem junto com o formulário de lançamento, onde são digitadas
 - [ ] Ajuste rápido de saldo (FIN-08)
 - [ ] Extrato do mês com filtros (FIN-09)
