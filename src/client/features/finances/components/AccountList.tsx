@@ -18,16 +18,18 @@ export function AccountList({ accounts, onEdit }: AccountListProps) {
           <button
             type="button"
             aria-label={copy.editAccount(account.name)}
+            aria-describedby={`${account.id}-details ${account.id}-balance`}
             className="flex min-h-16 w-full items-center justify-between gap-3 px-5 py-3 text-left"
             onClick={() => onEdit(account)}
           >
             <span className="flex min-w-0 flex-col">
               <span className="font-heading text-lg font-semibold break-words">{account.name}</span>
-              <span className="text-muted text-sm">
+              <span id={`${account.id}-details`} className="text-muted text-sm">
                 {copy.types[account.type]} · {copy.since(formatCalendarDate(account.opening_date))}
               </span>
             </span>
             <span
+              id={`${account.id}-balance`}
               className={`shrink-0 font-bold tabular-nums ${account.opening_balance_cents < 0 ? 'text-attention' : ''}`}
             >
               {formatCents(account.opening_balance_cents)}

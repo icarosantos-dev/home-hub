@@ -62,7 +62,8 @@ const FIXED_LIST_KEYS = ['market', 'pharmacy'] as const;
 
 const idSchema = z.uuid();
 const timestampSchema = z.iso.datetime();
-const nameSchema = z
+/** A name a person types: not blank, bounded and without control characters (SEG-02). */
+export const nameSchema = z
   .string()
   .trim()
   .min(1)

@@ -15,8 +15,8 @@ interface AccountFormProps {
   initial: AccountFields;
   onSubmit: (draft: AccountDraft) => void;
   onCancel: () => void;
-  /** Present in the edit form: puts the account away (FIN-01). */
-  onArchive?: () => void;
+  /** Present in the edit form: saves what is typed and puts the account away (FIN-01). */
+  onArchive?: (draft: AccountDraft) => void;
 }
 
 const FIELD_CLASS = 'bg-bg border-line min-h-12 w-full rounded-2xl border px-4';
@@ -40,12 +40,17 @@ export function AccountForm({
     setFields((current) => ({ ...current, ...changed }));
   }
 
-  /** Saves when every field is valid, else says what is wrong. */
+  /** Hands the draft over when every field is valid, else says what is wrong. */
+  function withDraft(handle: (draft: AccountDraft) => void) {
+    const reading = readAccountForm(fields);
+    if (reading.ok) handle(reading.draft);
+    else setProblem(reading.message);
+  }
+
+  /** Saves the form. */
   function submit(event: FormEvent) {
     event.preventDefault();
-    const reading = readAccountForm(fields);
-    if (reading.ok) onSubmit(reading.draft);
-    else setProblem(reading.message);
+    withDraft(onSubmit);
   }
 
   return (
@@ -132,7 +137,7 @@ export function AccountForm({
             <button
               type="button"
               className="text-attention ml-auto min-h-12 px-4 font-bold"
-              onClick={onArchive}
+              onClick={() => withDraft(onArchive)}
             >
               {copy.archive}
             </button>
