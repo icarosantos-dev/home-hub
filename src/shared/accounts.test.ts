@@ -1,0 +1,59 @@
+import { describe, expect, it } from 'vitest';
+import { activeAccounts, archivedAccounts, totalBalanceCents, type Account } from './accounts';
+
+/** An account with the given fields replaced. */
+function account(overrides: Partial<Account>): Account {
+  return {
+    id: 'a',
+    name: 'Conta',
+    type: 'checking',
+    opening_balance_cents: 0,
+    opening_date: '2026-01-01',
+    sort_order: 0,
+    archived_at: null,
+    ...overrides,
+  };
+}
+
+const ACCOUNTS = [
+  account({ id: '1', name: 'poupança', opening_balance_cents: 500 }),
+  account({ id: '2', name: 'Carteira', opening_balance_cents: -200 }),
+  account({ id: '3', name: 'Água', opening_balance_cents: 30 }),
+  account({ id: '4', name: 'Zeta', sort_order: 1 }),
+  account({
+    id: '5',
+    name: 'Antiga',
+    opening_balance_cents: 9000,
+    archived_at: '2026-02-01T00:00:00.000Z',
+  }),
+  account({ id: '6', name: 'Apagada', deleted_at: '2026-02-01T00:00:00.000Z' }),
+  account({
+    id: '7',
+    name: 'Banco velho',
+    archived_at: '2026-02-01T00:00:00.000Z',
+    deleted_at: null,
+  }),
+];
+
+const names = (accounts: Account[]) => accounts.map((each) => each.name);
+
+describe('FIN-01: accounts of the household', () => {
+  it('lists the active ones by position and then by name, ignoring accents and case', () => {
+    expect(names(activeAccounts(ACCOUNTS))).toEqual(['Água', 'Carteira', 'poupança', 'Zeta']);
+  });
+
+  it('keeps the archived ones apart, also in order', () => {
+    expect(names(archivedAccounts(ACCOUNTS))).toEqual(['Antiga', 'Banco velho']);
+  });
+
+  it('does not change the list it receives', () => {
+    const before = names(ACCOUNTS);
+    activeAccounts(ACCOUNTS);
+    expect(names(ACCOUNTS)).toEqual(before);
+  });
+
+  it('adds up only the active accounts', () => {
+    expect(totalBalanceCents(ACCOUNTS)).toBe(330);
+    expect(totalBalanceCents([])).toBe(0);
+  });
+});
