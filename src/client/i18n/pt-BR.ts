@@ -71,7 +71,11 @@ export const ptBR = {
       confirm: 'Confirmar',
       cancel: 'Cancelar',
       confirmQuestion: 'Dispensar esta alteração?',
-      tables: { shopping_lists: 'Lista de compras', shopping_items: 'Item de compras' },
+      tables: {
+        shopping_lists: 'Lista de compras',
+        shopping_items: 'Item de compras',
+        accounts: 'Conta',
+      },
       operations: { upsert: 'Criar ou editar', delete: 'Excluir' },
       reasons: {
         REFERENCE_NOT_FOUND: 'A lista não existe mais.',

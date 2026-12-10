@@ -1,4 +1,14 @@
 import { env } from 'cloudflare:test';
+import type { SYNC_TABLES } from '../../shared/schemas/sync';
+
+type SyncTable = (typeof SYNC_TABLES)[number];
+
+/** One fixed statement per table: the lint rule forbids building SQL from strings. */
+const SELECT_BY_ID: Record<SyncTable, string> = {
+  shopping_lists: 'SELECT * FROM shopping_lists WHERE id = ?',
+  shopping_items: 'SELECT * FROM shopping_items WHERE id = ?',
+  accounts: 'SELECT * FROM accounts WHERE id = ?',
+};
 
 export const NOW = new Date('2026-01-01T12:00:00.000Z');
 export const EARLIER = '2026-01-01T10:00:00.000Z';
@@ -99,16 +109,64 @@ export async function insertItem(item: StoredItem): Promise<void> {
     .run();
 }
 
+export interface StoredAccount {
+  id: string;
+  householdId?: string;
+  name?: string;
+  openingBalanceCents?: number;
+  serverSeq?: number;
+}
+
+/** Inserts an account straight into the database, created by user u1. */
+export async function insertAccount(account: StoredAccount): Promise<void> {
+  await env.DB.prepare(
+    `INSERT INTO accounts (id, household_id, created_by, created_at, updated_at, server_seq,
+       updated_by, client_updated_at, deleted_at, name, type, opening_balance_cents, opening_date,
+       color, sort_order, archived_at)
+     VALUES (?, ?, 'u1', ?, ?, ?, 'u1', ?, NULL, ?, 'checking', ?, '2026-01-01', NULL, 0, NULL)`,
+  )
+    .bind(
+      account.id,
+      account.householdId ?? 'h1',
+      EARLIER,
+      EARLIER,
+      account.serverSeq ?? 1,
+      EARLIER,
+      account.name ?? 'Conta',
+      account.openingBalanceCents ?? 0,
+    )
+    .run();
+}
+
+/** An upsert mutation for an account, as the client sends it. */
+export function accountUpsert(
+  mutationNumber: number,
+  accountNumber: number,
+  overrides: Record<string, unknown> = {},
+): Record<string, unknown> {
+  return {
+    id: id(mutationNumber),
+    table: 'accounts',
+    op: 'upsert',
+    record: {
+      id: id(accountNumber),
+      created_at: EARLIER,
+      client_updated_at: LATER,
+      name: 'Carteira',
+      type: 'wallet',
+      opening_balance_cents: 1000,
+      opening_date: '2026-01-01',
+      ...overrides,
+    },
+  };
+}
+
 /** Reads one row of a synced table by id, whatever household it belongs to. */
 export async function rowOf(
-  table: 'shopping_lists' | 'shopping_items',
+  table: SyncTable,
   rowId: string,
 ): Promise<Record<string, unknown> | null> {
-  const sql =
-    table === 'shopping_lists'
-      ? 'SELECT * FROM shopping_lists WHERE id = ?'
-      : 'SELECT * FROM shopping_items WHERE id = ?';
-  return env.DB.prepare(sql).bind(rowId).first<Record<string, unknown>>();
+  return env.DB.prepare(SELECT_BY_ID[table]).bind(rowId).first<Record<string, unknown>>();
 }
 
 /** An upsert mutation for a custom list, as the client sends it. */
@@ -161,7 +219,7 @@ export function itemUpsert(
 /** A delete mutation. */
 export function deleteMutation(
   mutationNumber: number,
-  table: 'shopping_lists' | 'shopping_items',
+  table: SyncTable,
   recordNumber: number,
 ): Record<string, unknown> {
   return { id: id(mutationNumber), table, op: 'delete', recordId: id(recordNumber) };

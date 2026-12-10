@@ -1,8 +1,10 @@
 import { z } from 'zod';
+import { MEMBER_COLORS } from '../member-colors';
+import { MAX_AMOUNT_CENTS } from '../money';
 import { MAX_MUTATIONS_PER_BATCH } from '../sync-limits';
 
 /** Synced tables that exist in the database so far; later phases add theirs with their own migration. */
-export const SYNC_TABLES = ['shopping_lists', 'shopping_items'] as const;
+export const SYNC_TABLES = ['shopping_lists', 'shopping_items', 'accounts'] as const;
 
 /**
  * Columns a client sends when it upserts a record: the ones it owns. The server fills the rest (household, author,
@@ -24,6 +26,18 @@ export const SYNC_UPSERT_FIELDS = {
     'checked_by',
     'cleared_at',
   ],
+  accounts: [
+    'id',
+    'created_at',
+    'client_updated_at',
+    'name',
+    'type',
+    'opening_balance_cents',
+    'opening_date',
+    'color',
+    'sort_order',
+    'archived_at',
+  ],
 } as const satisfies Record<(typeof SYNC_TABLES)[number], readonly string[]>;
 
 /** Longest shopping list or item name accepted (SEG-02). */
@@ -34,6 +48,12 @@ export const MAX_NOTE_LENGTH = 1000;
 export const MAX_UNIT_LENGTH = 20;
 /** Largest item quantity accepted (SEG-02). */
 export const MAX_QUANTITY = 1_000_000;
+
+/** The kinds of account a household registers (FIN-01). */
+export const ACCOUNT_TYPES = ['checking', 'savings', 'wallet', 'other'] as const;
+export type AccountType = (typeof ACCOUNT_TYPES)[number];
+/** Largest manual position of an account (SEG-02). */
+export const MAX_SORT_ORDER = 10_000;
 
 /** Longest member id accepted; membership of the household is checked by the server, not by the format. */
 const MAX_USER_ID_LENGTH = 64;
@@ -102,6 +122,19 @@ const shoppingItemRecordSchema = z
   })
   .transform(withoutServerFields);
 
+const accountRecordSchema = z
+  .strictObject({
+    ...commonFields,
+    name: nameSchema,
+    type: z.enum(ACCOUNT_TYPES),
+    opening_balance_cents: z.number().int().min(-MAX_AMOUNT_CENTS).max(MAX_AMOUNT_CENTS),
+    opening_date: z.iso.date(),
+    color: z.enum(MEMBER_COLORS).nullable().default(null),
+    sort_order: z.number().int().min(0).max(MAX_SORT_ORDER).default(0),
+    archived_at: timestampSchema.nullable().default(null),
+  })
+  .transform(withoutServerFields);
+
 const mutationId = idSchema;
 
 /** One validated mutation of the outbox: an upsert of a whole record or a delete by id (SYNC-01). */
@@ -117,6 +150,12 @@ export const mutationSchema = z.union([
     table: z.literal('shopping_items'),
     op: z.literal('upsert'),
     record: shoppingItemRecordSchema,
+  }),
+  z.strictObject({
+    id: mutationId,
+    table: z.literal('accounts'),
+    op: z.literal('upsert'),
+    record: accountRecordSchema,
   }),
   z.strictObject({
     id: mutationId,

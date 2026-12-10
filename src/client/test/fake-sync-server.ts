@@ -9,7 +9,7 @@ import type {
 } from '../lib/api/sync';
 
 type Table = (typeof SYNC_TABLES)[number];
-const TABLES: Table[] = ['shopping_lists', 'shopping_items'];
+const TABLES: Table[] = ['shopping_lists', 'shopping_items', 'accounts'];
 
 /**
  * A small stand-in for the Worker's /api/sync, with the same rules that matter to the client: a counter, an epoch,
@@ -32,6 +32,7 @@ export class FakeSyncServer {
   readonly rows: Record<Table, Map<string, ServerRow>> = {
     shopping_lists: new Map(),
     shopping_items: new Map(),
+    accounts: new Map(),
   };
   readonly posts: PushMutation[][] = [];
   readonly gets: number[] = [];

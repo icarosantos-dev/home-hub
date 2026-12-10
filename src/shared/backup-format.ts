@@ -62,12 +62,30 @@ const householdSchema = z.strictObject({
   timezone: z.string().min(1).max(MAX_SMALL_TEXT),
 });
 
+/**
+ * Tables created after the first backups were made: a file may lack them and still restores, as empty. Every new
+ * synced table goes here. A table and its count that disagree are still refused.
+ */
+const TABLES_ADDED_LATER: ReadonlySet<SyncTable> = new Set<SyncTable>(['accounts']);
+
+/** The rows of one table in a file. */
+function tableSchemaFor(table: SyncTable) {
+  const rows = z.array(rowSchemaFor(table));
+  return TABLES_ADDED_LATER.has(table) ? rows.default([]) : rows;
+}
+
+/** The row count of one table in a file. */
+function countSchemaFor(table: SyncTable) {
+  const count = z.number().int().nonnegative();
+  return TABLES_ADDED_LATER.has(table) ? count.default(0) : count;
+}
+
 const tablesShape = Object.fromEntries(
-  SYNC_TABLES.map((table) => [table, z.array(rowSchemaFor(table))]),
-) as Record<SyncTable, z.ZodArray<ReturnType<typeof rowSchemaFor>>>;
+  SYNC_TABLES.map((table) => [table, tableSchemaFor(table)]),
+) as Record<SyncTable, ReturnType<typeof tableSchemaFor>>;
 const countsShape = Object.fromEntries(
-  SYNC_TABLES.map((table) => [table, z.number().int().nonnegative()]),
-) as Record<SyncTable, z.ZodNumber>;
+  SYNC_TABLES.map((table) => [table, countSchemaFor(table)]),
+) as Record<SyncTable, ReturnType<typeof countSchemaFor>>;
 
 const backupFileSchema = z.strictObject({
   formatVersion: z.number().int(),

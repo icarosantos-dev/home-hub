@@ -19,6 +19,7 @@ function sampleFile() {
     tables: {
       shopping_lists: [{ ...row, id: 'l1', household_id: 'h1', server_seq: 1, name: '=cmd' }],
       shopping_items: [],
+      accounts: [],
     },
   });
 }
@@ -27,7 +28,11 @@ describe('backup CSV', () => {
   it('GER-05: one CSV per table, named after the table, with the header of every column', () => {
     const files = backupCsvFiles(sampleFile());
 
-    expect(files.map((file) => file.name)).toEqual(['shopping_lists.csv', 'shopping_items.csv']);
+    expect(files.map((file) => file.name)).toEqual([
+      'shopping_lists.csv',
+      'shopping_items.csv',
+      'accounts.csv',
+    ]);
     expect(files[0]?.content.split('\r\n')[0]).toBe(BACKUP_COLUMNS.shopping_lists.join(','));
     expect(files[1]?.content).toBe(`${BACKUP_COLUMNS.shopping_items.join(',')}\r\n`);
   });

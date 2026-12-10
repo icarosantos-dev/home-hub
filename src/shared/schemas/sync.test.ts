@@ -41,7 +41,7 @@ function itemUpsert(record: Record<string, unknown> = {}): unknown {
 
 describe('SYNC_TABLES', () => {
   it('SYNC-01: lists the synced tables that exist in this phase', () => {
-    expect(SYNC_TABLES).toEqual(['shopping_lists', 'shopping_items']);
+    expect(SYNC_TABLES).toEqual(['shopping_lists', 'shopping_items', 'accounts']);
   });
 });
 
@@ -173,6 +173,12 @@ describe('SYNC_UPSERT_FIELDS', () => {
       checked_at: null,
       checked_by: null,
       cleared_at: null,
+      type: 'wallet',
+      opening_balance_cents: 0,
+      opening_date: '2026-01-01',
+      color: null,
+      sort_order: 0,
+      archived_at: null,
     };
 
     for (const table of SYNC_TABLES) {
