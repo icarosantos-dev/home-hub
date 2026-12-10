@@ -308,6 +308,8 @@ describe('syncOnce', () => {
       op: 'upsert',
       recordId: ITEM,
       code: 'REFERENCE_NOT_FOUND',
+      // What was typed stays on the device: the local record is removed, this copy is what is left of it.
+      record: { name: 'Arroz' },
     });
     expect(await device.shopping_items.get(ITEM)).toBeUndefined();
   });

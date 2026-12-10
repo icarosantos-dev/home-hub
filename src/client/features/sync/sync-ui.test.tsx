@@ -135,6 +135,24 @@ describe('not-sent list', () => {
     expect(section.textContent).toContain('Os dados não eram válidos.');
   });
 
+  it('SYNC-01: says which record the server refused, so it can be typed again', async () => {
+    await db.unsent.put({
+      id: 'm9',
+      table: 'accounts',
+      op: 'upsert',
+      recordId: 'record-m9',
+      code: 'VALIDATION_ERROR',
+      recordedAt: NOW.toISOString(),
+      record: { name: 'Poupança <b>' },
+    });
+    mockApi(routes());
+    renderApp('/configuracoes');
+
+    const section = await screen.findByRole('region', { name: 'Não enviadas' });
+
+    expect(section.textContent).toContain('“Poupança <b>”');
+  });
+
   it('AUTH-03: dismissing an item asks for confirmation and only then removes it', async () => {
     await unsentEntry('m1');
     mockApi(routes());
