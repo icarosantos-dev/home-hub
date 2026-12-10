@@ -11,6 +11,7 @@ import type {
 import {
   readMeta,
   recordsOf,
+  syncedTables,
   writeMeta,
   type HomeHubDatabase,
   type OutboxEntry,
@@ -108,12 +109,7 @@ async function settleBatch(
 ): Promise<number> {
   const { database } = deps;
   const byId = new Map(batch.map((entry) => [entry.id, entry]));
-  const stores = [
-    database.outbox,
-    database.unsent,
-    database.shopping_lists,
-    database.shopping_items,
-  ];
+  const stores = [database.outbox, database.unsent, ...syncedTables(database)];
   return database.transaction('rw', stores, async () => {
     let answered = 0;
     for (const result of results) {
@@ -163,7 +159,7 @@ async function pendingIds(database: HomeHubDatabase): Promise<Map<string, Set<st
 
 /** Saves one page of changes, the cursor and the epoch together; records with a waiting change are left alone. */
 async function applyPage(database: HomeHubDatabase, page: ChangesPage): Promise<void> {
-  const stores = [database.outbox, database.meta, database.shopping_lists, database.shopping_items];
+  const stores = [database.outbox, database.meta, ...syncedTables(database)];
   await database.transaction('rw', stores, async () => {
     const pending = await pendingIds(database);
     for (const table of SYNC_TABLES) {
@@ -184,7 +180,7 @@ async function resetSyncedData(
   database: HomeHubDatabase,
   newEpoch: string | undefined,
 ): Promise<void> {
-  const stores = [database.outbox, database.meta, database.shopping_lists, database.shopping_items];
+  const stores = [database.outbox, database.meta, ...syncedTables(database)];
   await database.transaction('rw', stores, async () => {
     const pending = await pendingIds(database);
     for (const table of SYNC_TABLES) {
