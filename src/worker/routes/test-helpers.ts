@@ -18,6 +18,7 @@ export async function resetDatabase(): Promise<void> {
   for (const table of [
     'shopping_items',
     'shopping_lists',
+    'accounts',
     'sessions',
     'login_attempts',
     'users',

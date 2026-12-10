@@ -57,6 +57,7 @@ function input(): BackupInput {
         fullRow('shopping_items', 'i1', 2),
         { ...fullRow('shopping_items', 'i2', 3), deleted_at: '2026-02-01T00:00:00.000Z' },
       ],
+      accounts: [],
     },
   };
 }
@@ -76,7 +77,7 @@ describe('backup format', () => {
 
     expect(file.formatVersion).toBe(BACKUP_FORMAT_VERSION);
     expect(file.exportedAt).toBe('2026-03-01T12:00:00.000Z');
-    expect(file.counts).toEqual({ shopping_lists: 1, shopping_items: 2 });
+    expect(file.counts).toEqual({ shopping_lists: 1, shopping_items: 2, accounts: 0 });
     expect(file.tables.shopping_items.some((row) => row.deleted_at !== null)).toBe(true);
   });
 
@@ -99,7 +100,12 @@ describe('backup format', () => {
   it('GER-05: the highest server_seq of the file, for the restored counter', () => {
     expect(maxServerSeq(buildBackup(input()))).toBe(3);
     expect(
-      maxServerSeq(buildBackup({ ...input(), tables: { shopping_lists: [], shopping_items: [] } })),
+      maxServerSeq(
+        buildBackup({
+          ...input(),
+          tables: { shopping_lists: [], shopping_items: [], accounts: [] },
+        }),
+      ),
     ).toBe(0);
   });
 
@@ -195,5 +201,39 @@ describe('backup format', () => {
     ];
 
     expect(() => parseBackup(JSON.stringify(buildBackup(data)))).toThrow(/household/);
+  });
+});
+
+describe('GER-05: files from before a table existed', () => {
+  /** The text of an export, with the accounts removed from the parts named. */
+  function without(...parts: ('tables' | 'counts')[]): string {
+    const file = JSON.parse(JSON.stringify(buildBackup(input()))) as Record<
+      'tables' | 'counts',
+      Record<string, unknown>
+    >;
+    for (const part of parts) delete file[part].accounts;
+    return JSON.stringify(file);
+  }
+
+  it('reads a missing newer table as empty', () => {
+    const file = parseBackup(without('tables', 'counts'));
+    expect(file.tables.accounts).toEqual([]);
+    expect(file.counts.accounts).toBe(0);
+  });
+
+  it('still refuses a file that lost one of the first tables', () => {
+    const file = JSON.parse(JSON.stringify(buildBackup(input()))) as Record<
+      'tables' | 'counts',
+      Record<string, unknown>
+    >;
+    delete file.tables.shopping_lists;
+    delete file.counts.shopping_lists;
+    expect(() => parseBackup(JSON.stringify(file))).toThrow(BackupError);
+  });
+
+  it('refuses a count without its table when the count is not zero', () => {
+    const file = JSON.parse(without('tables')) as { counts: Record<string, number> };
+    file.counts.accounts = 1;
+    expect(() => parseBackup(JSON.stringify(file))).toThrow(BackupError);
   });
 });

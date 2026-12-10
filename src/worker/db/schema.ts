@@ -115,3 +115,19 @@ export const shoppingItems = sqliteTable(
     index('shopping_items_list_idx').on(table.listId),
   ],
 );
+
+/** Bank accounts and wallets with their opening balance; archived, never deleted (FIN-01). */
+export const accounts = sqliteTable(
+  'accounts',
+  {
+    ...syncColumns,
+    name: text('name').notNull(),
+    type: text('type').notNull(),
+    openingBalanceCents: integer('opening_balance_cents').notNull(),
+    openingDate: text('opening_date').notNull(),
+    color: text('color'),
+    sortOrder: integer('sort_order').notNull().default(0),
+    archivedAt: text('archived_at'),
+  },
+  (table) => [index('accounts_sync_idx').on(table.householdId, table.serverSeq)],
+);

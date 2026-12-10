@@ -70,7 +70,7 @@ describe('readChanges', () => {
     expect(page).toEqual({
       cursor: 10,
       epoch: 'epoca-7',
-      changes: { shopping_lists: [], shopping_items: [] },
+      changes: { shopping_lists: [], shopping_items: [], accounts: [] },
       hasMore: false,
     });
   });
