@@ -15,11 +15,12 @@ import {
   writeMeta,
   type HomeHubDatabase,
   type OutboxEntry,
+  type SyncTableName,
 } from '../db/database';
 
 const CURSOR_KEY = 'cursor';
 /** Meta key of the tables the cursor covers: the ones the server was sending when it was saved. */
-const CURSOR_TABLES_KEY = 'cursorTables';
+export const CURSOR_TABLES_KEY = 'cursorTables';
 /** Meta key of the epoch last pulled from; it exists once a pull finished and is removed when the device is cleared. */
 export const EPOCH_KEY = 'epoch';
 /** Times one run may start the download over (a restore seen twice in a row is a server problem, not ours). */
@@ -210,6 +211,15 @@ async function restartRequest(
   const knownEpoch = await readMeta<string>(EPOCH_KEY, database);
   const changed = knownEpoch !== undefined && knownEpoch !== outcome.page.epoch;
   return changed ? { epoch: outcome.page.epoch } : null;
+}
+
+/** Whether a download from a server that has this table already happened on this device. */
+export async function hasDownloaded(
+  table: SyncTableName,
+  database: HomeHubDatabase,
+): Promise<boolean> {
+  const covered = await readMeta<string[]>(CURSOR_TABLES_KEY, database);
+  return covered?.includes(table) ?? false;
 }
 
 /**

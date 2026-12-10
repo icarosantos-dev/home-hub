@@ -2,6 +2,7 @@ import { ptBR } from '../../i18n/pt-BR';
 import { Icon } from '../../theme/Icon';
 import { InstallButton } from '../../pwa/InstallButton';
 import { useState } from 'react';
+import { Link } from 'react-router';
 import { useAuth } from '../auth/AuthProvider';
 import { ExportSection } from '../backup/ExportSection';
 import { UnsentList } from '../sync/UnsentList';
@@ -62,6 +63,12 @@ export function SettingsPage() {
           )}
         </>
       )}
+      <Link
+        to="/configuracoes/categorias"
+        className="bg-icon-bg text-accent flex min-h-12 items-center justify-center rounded-full px-6 font-bold"
+      >
+        {ptBR.categories.title}
+      </Link>
       <UnsentList />
       <ExportSection />
       <InstallButton />

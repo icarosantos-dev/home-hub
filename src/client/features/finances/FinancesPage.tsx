@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Link } from 'react-router';
 import {
   activeAccounts,
   archivedAccounts,
@@ -81,6 +82,12 @@ export function FinancesPage() {
         buttonLabel={copy.unarchive}
         onRestore={(account) => void unarchiveAccount(account.id, new Date())}
       />
+      <Link
+        to="/configuracoes/categorias"
+        className="text-accent flex min-h-12 items-center font-bold"
+      >
+        {ptBR.categories.title}
+      </Link>
       {editing?.kind === 'new' && state.status === 'authenticated' && (
         <AccountForm
           title={copy.newAccount}
