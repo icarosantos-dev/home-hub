@@ -60,7 +60,7 @@ Objetivo: um "olá mundo" em produção com o pipeline funcionando. Sem funciona
 - **Verificação (2026-12-09):** teste E2E da ida ao mercado offline com dois contextos passa; mutação de `src/shared` em 96,9% (meta 80%); Floorplan refeito sem achados novos. Teste manual no celular real feito pelo dono em 2026-12-10, sem problemas aparentes; erros que surgirem no uso são corrigidos como bug (teste que reproduz primeiro).
 
 ## Fase 3 — Finanças básicas com cartão mínimo (F1) (atual)
-- [x] Contas com saldo inicial (FIN-01): cadastrar, editar, arquivar e total. Sem lançamentos ainda, o saldo é o inicial; a conta com movimentos (critério de aceite do FIN-01) entra com FIN-02..05 e FIN-08. Falta o teste no celular (`pnpm dev:phone`)
+- [x] Contas com saldo inicial (FIN-01): cadastrar, editar, arquivar e total. Sem lançamentos ainda, o saldo é o inicial; a conta com movimentos (critério de aceite do FIN-01) entra com FIN-02..05 e FIN-08. Teste no celular (`pnpm dev:phone`) feito pelo dono em 2026-12-10, sem problemas aparentes
 - [ ] Despesas, receitas e transferências (FIN-02..05)
 - [ ] Cartões (cadastro) e gasto no cartão pela data da compra, com mês da fatura calculado (FIN-11, FIN-12, regra do FIN-13); validar o risco R-03 com os cartões reais
 - [ ] Pagamento de fatura (FIN-15), para a conta corrente bater com o banco desde já
