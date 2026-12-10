@@ -4,6 +4,7 @@ import { UNDO_WINDOW_MS } from '../../../shared/sync-limits';
 import {
   db,
   recordsOf,
+  syncedTables,
   type HomeHubDatabase,
   type LocalRecord,
   type SyncTableName,
@@ -113,8 +114,8 @@ export async function undoDelete(
   now: Date,
   database: HomeHubDatabase = db,
 ): Promise<boolean> {
-  const { shopping_lists, shopping_items, outbox } = database;
-  return database.transaction('rw', [shopping_lists, shopping_items, outbox], async () => {
+  const { outbox } = database;
+  return database.transaction('rw', [...syncedTables(database), outbox], async () => {
     const entry = await outbox.where('id').equals(mutationId).first();
     const open = entry?.op === 'delete' && (entry.holdUntil ?? 0) > now.getTime();
     if (entry === undefined || !open) return false;

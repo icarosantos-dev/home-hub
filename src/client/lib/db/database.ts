@@ -1,5 +1,5 @@
 import Dexie, { type Table } from 'dexie';
-import type { SYNC_TABLES } from '../../../shared/schemas/sync';
+import { SYNC_TABLES } from '../../../shared/schemas/sync';
 
 /** Name of a synced table, the same on the server and here. */
 export type SyncTableName = (typeof SYNC_TABLES)[number];
@@ -76,6 +76,11 @@ export function recordsOf(
   database: HomeHubDatabase = db,
 ): Table<LocalRecord, string> {
   return database[table];
+}
+
+/** Every local synced table, for transactions that may touch any of them. */
+export function syncedTables(database: HomeHubDatabase = db): Table<LocalRecord, string>[] {
+  return SYNC_TABLES.map((table) => recordsOf(table, database));
 }
 
 /** Reads a small device value. */
