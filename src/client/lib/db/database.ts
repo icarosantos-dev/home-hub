@@ -50,11 +50,12 @@ export interface MetaEntry {
 export class HomeHubDatabase extends Dexie {
   shopping_lists!: Table<LocalRecord, string>;
   shopping_items!: Table<LocalRecord, string>;
+  accounts!: Table<LocalRecord, string>;
   outbox!: Table<OutboxEntry, number>;
   unsent!: Table<UnsentEntry, string>;
   meta!: Table<MetaEntry, string>;
 
-  /** Declares the stores of version 1; `name` is only ever different in tests that simulate a second device. */
+  /** Declares the stores of each version (a new one only lists what it adds); `name` is only ever different in tests that simulate a second device. */
   constructor(name = 'home-hub') {
     super(name);
     this.version(1).stores({
@@ -64,6 +65,7 @@ export class HomeHubDatabase extends Dexie {
       unsent: 'id',
       meta: 'key',
     });
+    this.version(2).stores({ accounts: 'id' });
   }
 }
 
