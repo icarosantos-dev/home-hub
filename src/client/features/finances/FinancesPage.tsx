@@ -7,13 +7,13 @@ import {
 } from '../../../shared/accounts';
 import { todayInTimeZone } from '../../../shared/date';
 import { formatCents, formatCentsForInput } from '../../../shared/money';
+import { ArchivedList } from '../../components/ui/ArchivedList';
 import { Fab } from '../../components/ui/Fab';
 import { ptBR } from '../../i18n/pt-BR';
 import { useAuth } from '../auth/AuthProvider';
 import { archiveAccount, createAccount, editAccount, unarchiveAccount } from './accounts-data';
 import { AccountForm } from './components/AccountForm';
 import { AccountList } from './components/AccountList';
-import { ArchivedAccounts } from './components/ArchivedAccounts';
 import type { AccountFields } from './components/read-account-form';
 import { useAccounts } from './hooks/useAccounts';
 
@@ -74,9 +74,12 @@ export function FinancesPage() {
           />
         </>
       )}
-      <ArchivedAccounts
-        accounts={archivedAccounts(accounts ?? [])}
-        onUnarchive={(account) => void unarchiveAccount(account.id, new Date())}
+      <ArchivedList
+        heading={copy.archived}
+        items={archivedAccounts(accounts ?? [])}
+        buttonText={copy.reactivate}
+        buttonLabel={copy.unarchive}
+        onRestore={(account) => void unarchiveAccount(account.id, new Date())}
       />
       {editing?.kind === 'new' && state.status === 'authenticated' && (
         <AccountForm

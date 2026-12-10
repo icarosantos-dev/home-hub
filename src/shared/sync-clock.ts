@@ -19,3 +19,6 @@ export function backoffDelayMs(failedAttempts: number): number {
   const doublings = Math.min(Math.max(failedAttempts, 0), MAX_DOUBLINGS);
   return Math.min(BACKOFF_BASE_MS * 2 ** doublings, BACKOFF_MAX_MS);
 }
+
+/** `client_updated_at` of a record the app generates, so any human edit of it wins (docs/04). */
+export const GENERATED_CLIENT_UPDATED_AT = '1970-01-01T00:00:00Z';
