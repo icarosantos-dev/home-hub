@@ -126,7 +126,7 @@ export const ptBR = {
     reactivate: 'Reativar',
     unarchive: (name: string) => `Reativar a conta ${name}`,
     invalidName: 'Dê um nome à conta.',
-    invalidBalance: 'Informe o saldo como 1.234,56 (até R$ 1 bilhão).',
+    invalidBalance: 'Informe o saldo como 1.234,56 (até R$ 10 milhões).',
     invalidDate: 'Informe uma data válida.',
   },
   shopping: {

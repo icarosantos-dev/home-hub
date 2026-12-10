@@ -141,6 +141,60 @@ describe('accounts screen', () => {
     expect(await stored()).toEqual([]);
   });
 
+  it('SEG-02: does not save a name the server would refuse', async () => {
+    renderFinances();
+    const form = await openNewAccount();
+    await userEvent.click(within(form).getByLabelText(copy.name));
+    await userEvent.paste('Corrente\u007f');
+    await userEvent.type(within(form).getByLabelText(copy.openingBalance), '1');
+
+    await userEvent.click(within(form).getByRole('button', { name: copy.create }));
+
+    expect(within(form).getByRole('alert').textContent).toBe(copy.invalidName);
+    expect(await stored()).toEqual([]);
+  });
+
+  it('FIN-01: reads the balance, type and date of a row to a screen reader', async () => {
+    await seedAccount();
+    renderFinances();
+
+    const row = await screen.findByRole('button', { name: copy.editAccount('Carteira') });
+    const described = (row.getAttribute('aria-describedby') ?? '')
+      .split(' ')
+      .map((id) => plain(document.getElementById(id) as HTMLElement))
+      .join(' ');
+
+    expect(described).toContain(copy.types.wallet);
+    expect(described).toContain('01/03/2026');
+    expect(described).toContain('R$ 50,00');
+  });
+
+  it('FIN-01: does not invite to create the first account when there are only archived ones', async () => {
+    await seedAccount({ archived_at: '2026-03-02T00:00:00.000Z' });
+    renderFinances();
+
+    await screen.findByRole('list', { name: copy.archived });
+
+    expect(screen.queryByText(copy.empty)).toBeNull();
+  });
+
+  it('FIN-01: archiving keeps what was changed in the form', async () => {
+    await seedAccount();
+    renderFinances();
+    await userEvent.click(
+      await screen.findByRole('button', { name: copy.editAccount('Carteira') }),
+    );
+    const form = screen.getByRole('dialog', { name: copy.editTitle });
+    await userEvent.clear(within(form).getByLabelText(copy.openingBalance));
+    await userEvent.type(within(form).getByLabelText(copy.openingBalance), '75');
+
+    await userEvent.click(within(form).getByRole('button', { name: copy.archive }));
+
+    await screen.findByRole('list', { name: copy.archived });
+    expect((await stored())[0]).toMatchObject({ opening_balance_cents: 7500 });
+    expect((await stored())[0]?.archived_at).not.toBeNull();
+  });
+
   it('FIN-01: shows each balance with its date and the total of the active accounts', async () => {
     await seedAccount();
     await seedAccount({

@@ -1,8 +1,8 @@
 /** Cents in one real. */
 const CENTS_PER_UNIT = 100;
 
-/** Largest amount accepted, either sign: R$ 1 billion, far above a home and still an exact integer (SEG-02). */
-export const MAX_AMOUNT_CENTS = 100_000_000_000;
+/** Largest amount accepted, either sign: R$ 10 million (SEG-02). */
+export const MAX_AMOUNT_CENTS = 1_000_000_000;
 
 /** Digits, either plain or in groups of three split by dots, then at most two decimals after a comma. */
 const AMOUNT = /^(-?)(\d{1,3}(?:\.\d{3})+|\d+)(?:,(\d{1,2}))?$/;

@@ -56,9 +56,10 @@ export function FinancesPage() {
   }
 
   return (
-    <main className="flex flex-col gap-4">
+    // The extra bottom space lets the last row scroll clear of the floating button.
+    <main className="flex flex-col gap-4 pb-20">
       <h2 className="font-heading text-2xl font-semibold">{ptBR.nav.finances}</h2>
-      {accounts !== undefined && active.length === 0 && <p className="text-muted">{copy.empty}</p>}
+      {accounts?.length === 0 && <p className="text-muted">{copy.empty}</p>}
       {active.length > 0 && (
         <>
           <p data-testid="accounts-total" className="flex items-baseline justify-between gap-3">
@@ -93,7 +94,12 @@ export function FinancesPage() {
           initial={fieldsOf(editing.account)}
           onSubmit={(draft) => closeAnd((now) => editAccount(editing.account.id, draft, now))}
           onCancel={() => setEditing(null)}
-          onArchive={() => closeAnd((now) => archiveAccount(editing.account.id, now))}
+          onArchive={(draft) =>
+            closeAnd(async (now) => {
+              await editAccount(editing.account.id, draft, now);
+              await archiveAccount(editing.account.id, now);
+            })
+          }
         />
       )}
       <Fab label={copy.newAccount} onClick={() => setEditing({ kind: 'new' })} />

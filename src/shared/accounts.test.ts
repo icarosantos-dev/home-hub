@@ -42,6 +42,14 @@ describe('FIN-01: accounts of the household', () => {
     expect(names(activeAccounts(ACCOUNTS))).toEqual(['Água', 'Carteira', 'poupança', 'Zeta']);
   });
 
+  it('puts a smaller position first, whatever the names', () => {
+    const ordered = activeAccounts([
+      account({ name: 'A', sort_order: 3 }),
+      account({ name: 'B', sort_order: 2 }),
+    ]);
+    expect(names(ordered)).toEqual(['B', 'A']);
+  });
+
   it('keeps the archived ones apart, also in order', () => {
     expect(names(archivedAccounts(ACCOUNTS))).toEqual(['Antiga', 'Banco velho']);
   });

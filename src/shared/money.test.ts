@@ -10,6 +10,7 @@ describe('FIN-01: reading an amount typed in pt-BR', () => {
     ['1.234,56', 123456],
     ['1234,56', 123456],
     ['1.000.000', 100000000],
+    ['12.345', 1234500],
     ['  12,30  ', 1230],
     ['-50', -5000],
     ['-0,01', -1],
@@ -43,12 +44,12 @@ describe('FIN-01: reading an amount typed in pt-BR', () => {
     expect(parseCents(text)).toBeNull();
   });
 
-  it('accepts the largest amount and refuses one cent more, either sign', () => {
-    expect(MAX_AMOUNT_CENTS).toBe(100_000_000_000);
-    expect(parseCents('1.000.000.000,00')).toBe(MAX_AMOUNT_CENTS);
-    expect(parseCents('-1.000.000.000,00')).toBe(-MAX_AMOUNT_CENTS);
-    expect(parseCents('1.000.000.000,01')).toBeNull();
-    expect(parseCents('-1.000.000.000,01')).toBeNull();
+  it('SEG-02: accepts the largest amount and refuses one cent more, either sign', () => {
+    expect(MAX_AMOUNT_CENTS).toBe(1_000_000_000);
+    expect(parseCents('10.000.000,00')).toBe(MAX_AMOUNT_CENTS);
+    expect(parseCents('-10.000.000,00')).toBe(-MAX_AMOUNT_CENTS);
+    expect(parseCents('10.000.000,01')).toBeNull();
+    expect(parseCents('-10.000.000,01')).toBeNull();
   });
 });
 
