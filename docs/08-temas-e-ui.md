@@ -80,6 +80,9 @@ Novos temas = nova pasta em `themes/`, sem mexer em componentes.
 ### Qualidade
 - Todo tema passa contraste WCAG AA no seu modo (teste automatizado sobre os tokens).
 
+### Ícones de categoria
+Um desenho por significado (`src/client/theme/themes/category-icons.ts`), igual nos dois temas; só a espessura do traço segue o tema. Ficam fora do contrato de ícones (`REQUIRED_ICONS`) para um tema novo não precisar mapear todos.
+
 ## Navegação (mobile-first)
 - Barra inferior com 4 abas: **Início** (resumo do mês + pendências), **Finanças**, **Compras**, **Afazeres**. Configurações pelo avatar no topo.
 - Botão flutuante "+" contextual (nova despesa, novo item, nova tarefa). Entra com o primeiro módulo que tiver uma ação de criar (fase 2b); as páginas vazias da fase 1b não o mostram.
@@ -96,7 +99,7 @@ Novos temas = nova pasta em `themes/`, sem mexer em componentes.
 | Novo lançamento | teclado numérico grande, tipo (despesa/receita/transferência), conta ou cartão, chips de categoria, etiquetas, parcelas |
 | Compras | listas (Mercado, Farmácia, outras) → itens em ordem alfabética com check grande, comprados riscados no fim, "limpar comprados", sugestões ao digitar, frequentes, puxar para atualizar |
 | Afazeres | lista única (atrasados, hoje, futuros, sem data), marcar como feito com desfazer, tela "Feitos" |
-| Configurações | perfil, tema, trocar senha, categorias, instalar app, exportar dados, "Não enviadas" (alterações recusadas pelo servidor: o que foi tentado, o motivo e o botão "Dispensar" com confirmação; só aparece se houver), sair |
+| Configurações | perfil, tema, trocar senha, categorias (tela própria em `/configuracoes/categorias`, também a partir de Finanças), instalar app, exportar dados, "Não enviadas" (alterações recusadas pelo servidor: o que foi tentado, o motivo e o botão "Dispensar" com confirmação; só aparece se houver), sair |
 
 ## Acessibilidade e interação
 - Alvos de toque ≥ 44 px; foco visível; rótulos em todos os campos.

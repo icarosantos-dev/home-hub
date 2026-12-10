@@ -71,6 +71,9 @@ Fases indicadas por tabela/coluna. Colunas de fases futuras só entram na migrat
 
 **categories** (fase 3) — comuns + `name`, `kind` (`'expense'|'income'`), `icon`, `color`, `sort_order`, `archived_at`. Sem subcategorias.
 Seed: despesas — Mercado, Moradia, Contas da casa, Transporte, Saúde, Lazer, Restaurantes, Compras, Educação, Pets, Assinaturas, Outros; receitas — Salário, Extra, Rendimentos, Outros.
+- **Padrões criadas pelo cliente**, como as listas fixas: id determinístico (UUID v5 de `household_id + kind + chave`, em `src/shared/categories.ts`; a chave não muda quando o membro renomeia), `client_updated_at` fixo antigo e só depois de um download que já trouxe a tabela `categories`. Assim os dois celulares não duplicam, uma edição ou arquivamento de um membro nunca é desfeito, e um servidor ainda sem a tabela não as recebe. "Outros" tem `sort_order` máximo (fica no fim); as demais, 0, em ordem de nome.
+- **Arquivar, nunca excluir**, mesmo sem lançamentos: com a categoria excluída, uma despesa feita offline nela voltaria `ignored` e se perderia sem aviso. O servidor responde `ignored` a um `delete`.
+- `kind` nunca muda depois de criada (o upsert não o atualiza). `icon` é uma das chaves de `CATEGORY_ICONS`; `color`, uma das 8 de `member-colors.ts` (as padrões repetem cores).
 
 **tags** (fase 3) — comuns + `name`, `name_key` (normalizado como em `shopping_items`: minúsculas, sem acentos e espaços extras), `color`, `archived_at`.
 - **Id determinístico:** UUID v5 de `household_id + name_key`. Se os dois membros criarem "viagem" offline, é o mesmo registro e a segunda gravação é `ignored`. Por isso **não há restrição UNIQUE de nome no banco**: com ela, a segunda criação falharia (`WRITE_FAILED`) e levaria junto, como referência inexistente, os lançamentos que citam a etiqueta.
