@@ -23,6 +23,8 @@ function category(overrides: Partial<Category>): Category {
   };
 }
 
+/** The id of Mercado for household h1, as first released. */
+const PINNED_MARKET_ID = '8c8e1a6e-4a8f-5c99-949f-22698d1d559b';
 const names = (list: readonly { name: string }[]) => list.map((each) => each.name);
 const defaultsOf = (kind: string) => DEFAULT_CATEGORIES.filter((each) => each.kind === kind);
 
@@ -43,6 +45,34 @@ describe('FIN-06: default categories', () => {
       'Outros',
     ]);
     expect(names(defaultsOf('income'))).toEqual(['Salário', 'Extra', 'Rendimentos', 'Outros']);
+  });
+
+  it('keep their keys forever: the id comes from them, so a changed key would duplicate the category', () => {
+    expect(DEFAULT_CATEGORIES.map((each) => `${each.kind}:${each.key}`)).toEqual([
+      'expense:market',
+      'expense:housing',
+      'expense:bills',
+      'expense:transport',
+      'expense:health',
+      'expense:leisure',
+      'expense:restaurants',
+      'expense:shopping',
+      'expense:education',
+      'expense:pets',
+      'expense:subscriptions',
+      'expense:other',
+      'income:salary',
+      'income:extra',
+      'income:yield',
+      'income:other',
+    ]);
+    expect(defaultCategoryId('h1', { kind: 'expense', key: 'market' })).toBe(PINNED_MARKET_ID);
+  });
+
+  it('put "Outros" at the end and leave the rest to the alphabet', () => {
+    for (const each of DEFAULT_CATEGORIES) {
+      expect(each.sort_order).toBe(each.name === 'Outros' ? 10_000 : 0);
+    }
   });
 
   it('use only known icons and colors', () => {
