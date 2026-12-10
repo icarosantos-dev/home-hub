@@ -48,17 +48,18 @@ async function send(
   return { status: response.status, body: (await response.json()) as SyncAnswer };
 }
 
-/** Every row of both synced tables, to prove that a refused request changed nothing. */
+/** Every row of the synced tables, to prove that a refused request changed nothing. */
 async function snapshot(): Promise<unknown> {
   const lists = await env.DB.prepare('SELECT * FROM shopping_lists ORDER BY id').all();
   const items = await env.DB.prepare('SELECT * FROM shopping_items ORDER BY id').all();
+  const accounts = await env.DB.prepare('SELECT * FROM accounts ORDER BY id').all();
   const counters = await env.DB.prepare('SELECT * FROM sync_counter ORDER BY household_id').all();
-  return [lists.results, items.results, counters.results];
+  return [lists.results, items.results, accounts.results, counters.results];
 }
 
-/** Rows of both synced tables only: ignored writes still use up a counter number, which is harmless. */
+/** Rows of the synced tables only: ignored writes still use up a counter number, which is harmless. */
 async function rowsSnapshot(): Promise<unknown> {
-  return ((await snapshot()) as unknown[]).slice(0, 2);
+  return ((await snapshot()) as unknown[]).slice(0, -1);
 }
 
 /** Names of all tables, to prove that none was dropped. */
