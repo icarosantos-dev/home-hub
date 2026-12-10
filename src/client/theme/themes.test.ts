@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
+import { CATEGORY_ICONS } from '../../shared/categories';
 import { contrastRatio, parseColor } from '../../shared/contrast';
 import { THEME_IDS } from '../../shared/theme-ids';
 import {
@@ -44,6 +45,12 @@ describe.each(THEMES)('theme $meta.id', (theme) => {
 
   it('TEMA-01: provides every semantic icon of the contract', () => {
     const missing = REQUIRED_ICONS.filter((name) => theme.icons[name] === undefined);
+
+    expect(missing).toEqual([]);
+  });
+
+  it('TEMA-01: provides a drawing for every category icon', () => {
+    const missing = CATEGORY_ICONS.filter((name) => theme.categoryIcons[name] === undefined);
 
     expect(missing).toEqual([]);
   });

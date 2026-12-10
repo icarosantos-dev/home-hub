@@ -12,7 +12,21 @@ import {
   ShoppingBasket,
   ListChecks,
   Landmark,
+  FileText,
+  Car,
+  Stethoscope,
+  Ticket,
+  Coffee,
+  Store,
+  BookOpen,
+  Dog,
+  CalendarSync,
+  Briefcase,
+  Sparkles,
+  ChartLine,
+  Shapes,
 } from 'lucide-react';
+import type { CategoryIconName } from '../../../../shared/categories';
 import type { IconName } from '../../contract';
 import type { LucideIcon } from 'lucide-react';
 
@@ -34,4 +48,23 @@ export const icons: Record<IconName, LucideIcon> = {
   edit: PencilLine,
   refresh: RotateCw,
   back: ArrowLeft,
+};
+
+/** This theme's drawing of each category icon. */
+export const categoryIcons: Record<CategoryIconName, LucideIcon> = {
+  market: ShoppingBasket,
+  home: House,
+  bills: FileText,
+  transport: Car,
+  health: Stethoscope,
+  leisure: Ticket,
+  restaurant: Coffee,
+  shopping: Store,
+  education: BookOpen,
+  pets: Dog,
+  subscriptions: CalendarSync,
+  salary: Briefcase,
+  extra: Sparkles,
+  yield: ChartLine,
+  other: Shapes,
 };

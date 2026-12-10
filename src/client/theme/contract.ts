@@ -1,4 +1,5 @@
 import type { LucideIcon } from 'lucide-react';
+import type { CategoryIconName } from '../../shared/categories';
 
 /** Every CSS token a theme must define (TEMA-01). Components only use these, through Tailwind. */
 export const REQUIRED_TOKENS = [
@@ -73,6 +74,8 @@ export interface ThemeMeta {
 export interface ThemeDefinition {
   meta: ThemeMeta;
   icons: Record<IconName, LucideIcon>;
+  /** The drawing of each category icon (FIN-06). */
+  categoryIcons: Record<CategoryIconName, LucideIcon>;
   /** Stroke weight of this theme's icons. */
   iconStrokeWidth: number;
 }
