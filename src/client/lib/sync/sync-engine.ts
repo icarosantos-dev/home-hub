@@ -16,13 +16,11 @@ import {
   type HomeHubDatabase,
   type OutboxEntry,
   type SyncTableName,
+  CURSOR_KEY,
+  CURSOR_TABLES_KEY,
+  EPOCH_KEY,
 } from '../db/database';
 
-const CURSOR_KEY = 'cursor';
-/** Meta key of the tables the cursor covers: the ones the server was sending when it was saved. */
-export const CURSOR_TABLES_KEY = 'cursorTables';
-/** Meta key of the epoch last pulled from; it exists once a pull finished and is removed when the device is cleared. */
-export const EPOCH_KEY = 'epoch';
 /** Times one run may start the download over (a restore seen twice in a row is a server problem, not ours). */
 const MAX_RESTARTS = 2;
 

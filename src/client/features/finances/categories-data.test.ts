@@ -95,6 +95,20 @@ describe('FIN-06: default categories on the device', () => {
     expect(server.row('categories', MARKET)).toMatchObject({ name: 'Feira' });
   });
 
+  it('does not create again one the server refused, which would loop forever', async () => {
+    await sync(phoneA);
+    for (const each of DEFAULT_CATEGORIES) {
+      server.failingWrites.add(defaultCategoryId(HOUSEHOLD, each));
+    }
+    await ensure(phoneA);
+    await sync(phoneA);
+
+    await ensure(phoneA);
+
+    expect(await phoneA.outbox.count()).toBe(0);
+    expect(await phoneA.unsent.count()).toBe(DEFAULT_CATEGORIES.length);
+  });
+
   it('after signing out, waits for a new download before creating them', async () => {
     await sync(phoneA);
     await clearDeviceForSignOut(phoneA);

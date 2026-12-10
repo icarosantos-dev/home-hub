@@ -7,8 +7,7 @@ import {
 import { cleanName } from '../../../shared/names';
 import { GENERATED_CLIENT_UPDATED_AT } from '../../../shared/sync-clock';
 import { newId } from '../../lib/db/new-id';
-import { db, type LocalRecord } from '../../lib/db/database';
-import { EPOCH_KEY } from '../../lib/sync/sync-engine';
+import { db, EPOCH_KEY, type LocalRecord } from '../../lib/db/database';
 import { deleteRecord, saveGeneratedRecord, saveRecord } from '../../lib/db/outbox';
 
 /** What the item form saves: the four fields of COMP-02. */
@@ -49,7 +48,7 @@ function itemFields(draft: ItemDraft): Record<string, unknown> {
  * sign-out that clears the device at the same moment is never followed by a stray list.
  */
 export async function ensureFixedLists(householdId: string, now: Date): Promise<void> {
-  await db.transaction('rw', [db.shopping_lists, db.outbox, db.meta], async () => {
+  await db.transaction('rw', [db.shopping_lists, db.outbox, db.unsent, db.meta], async () => {
     if ((await db.meta.get(EPOCH_KEY)) === undefined) return;
     for (const { key, name } of FIXED_LISTS) {
       await saveGeneratedRecord(

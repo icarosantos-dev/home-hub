@@ -50,6 +50,7 @@ export async function saveRecord(
 /**
  * Creates a record the app makes on its own (like the fixed shopping lists) unless the device already has it.
  * It carries a fixed old `client_updated_at`, so an edit made by a person, here or on another phone, always wins.
+ * One the server refused is not made again while it waits in the not-sent list, or it would be resent forever.
  * Returns whether it was created.
  */
 export async function saveGeneratedRecord(
@@ -60,8 +61,10 @@ export async function saveGeneratedRecord(
   database: HomeHubDatabase = db,
 ): Promise<boolean> {
   const records = recordsOf(table, database);
-  return database.transaction('rw', [records, database.outbox], async () => {
+  const { outbox, unsent } = database;
+  return database.transaction('rw', [records, outbox, unsent], async () => {
     if ((await records.get(fields.id)) !== undefined) return false;
+    if ((await unsent.filter((entry) => entry.recordId === fields.id).count()) > 0) return false;
     const record: LocalRecord = {
       created_at: now.toISOString(),
       ...fields,
