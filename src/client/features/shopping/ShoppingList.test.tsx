@@ -364,7 +364,10 @@ describe('shopping list screen', () => {
     fireEvent.pointerUp(row, { pointerId: 1, clientX: 120, clientY: 12 });
 
     expect(await screen.findByText(copy.itemDeleted)).toBeTruthy();
-    expect(screen.queryByRole('button', { name: copy.editItem('Leite') })).toBeNull();
+    // The toast can show before the live query has redrawn the list.
+    await waitFor(() =>
+      expect(screen.queryByRole('button', { name: copy.editItem('Leite') })).toBeNull(),
+    );
 
     const bought = screen
       .getByRole('button', { name: copy.editItem('Pão') })
