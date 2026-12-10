@@ -36,6 +36,8 @@ O app fica em cache no celular e pode ficar dias sem atualizar, enquanto o servi
 - **Migrations só adicionam**: novas tabelas e novas colunas opcionais (ou com valor padrão). Nunca renomear nem apagar coluna ou tabela; o que ficar sem uso continua lá. Assim um app um pouco antigo continua funcionando.
 - `MIN_CLIENT_SCHEMA` só sobe quando uma mudança realmente quebraria o app antigo (ex.: campo novo obrigatório).
 
+- **Tabela nova num app já em uso:** o app antigo ignora a tabela que não conhece, mas avança o cursor por cima das linhas dela. Por isso o cliente guarda no `meta` quais tabelas o cursor cobre (`cursorTables`, só as que o servidor mandou) e, se faltar alguma das que ele conhece, baixa tudo de novo desde o zero. A `outbox` não é tocada.
+
 ## Edições simultâneas
 - Regra única: **vale a edição mais recente feita pela pessoa** (`client_updated_at`, sempre maior que o do registro que o aparelho já conhece), registro por registro, mesmo que chegue antes ao servidor a edição mais antiga. Sem tela de conflito nem aviso: com 2 pessoas, editar o mesmo registro ao mesmo tempo é raro.
 - Exceção: **exclusão é definitiva**. Alteração que chegue depois para um registro excluído é ignorada.

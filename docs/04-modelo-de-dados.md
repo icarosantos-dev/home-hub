@@ -65,6 +65,9 @@ Não existe tabela de convites: contas só nascem pelo script do dono.
 Fases indicadas por tabela/coluna. Colunas de fases futuras só entram na migration da fase correspondente.
 
 **accounts** (fase 3) — comuns + `name`, `type` (`checking|savings|wallet|other`), `opening_balance_cents` (INTEGER, pode ser negativo), `opening_date`, `color`, `sort_order`, `archived_at`.
+- **Arquivar, nunca excluir:** o servidor responde `ignored` (com `current`) a um `delete` de conta.
+- `color` é nula ou uma das 8 cores de `src/shared/member-colors.ts`, e `sort_order` vai de 0 a 10.000. A tela da FIN-01 ainda não edita nenhuma das duas (grava nula e 0; a ordem é por posição e depois nome).
+- `opening_balance_cents` vai de −R$ 1 bilhão a +R$ 1 bilhão (`MAX_AMOUNT_CENTS`, SEG-02).
 
 **categories** (fase 3) — comuns + `name`, `kind` (`'expense'|'income'`), `icon`, `color`, `sort_order`, `archived_at`. Sem subcategorias.
 Seed: despesas — Mercado, Moradia, Contas da casa, Transporte, Saúde, Lazer, Restaurantes, Compras, Educação, Pets, Assinaturas, Outros; receitas — Salário, Extra, Rendimentos, Outros.

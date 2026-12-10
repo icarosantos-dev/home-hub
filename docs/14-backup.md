@@ -17,6 +17,7 @@ Abordagem simples, sem custo e sem automação extra: **exportação manual pelo
 - Nome do arquivo genérico com data (`backup-AAAA-MM-DD.json`). O app avisa que o arquivo contém dados financeiros e deve ser guardado em local seguro.
 - Lembrete discreto em Configurações (o Início ainda não existe; entra com ele) quando a última exportação **neste aparelho** tiver mais de 30 dias ou nunca tiver acontecido. A data fica no `meta` do Dexie (`lastExportAt`).
 - Implementação: `src/shared/backup-format.ts` (formato, colunas de cada tabela derivadas de `SYNC_TABLES`, validação e contagens), `backup-csv.ts`, `csv.ts` (células que começariam como fórmula levam um apóstrofo, SEG-03) e `zip.ts` (zip sem compressão, sem dependência). O cliente monta o arquivo em `src/client/features/backup/collect-backup.ts`: sincroniza, recusa se restar algo na `outbox` ou se o sync não terminou "Sincronizado", e valida o arquivo com o mesmo `parseBackup` da restauração antes de entregá-lo.
+- **Arquivos antigos continuam válidos:** uma tabela criada depois dos primeiros backups pode faltar no arquivo e é restaurada vazia (`TABLES_ADDED_LATER` em `backup-format.ts`: toda tabela nova entra ali). Faltar uma das tabelas originais, ou a contagem não bater, continua sendo erro.
 - O CSV é um arquivo por tabela com todas as colunas, em `.zip` (`backup-AAAA-MM-DD.zip`).
 
 ## Restauração
