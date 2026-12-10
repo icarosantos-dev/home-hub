@@ -84,6 +84,22 @@ describe('SyncManager', () => {
     manager.stop();
   });
 
+  it('SYNC-01: a request that arrives while the run is wrapping up is not dropped', async () => {
+    const { manager, run } = makeManager();
+    const heldDeletes = database.outbox.filter.bind(database.outbox);
+    // Asks for a sync exactly while the run looks for held deletes, its last step.
+    vi.spyOn(database.outbox, 'filter').mockImplementationOnce((matches) => {
+      void manager.syncNow();
+      return heldDeletes(matches);
+    });
+
+    manager.start();
+    await settle();
+
+    expect(run).toHaveBeenCalledTimes(2);
+    manager.stop();
+  });
+
   it('SYNC-01: waits 1 s after a change, and many changes in a row make one run', async () => {
     const { manager, run } = makeManager();
     manager.start();

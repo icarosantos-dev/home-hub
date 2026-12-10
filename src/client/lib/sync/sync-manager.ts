@@ -96,14 +96,17 @@ export class SyncManager {
     return this.current;
   }
 
-  /** Runs the engine again for as long as someone asked for another pass, then plans the held deletes. */
+  /**
+   * Runs the engine and plans the held deletes, again for as long as someone asked for another pass: a request
+   * that arrives during either step must not be lost.
+   */
   private async runUntilQuiet(): Promise<void> {
     try {
       do {
         this.again = false;
         await this.runOnce();
+        await this.scheduleHeldDeletes();
       } while (this.again);
-      await this.scheduleHeldDeletes();
     } catch {
       // A local database failure must not become an unhandled error: it counts as a failed attempt, tried again later.
       if (!this.stopped) this.handle({ kind: 'offline', failedOn: 'push' });
