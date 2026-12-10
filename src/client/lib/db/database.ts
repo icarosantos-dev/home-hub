@@ -89,6 +89,13 @@ export function syncedTables(database: HomeHubDatabase = db): Table<LocalRecord,
   return SYNC_TABLES.map((table) => recordsOf(table, database));
 }
 
+/** Meta keys of what the download keeps; signing out removes all three with the synced copy. */
+export const CURSOR_KEY = 'cursor';
+/** It exists once a pull finished. */
+export const EPOCH_KEY = 'epoch';
+/** The tables the cursor covers: the ones the server was sending when it was saved. */
+export const CURSOR_TABLES_KEY = 'cursorTables';
+
 /** Reads a small device value. */
 export async function readMeta<Value>(
   key: string,

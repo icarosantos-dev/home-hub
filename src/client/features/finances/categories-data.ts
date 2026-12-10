@@ -25,7 +25,7 @@ export async function ensureDefaultCategories(
 ): Promise<void> {
   await database.transaction(
     'rw',
-    [database.categories, database.outbox, database.meta],
+    [database.categories, database.outbox, database.unsent, database.meta],
     async () => {
       if (!(await hasDownloaded('categories', database))) return;
       for (const { key, ...category } of DEFAULT_CATEGORIES) {

@@ -1,9 +1,16 @@
 import { SYNC_TABLES } from '../../../shared/schemas/sync';
-import { db, recordsOf, type HomeHubDatabase } from './database';
+import {
+  CURSOR_KEY,
+  CURSOR_TABLES_KEY,
+  db,
+  EPOCH_KEY,
+  recordsOf,
+  type HomeHubDatabase,
+} from './database';
 import { pendingCount } from './outbox';
 
 const OWNER_KEY = 'ownerUserId';
-const SYNC_META_KEYS = ['cursor', 'epoch', 'cursorTables'];
+const SYNC_META_KEYS = [CURSOR_KEY, EPOCH_KEY, CURSOR_TABLES_KEY];
 
 export type ClaimOutcome = { kind: 'ok' } | { kind: 'blocked'; pending: number };
 export type SignOutOutcome = { kind: 'cleared' } | { kind: 'blocked'; pending: number };

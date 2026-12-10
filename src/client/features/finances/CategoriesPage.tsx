@@ -63,7 +63,7 @@ function CategoryRow({ category, onEdit }: { category: Category; onEdit: () => v
         onClick={onEdit}
       >
         <span
-          className={`${MEMBER_COLOR_CLASSES[category.color]} flex size-11 shrink-0 items-center justify-center rounded-full text-white`}
+          className={`${MEMBER_COLOR_CLASSES[category.color] ?? MEMBER_COLOR_CLASSES[NEW_CATEGORY.color]} flex size-11 shrink-0 items-center justify-center rounded-full text-white`}
         >
           <CategoryIcon name={category.icon} className="size-5" />
         </span>
