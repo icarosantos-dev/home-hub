@@ -10,6 +10,12 @@ function reasonOf(code: string): string {
   return REASONS[code] ?? ptBR.sync.unsent.reasons.UNKNOWN;
 }
 
+/** The name of the record that was refused, when it had one: the member's own text, shown as text (SEG-03). */
+function nameOf(entry: UnsentEntry): string | null {
+  const name = entry.record?.name;
+  return typeof name === 'string' ? name : null;
+}
+
 /** One refused change with a two-step dismiss (AUTH-03: only the member can empty this list). */
 function UnsentRow({ entry }: { entry: UnsentEntry }) {
   const [confirming, setConfirming] = useState(false);
@@ -18,7 +24,8 @@ function UnsentRow({ entry }: { entry: UnsentEntry }) {
   return (
     <li className="flex flex-col gap-2">
       <p className="text-sm">
-        <strong>{copy.tables[entry.table]}</strong> · {copy.operations[entry.op]}
+        <strong>{copy.tables[entry.table]}</strong>
+        {nameOf(entry) !== null && ` “${nameOf(entry)}”`} · {copy.operations[entry.op]}
         <br />
         <span className="text-muted">{reasonOf(entry.code)}</span>
       </p>

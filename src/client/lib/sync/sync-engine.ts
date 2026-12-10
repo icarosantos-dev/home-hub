@@ -130,6 +130,7 @@ async function settleBatch(
           recordId: entry.recordId,
           code: result.error?.code ?? 'UNKNOWN',
           recordedAt: deps.now().toISOString(),
+          ...(entry.record !== undefined && { record: entry.record }),
         });
       }
     }

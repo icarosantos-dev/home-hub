@@ -35,6 +35,8 @@ export interface UnsentEntry {
   recordId: string;
   code: string;
   recordedAt: string;
+  /** What an upsert tried to write, so a refused record is never lost (CLAUDE.md rule 8). */
+  record?: Record<string, unknown>;
 }
 
 /** Small values that belong to this device: cursor, epoch, owner of the queue. */
