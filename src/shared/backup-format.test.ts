@@ -58,6 +58,7 @@ function input(): BackupInput {
         { ...fullRow('shopping_items', 'i2', 3), deleted_at: '2026-02-01T00:00:00.000Z' },
       ],
       accounts: [],
+      categories: [],
     },
   };
 }
@@ -77,7 +78,12 @@ describe('backup format', () => {
 
     expect(file.formatVersion).toBe(BACKUP_FORMAT_VERSION);
     expect(file.exportedAt).toBe('2026-03-01T12:00:00.000Z');
-    expect(file.counts).toEqual({ shopping_lists: 1, shopping_items: 2, accounts: 0 });
+    expect(file.counts).toEqual({
+      shopping_lists: 1,
+      shopping_items: 2,
+      accounts: 0,
+      categories: 0,
+    });
     expect(file.tables.shopping_items.some((row) => row.deleted_at !== null)).toBe(true);
   });
 
@@ -103,7 +109,7 @@ describe('backup format', () => {
       maxServerSeq(
         buildBackup({
           ...input(),
-          tables: { shopping_lists: [], shopping_items: [], accounts: [] },
+          tables: { shopping_lists: [], shopping_items: [], accounts: [], categories: [] },
         }),
       ),
     ).toBe(0);

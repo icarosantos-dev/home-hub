@@ -20,6 +20,7 @@ function sampleFile() {
       shopping_lists: [{ ...row, id: 'l1', household_id: 'h1', server_seq: 1, name: '=cmd' }],
       shopping_items: [],
       accounts: [],
+      categories: [],
     },
   });
 }
@@ -32,6 +33,7 @@ describe('backup CSV', () => {
       'shopping_lists.csv',
       'shopping_items.csv',
       'accounts.csv',
+      'categories.csv',
     ]);
     expect(files[0]?.content.split('\r\n')[0]).toBe(BACKUP_COLUMNS.shopping_lists.join(','));
     expect(files[1]?.content).toBe(`${BACKUP_COLUMNS.shopping_items.join(',')}\r\n`);

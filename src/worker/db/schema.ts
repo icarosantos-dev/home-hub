@@ -131,3 +131,18 @@ export const accounts = sqliteTable(
   },
   (table) => [index('accounts_sync_idx').on(table.householdId, table.serverSeq)],
 );
+
+/** Expense and income categories; the kind never changes and they are archived, never deleted (FIN-06). */
+export const categories = sqliteTable(
+  'categories',
+  {
+    ...syncColumns,
+    name: text('name').notNull(),
+    kind: text('kind').notNull(),
+    icon: text('icon').notNull(),
+    color: text('color').notNull(),
+    sortOrder: integer('sort_order').notNull().default(0),
+    archivedAt: text('archived_at'),
+  },
+  (table) => [index('categories_sync_idx').on(table.householdId, table.serverSeq)],
+);

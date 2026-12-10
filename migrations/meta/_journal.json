@@ -22,6 +22,13 @@
       "when": 1796932376578,
       "tag": "0002_ambiguous_nico_minoru",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "6",
+      "when": 1796937367509,
+      "tag": "0003_sweet_rogue",
+      "breakpoints": true
     }
   ]
 }

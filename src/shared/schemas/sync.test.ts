@@ -41,7 +41,7 @@ function itemUpsert(record: Record<string, unknown> = {}): unknown {
 
 describe('SYNC_TABLES', () => {
   it('SYNC-01: lists the synced tables that exist in this phase', () => {
-    expect(SYNC_TABLES).toEqual(['shopping_lists', 'shopping_items', 'accounts']);
+    expect(SYNC_TABLES).toEqual(['shopping_lists', 'shopping_items', 'accounts', 'categories']);
   });
 });
 
@@ -179,11 +179,15 @@ describe('SYNC_UPSERT_FIELDS', () => {
       color: null,
       sort_order: 0,
       archived_at: null,
+      icon: 'other',
     };
 
     for (const table of SYNC_TABLES) {
+      // A category has kinds of its own, unlike a shopping list.
+      const own: Record<string, unknown> =
+        table === 'categories' ? { kind: 'expense', color: '#455a64' } : {};
       const record = Object.fromEntries(
-        SYNC_UPSERT_FIELDS[table].map((field) => [field, values[field]]),
+        SYNC_UPSERT_FIELDS[table].map((field) => [field, own[field] ?? values[field]]),
       );
       const parsed = mutationSchema.safeParse({ id: MUTATION_ID, table, op: 'upsert', record });
       expect(parsed.success, table).toBe(true);

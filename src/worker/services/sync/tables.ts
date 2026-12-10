@@ -54,6 +54,18 @@ ON CONFLICT(id) DO UPDATE SET updated_at = excluded.updated_at, server_seq = exc
 WHERE accounts.household_id = ? AND accounts.deleted_at IS NULL
   AND excluded.client_updated_at > accounts.client_updated_at`;
 
+/** Upserts a category. Its kind is fixed at creation, so it is not among the updated columns (FIN-06). */
+export const UPSERT_CATEGORY_SQL = `
+INSERT INTO categories (id, household_id, created_by, created_at, updated_at, server_seq,
+  updated_by, client_updated_at, deleted_at, name, kind, icon, color, sort_order, archived_at)
+VALUES (?, ?, ?, ?, ?, ${NEXT_SEQ}, ?, ?, NULL, ?, ?, ?, ?, ?, ?)
+ON CONFLICT(id) DO UPDATE SET updated_at = excluded.updated_at, server_seq = excluded.server_seq,
+  updated_by = excluded.updated_by, client_updated_at = excluded.client_updated_at,
+  name = excluded.name, icon = excluded.icon, color = excluded.color,
+  sort_order = excluded.sort_order, archived_at = excluded.archived_at
+WHERE categories.household_id = ? AND categories.deleted_at IS NULL
+  AND excluded.client_updated_at > categories.client_updated_at`;
+
 /** Soft-deletes a custom list. */
 export const DELETE_LIST_SQL = `
 UPDATE shopping_lists SET deleted_at = ?, updated_at = ?, updated_by = ?, server_seq = ${NEXT_SEQ}
@@ -104,6 +116,8 @@ export const READ_CURRENT_SQL = {
     'SELECT * FROM shopping_items WHERE household_id = ? AND id IN (SELECT value FROM json_each(?))',
   accounts:
     'SELECT * FROM accounts WHERE household_id = ? AND id IN (SELECT value FROM json_each(?))',
+  categories:
+    'SELECT * FROM categories WHERE household_id = ? AND id IN (SELECT value FROM json_each(?))',
 } as const;
 
 /** One page of a table's changes, in sequence order. */
@@ -114,6 +128,8 @@ export const READ_CHANGES_SQL = {
     'SELECT * FROM shopping_items WHERE household_id = ? AND server_seq > ? ORDER BY server_seq LIMIT ?',
   accounts:
     'SELECT * FROM accounts WHERE household_id = ? AND server_seq > ? ORDER BY server_seq LIMIT ?',
+  categories:
+    'SELECT * FROM categories WHERE household_id = ? AND server_seq > ? ORDER BY server_seq LIMIT ?',
 } as const;
 
 /** The household counter and epoch. */

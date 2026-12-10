@@ -9,3 +9,6 @@ export const MAX_BODY_BYTES = 64 * 1024;
 
 /** How long a delete waits in the outbox so the member can still undo it, in milliseconds (COMP-05, COMP-11). */
 export const UNDO_WINDOW_MS = 5000;
+
+/** Largest manual position of an account or category (SEG-02). */
+export const MAX_SORT_ORDER = 10_000;
