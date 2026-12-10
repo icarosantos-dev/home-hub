@@ -319,7 +319,10 @@ describe('shopping list screen', () => {
     await user.click(screen.getByRole('button', { name: copy.deleteItem }));
 
     expect(await screen.findByText(copy.itemDeleted)).toBeTruthy();
-    expect(screen.queryByRole('button', { name: copy.editItem('Leite') })).toBeNull();
+    // The toast can show before the live query has redrawn the list.
+    await waitFor(() =>
+      expect(screen.queryByRole('button', { name: copy.editItem('Leite') })).toBeNull(),
+    );
     await user.click(screen.getByRole('button', { name: copy.undo }));
     expect(await screen.findByRole('button', { name: copy.editItem('Leite') })).toBeTruthy();
   });
