@@ -193,6 +193,8 @@ export const ptBR = {
     invalidAmount:
       'Digite um valor maior que zero, até R$ 10 milhões, com no máximo 2 casas decimais.',
     invalidDate: 'Informe uma data válida.',
+    beforeOpening: (openingDate: string) =>
+      `Essa data é anterior à abertura da conta (${openingDate}), e o saldo não contaria o lançamento. Use uma data a partir daí.`,
     sameAccount: 'Escolha duas contas diferentes.',
     chooseCategoryFirst: 'Escolha a categoria.',
     invalidDescription: 'A descrição tem caracteres que não podem ser salvos.',

@@ -107,6 +107,15 @@ describe('defaultAccountId (FIN-02)', () => {
     expect(defaultAccountId(ACTIVE, list)).toBe('a2');
   });
 
+  it('breaks a tie of the moment it was made by the id, the same way every time', () => {
+    const list = [
+      made('t2', '2026-03-01', '2026-03-01T08:00:00.000Z', null, 'a2'),
+      made('t1', '2026-03-01', '2026-03-01T08:00:00.000Z', null, 'a3'),
+    ];
+
+    for (const order of permutations(list)) expect(defaultAccountId(ACTIVE, order)).toBe('a3');
+  });
+
   it('is the first account when nothing was made yet', () => {
     expect(defaultAccountId(ACTIVE, [])).toBe('a1');
   });

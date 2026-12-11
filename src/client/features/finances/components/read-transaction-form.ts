@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { formatCalendarDate } from '../../../../shared/date';
 import { MAX_AMOUNT_CENTS, parseCents } from '../../../../shared/money';
 import { descriptionSchema } from '../../../../shared/schemas/sync';
 import type { TransactionKind } from '../../../../shared/transactions';
@@ -27,14 +28,35 @@ function readAmount(text: string): number | null {
   return cents !== null && cents > 0 && cents <= MAX_AMOUNT_CENTS ? cents : null;
 }
 
-/** Turns what was typed into a draft the server accepts, or says which field is wrong (FIN-02..04, SEG-02). */
-export function readTransactionForm(fields: TransactionFields): TransactionReading {
+/** The day the first of the accounts used was opened, when the date is before it; else undefined. */
+function openingAfter(
+  fields: TransactionFields,
+  openingDates: Readonly<Record<string, string>>,
+): string | undefined {
+  const used =
+    fields.kind === 'transfer' ? [fields.accountId, fields.toAccountId] : [fields.accountId];
+  return used
+    .map((id) => openingDates[id])
+    .find((opening) => opening !== undefined && fields.date < opening);
+}
+
+/**
+ * Turns what was typed into a draft the server accepts, or says which field is wrong (FIN-02..04, SEG-02).
+ * A date before the account was opened is refused: the balance starts at that day and would ignore it.
+ */
+export function readTransactionForm(
+  fields: TransactionFields,
+  openingDates: Readonly<Record<string, string>>,
+): TransactionReading {
   const copy = ptBR.transactions;
   const amount = readAmount(fields.amount);
   if (amount === null) return { ok: false, message: copy.invalidAmount };
   if (!z.iso.date().safeParse(fields.date).success) {
     return { ok: false, message: copy.invalidDate };
   }
+  const opening = openingAfter(fields, openingDates);
+  if (opening !== undefined)
+    return { ok: false, message: copy.beforeOpening(formatCalendarDate(opening)) };
   const isTransfer = fields.kind === 'transfer';
   if (isTransfer && fields.toAccountId === fields.accountId) {
     return { ok: false, message: copy.sameAccount };

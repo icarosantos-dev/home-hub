@@ -329,6 +329,40 @@ describe('transactions screen', () => {
     expect(await stored()).toEqual([]);
   });
 
+  it('FIN-02: does not save a date before the account existed, since the balance would ignore it', async () => {
+    await seedHousehold();
+    renderFinances();
+    const form = await openNewTransaction();
+    await userEvent.type(within(form).getByLabelText(copy.amount), '10');
+    await userEvent.selectOptions(within(form).getByLabelText(copy.category), MARKET);
+    await userEvent.clear(within(form).getByLabelText(copy.date));
+    await userEvent.type(within(form).getByLabelText(copy.date), '2026-02-28');
+
+    await userEvent.click(within(form).getByRole('button', { name: copy.save }));
+
+    expect(within(form).getByRole('alert').textContent).toBe(copy.beforeOpening('01/03/2026'));
+    expect(await stored()).toEqual([]);
+  });
+
+  it('FIN-04: a transfer to an account put away leaves the total, as archiving it already does', async () => {
+    await seedHousehold();
+    await seedAccount('0192f0a0-0000-7000-8000-0000000000a3', 'Antiga', {
+      archived_at: '2026-03-05T00:00:00.000Z',
+    });
+    await seedTransaction('0192f0a0-0000-7000-8000-000000000f01', {
+      kind: 'transfer',
+      to_account_id: '0192f0a0-0000-7000-8000-0000000000a3',
+      category_id: null,
+      description: null,
+      amount_cents: 4_000,
+    });
+    renderFinances();
+
+    const total = await screen.findByTestId('accounts-total');
+
+    await waitFor(() => expect(plain(total)).toContain('R$ 160,00'));
+  });
+
   it('FIN-05: lists the latest first, with what each one is, and tells the empty list', async () => {
     await seedHousehold();
     renderFinances();

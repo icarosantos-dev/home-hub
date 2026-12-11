@@ -114,6 +114,9 @@ export function TransactionForm({
   const [fields, setFields] = useState(initial);
   const [problem, setProblem] = useState<string | null>(null);
   const isTransfer = fields.kind === 'transfer';
+  const openingDates = Object.fromEntries(
+    accounts.map((account) => [account.id, account.opening_date]),
+  );
   const accountList = accountOptions(accounts, [fields.accountId, fields.toAccountId]).map(
     (account) => ({ value: account.id, text: account.name }),
   );
@@ -132,7 +135,7 @@ export function TransactionForm({
   /** Saves the form when every field is valid, else says what is wrong. */
   function submit(event: FormEvent) {
     event.preventDefault();
-    const reading = readTransactionForm(fields);
+    const reading = readTransactionForm(fields, openingDates);
     if (reading.ok) onSubmit(reading.draft);
     else setProblem(reading.message);
   }
