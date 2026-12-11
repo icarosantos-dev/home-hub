@@ -1,5 +1,5 @@
 import { MEMBER_COLORS } from './member-colors';
-import { normalizeName } from './names';
+import { cleanName, normalizeName } from './names';
 import { uuidV5 } from './uuid';
 
 /** Longest tag name accepted: short enough for a chip on a 360 px screen (FIN-07, SEG-02). */
@@ -82,4 +82,27 @@ export function suggestTags(
     .filter((tag) => !tag.name_key.startsWith(wanted) && tag.name_key.includes(wanted))
     .sort(byName);
   return [...starting, ...containing].slice(0, limit);
+}
+
+/** Why a typed tag was not added. */
+export type TagRefusal = 'too_long' | 'too_many' | 'invalid';
+
+/** The tag names after a typed one is added, or why it could not be. */
+export type AddedTag = { ok: true; names: string[] } | { ok: false; reason: TagRefusal };
+
+const CONTROL_CHARACTERS = /\p{Cc}/u;
+
+/**
+ * Adds what was typed to the chosen tag names (FIN-07, SEG-02). A blank text and a tag already chosen (same key) change
+ * nothing; a name over {@link MAX_TAG_NAME_LENGTH}, with control characters, or an eleventh tag is refused.
+ */
+export function addTagName(names: readonly string[], typed: string): AddedTag {
+  const name = cleanName(typed);
+  if (name === '') return { ok: true, names: [...names] };
+  if (CONTROL_CHARACTERS.test(name)) return { ok: false, reason: 'invalid' };
+  if (name.length > MAX_TAG_NAME_LENGTH) return { ok: false, reason: 'too_long' };
+  const key = tagKey(name);
+  if (names.some((each) => tagKey(each) === key)) return { ok: true, names: [...names] };
+  if (names.length >= MAX_TAGS_PER_TRANSACTION) return { ok: false, reason: 'too_many' };
+  return { ok: true, names: [...names, name] };
 }

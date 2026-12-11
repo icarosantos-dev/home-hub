@@ -1,17 +1,20 @@
 import type { Account } from '../../../../shared/accounts';
 import type { Card } from '../../../../shared/cards';
 import type { Category } from '../../../../shared/categories';
+import { parseTagIds, visibleTags, type Tag } from '../../../../shared/tags';
 import { formatCalendarDate } from '../../../../shared/date';
 import { formatCents } from '../../../../shared/money';
 import { formatInvoiceMonth } from '../../../../shared/invoice';
 import type { Transaction } from '../../../../shared/transactions';
 import { ptBR } from '../../../i18n/pt-BR';
+import { TagChip } from './TagChip';
 
 interface TransactionListProps {
   transactions: readonly Transaction[];
   accounts: readonly Account[];
   cards: readonly Card[];
   categories: readonly Category[];
+  tags: readonly Tag[];
   onEdit: (transaction: Transaction) => void;
 }
 
@@ -36,11 +39,13 @@ interface TransactionRowProps {
   label: string;
   /** The account, or "origin → destination" for a transfer. */
   where: string;
+  /** The tags to show, already without the archived and unknown ones. */
+  tags: readonly Tag[];
   onEdit: () => void;
 }
 
 /** One transaction: what it is, when and where, and its amount; a tap opens the edit form. */
-function TransactionRow({ transaction, label, where, onEdit }: TransactionRowProps) {
+function TransactionRow({ transaction, label, where, tags, onEdit }: TransactionRowProps) {
   return (
     <li className="bg-surface shadow-card rounded-card">
       <button
@@ -54,6 +59,13 @@ function TransactionRow({ transaction, label, where, onEdit }: TransactionRowPro
           <span className="text-muted text-sm">
             {formatCalendarDate(transaction.date)} · {where}
           </span>
+          {tags.length > 0 && (
+            <span className="mt-1 flex flex-wrap gap-1.5">
+              {tags.map((tag) => (
+                <TagChip key={tag.id} tag={tag} />
+              ))}
+            </span>
+          )}
         </span>
         <span
           className={`shrink-0 font-bold tabular-nums ${transaction.kind === 'expense' || transaction.kind === 'card_payment' ? 'text-attention' : ''}`}
@@ -71,6 +83,7 @@ export function TransactionList({
   accounts,
   cards,
   categories,
+  tags,
   onEdit,
 }: TransactionListProps) {
   /** The name of an account, empty when the id is not one of this device's accounts. */
@@ -101,6 +114,7 @@ export function TransactionList({
           transaction={transaction}
           label={transactionLabel(transaction, categories)}
           where={whereOf(transaction)}
+          tags={visibleTags(parseTagIds(transaction.tag_ids ?? '[]'), tags)}
           onEdit={() => onEdit(transaction)}
         />
       ))}
