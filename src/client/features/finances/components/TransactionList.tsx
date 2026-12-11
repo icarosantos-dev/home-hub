@@ -56,7 +56,7 @@ function TransactionRow({ transaction, label, where, onEdit }: TransactionRowPro
           </span>
         </span>
         <span
-          className={`shrink-0 font-bold tabular-nums ${transaction.kind === 'expense' ? 'text-attention' : ''}`}
+          className={`shrink-0 font-bold tabular-nums ${transaction.kind === 'expense' || transaction.kind === 'card_payment' ? 'text-attention' : ''}`}
         >
           {signedAmount(transaction)}
         </span>

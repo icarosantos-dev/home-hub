@@ -212,8 +212,10 @@ export function TransactionForm({
       change({ accountId: id, cardId: '', invoiceMonth: '', invoiceCorrected: false });
       return;
     }
-    const choice = invoiceAfterChange(card, fields.date, { month: null, corrected: false }, true);
-    change({ cardId: id, invoiceMonth: choice.month ?? '', invoiceCorrected: false });
+    const month = COMPLETE_DATE.test(fields.date)
+      ? invoiceAfterChange(card, fields.date, { month: null, corrected: false }, true).month
+      : null;
+    change({ cardId: id, invoiceMonth: month ?? '', invoiceCorrected: false });
   }
 
   /** Changes the date; a card purchase follows it to its invoice unless a person picked the month. */
@@ -276,7 +278,7 @@ export function TransactionForm({
           onChange={(accountId) => change({ accountId })}
         />
       )}
-      {chosenCard !== null && isExpense && (
+      {chosenCard !== null && isExpense && COMPLETE_DATE.test(fields.date) && (
         <SelectField
           label={copy.invoice}
           value={fields.invoiceMonth}

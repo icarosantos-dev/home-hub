@@ -251,6 +251,7 @@ export const ptBR = {
       moreThanDue: (left: string) =>
         `Esse valor é maior que o que falta (${left}). Pode salvar mesmo assim.`,
       save: 'Registrar pagamento',
+      chooseInvoice: 'Escolha a fatura a pagar.',
       invalidAmount:
         'Digite um valor maior que zero, até R$ 10 milhões, com no máximo 2 casas decimais.',
       invalidDate: 'Informe uma data válida.',
