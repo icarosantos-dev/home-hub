@@ -1,5 +1,5 @@
-import { ptBR } from '../../../i18n/pt-BR';
-import type { UndoOffer } from '../hooks/useUndo';
+import type { UndoOffer } from '../../hooks/useUndo';
+import { ptBR } from '../../i18n/pt-BR';
 
 interface UndoToastProps {
   offer: UndoOffer | null;
@@ -17,7 +17,7 @@ export function UndoToast({ offer, onUndo }: UndoToastProps) {
       <span>{offer.message}</span>
       {offer.undo !== undefined && (
         <button type="button" className="min-h-11 px-3 font-bold underline" onClick={onUndo}>
-          {ptBR.shopping.undo}
+          {ptBR.common.undo}
         </button>
       )}
     </div>

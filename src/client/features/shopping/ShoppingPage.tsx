@@ -6,9 +6,9 @@ import { ptBR } from '../../i18n/pt-BR';
 import { undoDelete } from '../../lib/db/outbox';
 import { Icon } from '../../theme/Icon';
 import { ListNameForm } from './components/ListNameForm';
-import { UndoToast } from './components/UndoToast';
+import { UndoToast } from '../../components/ui/UndoToast';
 import { useAllItems, useLists } from './hooks/useShopping';
-import { useUndo } from './hooks/useUndo';
+import { useUndo } from '../../hooks/useUndo';
 import { createList, removeList, renameList } from './shopping-data';
 
 type Editing =
