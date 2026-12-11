@@ -65,6 +65,7 @@ describe('/api/sync', () => {
         shopping_items: [],
         accounts: [],
         categories: [],
+        credit_cards: [],
         transactions: [],
       },
       hasMore: false,

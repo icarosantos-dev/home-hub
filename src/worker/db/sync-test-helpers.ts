@@ -9,6 +9,7 @@ const SELECT_BY_ID: Record<SyncTable, string> = {
   shopping_items: 'SELECT * FROM shopping_items WHERE id = ?',
   accounts: 'SELECT * FROM accounts WHERE id = ?',
   categories: 'SELECT * FROM categories WHERE id = ?',
+  credit_cards: 'SELECT * FROM credit_cards WHERE id = ?',
   transactions: 'SELECT * FROM transactions WHERE id = ?',
 };
 
@@ -181,6 +182,29 @@ export function categoryUpsert(
       kind: 'expense',
       icon: 'market',
       color: '#00796b',
+      ...overrides,
+    },
+  };
+}
+
+/** An upsert mutation for a credit card paid from the household's first account, as the client sends it. */
+export function cardUpsert(
+  mutationNumber: number,
+  cardNumber: number,
+  overrides: Record<string, unknown> = {},
+): Record<string, unknown> {
+  return {
+    id: id(mutationNumber),
+    table: 'credit_cards',
+    op: 'upsert',
+    record: {
+      id: id(cardNumber),
+      created_at: EARLIER,
+      client_updated_at: LATER,
+      name: 'Cartão A',
+      closing_day: 10,
+      due_day: 20,
+      payment_account_id: id(20),
       ...overrides,
     },
   };

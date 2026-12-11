@@ -37,6 +37,7 @@ describe('FIN-02..05: transaction contract', () => {
         to_account_id: null,
         card_id: null,
         invoice_month: null,
+        invoice_corrected: 0,
         reported_balance_cents: null,
         tag_ids: '[]',
         description: null,
@@ -75,9 +76,6 @@ describe('FIN-02..05: transaction contract', () => {
 
   it.each([
     ['an adjustment, which comes with FIN-08', { kind: 'adjustment' }],
-    ['a card payment, which comes with the cards', { kind: 'card_payment' }],
-    ['a card, which comes with the cards', { card_id: ID }],
-    ['an invoice month', { invoice_month: '2026-03' }],
     ['a reported balance', { reported_balance_cents: 100 }],
     ['tags, which come with FIN-07', { tag_ids: '["x"]' }],
     ['a planned status, which comes in phase 6', { status: 'planned' }],
@@ -125,5 +123,75 @@ describe('FIN-02..05: transaction contract', () => {
     expect(accepts({ category_id: "1' OR '1'='1" })).toBe(false);
     expect(accepts({ member_id: '' })).toBe(false);
     expect(accepts({ member_id: 'x'.repeat(65) })).toBe(false);
+  });
+});
+
+const CARD = '0192f0a0-0000-7000-8000-0000000000b1';
+
+describe('FIN-11, FIN-12: card purchase contract', () => {
+  const purchase = { card_id: CARD, invoice_month: '2026-04' };
+
+  it('accepts an expense on a card with its invoice month', () => {
+    expect(accepts(purchase)).toBe(true);
+  });
+
+  it('accepts a purchase whose invoice a person picked by hand', () => {
+    expect(mutationSchema.parse(upsert({ ...purchase, invoice_corrected: 1 }))).toMatchObject({
+      record: { invoice_corrected: 1 },
+    });
+  });
+
+  it('accepts a record from an app that does not know the correction mark yet (queued before the update)', () => {
+    expect(mutationSchema.parse(upsert(purchase))).toMatchObject({
+      record: { invoice_corrected: 0 },
+    });
+  });
+
+  it.each([
+    ['a card without an invoice month', { card_id: CARD }],
+    ['an invoice month without a card', { invoice_month: '2026-04' }],
+    ['a correction mark without a card', { invoice_corrected: 1 }],
+    ['an income on a card', { kind: 'income', ...purchase }],
+    [
+      'a transfer on a card',
+      { kind: 'transfer', to_account_id: OTHER_ACCOUNT, category_id: null, ...purchase },
+    ],
+    ['a month that does not exist', { ...purchase, invoice_month: '2026-13' }],
+    ['a month with a day', { ...purchase, invoice_month: '2026-04-01' }],
+    ['a month with one digit', { ...purchase, invoice_month: '2026-4' }],
+    ['a month before the supported years', { ...purchase, invoice_month: '1999-12' }],
+    ['a month after the supported years', { ...purchase, invoice_month: '2101-01' }],
+    ['a correction mark that is not 0 or 1', { ...purchase, invoice_corrected: 2 }],
+    ['a card that is not an id', { ...purchase, card_id: 'cartao' }],
+  ])('SEG-02: refuses %s', (_label, overrides) => {
+    expect(accepts(overrides)).toBe(false);
+  });
+
+  it('accepts the first and the last supported invoice month', () => {
+    expect(accepts({ ...purchase, invoice_month: '2000-01' })).toBe(true);
+    expect(accepts({ ...purchase, invoice_month: '2100-12' })).toBe(true);
+  });
+});
+
+describe('FIN-15: invoice payment contract', () => {
+  const payment = {
+    kind: 'card_payment',
+    card_id: CARD,
+    invoice_month: '2026-04',
+    category_id: null,
+  };
+
+  it('accepts a payment from an account to the invoice of a card', () => {
+    expect(accepts(payment)).toBe(true);
+  });
+
+  it.each([
+    ['a payment without a card', { ...payment, card_id: null }],
+    ['a payment without an invoice month', { ...payment, invoice_month: null }],
+    ['a payment with a category', { ...payment, category_id: CATEGORY }],
+    ['a payment with a destination account', { ...payment, to_account_id: OTHER_ACCOUNT }],
+    ['a payment with a correction mark', { ...payment, invoice_corrected: 1 }],
+  ])('SEG-02: refuses %s', (_label, overrides) => {
+    expect(accepts(overrides)).toBe(false);
   });
 });

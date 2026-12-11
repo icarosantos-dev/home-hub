@@ -39,7 +39,7 @@ const cellSchema = z.union([
 function rowSchemaFor(table: SyncTable) {
   const columns = BACKUP_COLUMNS[table];
   return z
-    .record(z.string(), cellSchema)
+    .preprocess((row) => withLaterColumns(table, row), z.record(z.string(), cellSchema))
     .refine(
       (row) =>
         Object.keys(row).length === columns.length && columns.every((column) => column in row),
@@ -69,8 +69,23 @@ const householdSchema = z.strictObject({
 const TABLES_ADDED_LATER: ReadonlySet<SyncTable> = new Set<SyncTable>([
   'accounts',
   'categories',
+  'credit_cards',
   'transactions',
 ]);
+
+/** Columns a table gained after files were already made, with the value an older file's rows get. */
+const COLUMNS_ADDED_LATER: Partial<Record<SyncTable, Record<string, string | number | null>>> = {
+  transactions: { invoice_corrected: 0 },
+};
+
+/** Gives a row of an older file the columns its table gained since, so it reads like a current one. */
+function withLaterColumns(table: SyncTable, row: unknown): unknown {
+  const added = COLUMNS_ADDED_LATER[table];
+  if (added === undefined || typeof row !== 'object' || row === null || Array.isArray(row)) {
+    return row;
+  }
+  return { ...added, ...row };
+}
 
 /** The rows of one table in a file. */
 function tableSchemaFor(table: SyncTable) {

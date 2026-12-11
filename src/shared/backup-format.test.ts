@@ -59,6 +59,7 @@ function input(): BackupInput {
       ],
       accounts: [],
       categories: [],
+      credit_cards: [],
       transactions: [],
     },
   };
@@ -84,6 +85,7 @@ describe('backup format', () => {
       shopping_items: 2,
       accounts: 0,
       categories: 0,
+      credit_cards: 0,
       transactions: 0,
     });
     expect(file.tables.shopping_items.some((row) => row.deleted_at !== null)).toBe(true);
@@ -101,6 +103,27 @@ describe('backup format', () => {
     expect(parseBackup(JSON.stringify(file))).toEqual(file);
   });
 
+  it('GER-05: a transaction row from a file made before the invoice correction mark gets the default', () => {
+    const file = buildBackup(input());
+    const row = fullRow('transactions', 't1', 9);
+    delete row.invoice_corrected;
+    const old = JSON.parse(JSON.stringify(file));
+    old.tables.transactions = [row];
+    old.counts.transactions = 1;
+
+    const parsed = parseBackup(JSON.stringify(old));
+
+    expect(parsed.tables.transactions[0]?.invoice_corrected).toBe(0);
+  });
+
+  it('GER-05: a file made before the cards existed parses with no cards', () => {
+    const old = JSON.parse(JSON.stringify(buildBackup(input())));
+    delete old.tables.credit_cards;
+    delete old.counts.credit_cards;
+
+    expect(parseBackup(JSON.stringify(old)).tables.credit_cards).toEqual([]);
+  });
+
   it('GER-05: a name for the file with the date and nothing personal', () => {
     expect(backupFileName(EXPORTED_AT)).toBe('backup-2026-03-01.json');
   });
@@ -116,6 +139,7 @@ describe('backup format', () => {
             shopping_items: [],
             accounts: [],
             categories: [],
+            credit_cards: [],
             transactions: [],
           },
         }),

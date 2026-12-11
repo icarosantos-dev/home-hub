@@ -67,18 +67,38 @@ WHERE categories.household_id = ? AND categories.deleted_at IS NULL
   AND excluded.client_updated_at > categories.client_updated_at`;
 
 /**
- * Upserts a transaction. The accounts, the category (of the same kind as the transaction) and the member are checked
- * here, in the same statement, to belong to the household: a reference to anything else writes nothing (SEG-06).
- * Archived accounts and categories are still accepted, because another phone may have archived them meanwhile.
+ * Upserts a card. The payment account is checked here, in the same statement, to belong to the household; an archived
+ * one is still accepted. Cards are archived through this write and never deleted (FIN-11).
+ */
+export const UPSERT_CARD_SQL = `
+INSERT INTO credit_cards (id, household_id, created_by, created_at, updated_at, server_seq,
+  updated_by, client_updated_at, deleted_at, name, closing_day, due_day, payment_account_id,
+  limit_cents, color, sort_order, archived_at)
+SELECT ?, ?, ?, ?, ?, ${NEXT_SEQ}, ?, ?, NULL, ?, ?, ?, ?, ?, ?, ?, ?
+WHERE EXISTS (SELECT 1 FROM accounts WHERE id = ? AND household_id = ?)
+ON CONFLICT(id) DO UPDATE SET updated_at = excluded.updated_at, server_seq = excluded.server_seq,
+  updated_by = excluded.updated_by, client_updated_at = excluded.client_updated_at,
+  name = excluded.name, closing_day = excluded.closing_day, due_day = excluded.due_day,
+  payment_account_id = excluded.payment_account_id, limit_cents = excluded.limit_cents,
+  color = excluded.color, sort_order = excluded.sort_order, archived_at = excluded.archived_at
+WHERE credit_cards.household_id = ? AND credit_cards.deleted_at IS NULL
+  AND excluded.client_updated_at > credit_cards.client_updated_at`;
+
+/**
+ * Upserts a transaction. The accounts, the card, the category (of the same kind as the transaction) and the member are
+ * checked here, in the same statement, to belong to the household: a reference to anything else writes nothing
+ * (SEG-06). Archived accounts, cards and categories are still accepted, because another phone may have archived them
+ * meanwhile.
  */
 export const UPSERT_TRANSACTION_SQL = `
 INSERT INTO transactions (id, household_id, created_by, created_at, updated_at, server_seq,
   updated_by, client_updated_at, deleted_at, kind, amount_cents, reported_balance_cents, date,
-  account_id, to_account_id, card_id, invoice_month, category_id, tag_ids, member_id, description,
-  notes, status)
-SELECT ?, ?, ?, ?, ?, ${NEXT_SEQ}, ?, ?, NULL, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?
+  account_id, to_account_id, card_id, invoice_month, invoice_corrected, category_id, tag_ids, member_id,
+  description, notes, status)
+SELECT ?, ?, ?, ?, ?, ${NEXT_SEQ}, ?, ?, NULL, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?
 WHERE EXISTS (SELECT 1 FROM accounts WHERE id = ? AND household_id = ?)
   AND (? IS NULL OR EXISTS (SELECT 1 FROM accounts WHERE id = ? AND household_id = ?))
+  AND (? IS NULL OR EXISTS (SELECT 1 FROM credit_cards WHERE id = ? AND household_id = ?))
   AND (? IS NULL OR EXISTS (SELECT 1 FROM categories WHERE id = ? AND household_id = ? AND kind = ?))
   AND EXISTS (SELECT 1 FROM users WHERE id = ? AND household_id = ?)
 ON CONFLICT(id) DO UPDATE SET updated_at = excluded.updated_at, server_seq = excluded.server_seq,
@@ -87,6 +107,7 @@ ON CONFLICT(id) DO UPDATE SET updated_at = excluded.updated_at, server_seq = exc
   reported_balance_cents = excluded.reported_balance_cents, date = excluded.date,
   account_id = excluded.account_id, to_account_id = excluded.to_account_id,
   card_id = excluded.card_id, invoice_month = excluded.invoice_month,
+  invoice_corrected = excluded.invoice_corrected,
   category_id = excluded.category_id, tag_ids = excluded.tag_ids, member_id = excluded.member_id,
   description = excluded.description, notes = excluded.notes, status = excluded.status
 WHERE transactions.household_id = ? AND transactions.deleted_at IS NULL
@@ -149,6 +170,8 @@ export const READ_CURRENT_SQL = {
     'SELECT * FROM accounts WHERE household_id = ? AND id IN (SELECT value FROM json_each(?))',
   categories:
     'SELECT * FROM categories WHERE household_id = ? AND id IN (SELECT value FROM json_each(?))',
+  credit_cards:
+    'SELECT * FROM credit_cards WHERE household_id = ? AND id IN (SELECT value FROM json_each(?))',
   transactions:
     'SELECT * FROM transactions WHERE household_id = ? AND id IN (SELECT value FROM json_each(?))',
 } as const;
@@ -163,6 +186,8 @@ export const READ_CHANGES_SQL = {
     'SELECT * FROM accounts WHERE household_id = ? AND server_seq > ? ORDER BY server_seq LIMIT ?',
   categories:
     'SELECT * FROM categories WHERE household_id = ? AND server_seq > ? ORDER BY server_seq LIMIT ?',
+  credit_cards:
+    'SELECT * FROM credit_cards WHERE household_id = ? AND server_seq > ? ORDER BY server_seq LIMIT ?',
   transactions:
     'SELECT * FROM transactions WHERE household_id = ? AND server_seq > ? ORDER BY server_seq LIMIT ?',
 } as const;

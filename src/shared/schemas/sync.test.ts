@@ -46,6 +46,7 @@ describe('SYNC_TABLES', () => {
       'shopping_items',
       'accounts',
       'categories',
+      'credit_cards',
       'transactions',
     ]);
   });
@@ -165,6 +166,13 @@ describe('mutationSchema', () => {
 /** Values a table needs that the generic sample does not fit. */
 const OWN_VALUES: Record<string, Record<string, unknown>> = {
   categories: { kind: 'expense', color: '#455a64' },
+  credit_cards: {
+    name: 'Cartão A',
+    closing_day: 10,
+    due_day: 20,
+    payment_account_id: ITEM_ID,
+    limit_cents: null,
+  },
   transactions: {
     kind: 'expense',
     amount_cents: 100,
@@ -173,6 +181,7 @@ const OWN_VALUES: Record<string, Record<string, unknown>> = {
     to_account_id: null,
     card_id: null,
     invoice_month: null,
+    invoice_corrected: 0,
     reported_balance_cents: null,
     category_id: LIST_ID,
     tag_ids: '[]',

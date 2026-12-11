@@ -3,6 +3,7 @@ import { beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { SQL_INJECTION_PAYLOADS } from '../../../../tests/fixtures/attack-payloads';
 import {
   accountUpsert,
+  cardUpsert,
   categoryUpsert,
   deleteMutation,
   id,
@@ -23,6 +24,8 @@ const OTHER_HOUSEHOLD_ACCOUNT = 22;
 const EXPENSE_CATEGORY = 30;
 const INCOME_CATEGORY = 31;
 const OTHER_HOUSEHOLD_CATEGORY = 32;
+const CARD = 40;
+const OTHER_HOUSEHOLD_CARD = 41;
 const TRANSACTION = 50;
 
 /** Applies a batch as a member of a household at the fixed test time. */
@@ -37,9 +40,15 @@ async function seedAccountsAndCategories() {
     accountUpsert(2, SECOND_ACCOUNT, { name: 'Poupança' }),
     categoryUpsert(3, EXPENSE_CATEGORY),
     categoryUpsert(4, INCOME_CATEGORY, { kind: 'income', name: 'Salário', icon: 'salary' }),
+    cardUpsert(7, CARD),
   ]);
   await apply(
     [accountUpsert(5, OTHER_HOUSEHOLD_ACCOUNT), categoryUpsert(6, OTHER_HOUSEHOLD_CATEGORY)],
+    'h2',
+    'u2',
+  );
+  await apply(
+    [cardUpsert(8, OTHER_HOUSEHOLD_CARD, { payment_account_id: id(OTHER_HOUSEHOLD_ACCOUNT) })],
     'h2',
     'u2',
   );
@@ -285,5 +294,149 @@ describe('transactions in the sync', () => {
 
     expect(results[0]).toMatchObject({ status: 'rejected', error: { code: 'VALIDATION_ERROR' } });
     expect(results[1]?.status).toBe('applied');
+  });
+
+  describe('cards (FIN-11, FIN-12, FIN-15)', () => {
+    const purchase = { card_id: id(CARD), invoice_month: '2026-04' };
+    const payment = {
+      kind: 'card_payment',
+      card_id: id(CARD),
+      invoice_month: '2026-04',
+      category_id: null,
+    };
+
+    it('FIN-12: saves a card purchase with its invoice month and the card payment account', async () => {
+      const { results } = await apply([transactionUpsert(10, TRANSACTION, purchase)]);
+
+      expect(results[0]?.status).toBe('applied');
+      expect(await rowOf('transactions', id(TRANSACTION))).toMatchObject({
+        kind: 'expense',
+        account_id: id(ACCOUNT),
+        card_id: id(CARD),
+        invoice_month: '2026-04',
+        invoice_corrected: 0,
+      });
+    });
+
+    it('FIN-11: keeps the mark of an invoice a person picked by hand', async () => {
+      await apply([transactionUpsert(10, TRANSACTION, { ...purchase, invoice_corrected: 1 })]);
+
+      expect(await rowOf('transactions', id(TRANSACTION))).toMatchObject({ invoice_corrected: 1 });
+    });
+
+    it('FIN-11: accepts a queued write of an older app, which has no correction mark', async () => {
+      const { results } = await apply([transactionUpsert(10, TRANSACTION)]);
+
+      expect(results[0]?.status).toBe('applied');
+      expect(await rowOf('transactions', id(TRANSACTION))).toMatchObject({ invoice_corrected: 0 });
+    });
+
+    it('FIN-11: an edit can move a purchase to another invoice or take it off the card', async () => {
+      await apply([
+        transactionUpsert(10, TRANSACTION, {
+          ...purchase,
+          client_updated_at: '2026-01-01T09:00:00.000Z',
+        }),
+      ]);
+
+      await apply([
+        transactionUpsert(11, TRANSACTION, {
+          ...purchase,
+          invoice_month: '2026-05',
+          invoice_corrected: 1,
+        }),
+      ]);
+      expect(await rowOf('transactions', id(TRANSACTION))).toMatchObject({
+        invoice_month: '2026-05',
+        invoice_corrected: 1,
+      });
+      await apply([
+        transactionUpsert(12, TRANSACTION, { client_updated_at: '2026-01-01T11:30:00.000Z' }),
+      ]);
+      expect(await rowOf('transactions', id(TRANSACTION))).toMatchObject({
+        card_id: null,
+        invoice_month: null,
+        invoice_corrected: 0,
+      });
+    });
+
+    it('FIN-15: saves an invoice payment from an account to the invoice of a card', async () => {
+      const { results } = await apply([transactionUpsert(10, TRANSACTION, payment)]);
+
+      expect(results[0]?.status).toBe('applied');
+      expect(await rowOf('transactions', id(TRANSACTION))).toMatchObject({
+        kind: 'card_payment',
+        account_id: id(ACCOUNT),
+        card_id: id(CARD),
+        invoice_month: '2026-04',
+        category_id: null,
+      });
+    });
+
+    it('FIN-11: accepts a purchase and a payment on a card the other phone archived meanwhile', async () => {
+      await apply([
+        cardUpsert(9, CARD, { archived_at: LATER, client_updated_at: '2026-01-01T11:30:00.000Z' }),
+      ]);
+
+      const { results } = await apply([
+        transactionUpsert(10, TRANSACTION, purchase),
+        transactionUpsert(11, TRANSACTION + 1, payment),
+      ]);
+
+      expect(results.map((each) => each.status)).toEqual(['applied', 'applied']);
+    });
+
+    it('FIN-11: a purchase can use a card created in the same batch', async () => {
+      const { results } = await apply([
+        cardUpsert(9, 43),
+        transactionUpsert(10, TRANSACTION, { ...purchase, card_id: id(43) }),
+      ]);
+
+      expect(results.map((each) => each.status)).toEqual(['applied', 'applied']);
+    });
+
+    it.each([
+      [
+        'a purchase on a card of another household',
+        purchase,
+        { card_id: id(OTHER_HOUSEHOLD_CARD) },
+      ],
+      ['a purchase on a card that does not exist', purchase, { card_id: id(99) }],
+      ['a payment to a card of another household', payment, { card_id: id(OTHER_HOUSEHOLD_CARD) }],
+      ['a payment to a card that does not exist', payment, { card_id: id(99) }],
+      [
+        'a payment from an account of another household',
+        payment,
+        { account_id: id(OTHER_HOUSEHOLD_ACCOUNT) },
+      ],
+    ])('SEG-06: refuses %s, without saying it exists', async (_label, base, overrides) => {
+      const { results } = await apply([
+        transactionUpsert(10, TRANSACTION, { ...base, ...overrides }),
+      ]);
+
+      expect(results[0]).toEqual({
+        id: id(10),
+        status: 'rejected',
+        error: { code: 'REFERENCE_NOT_FOUND' },
+        current: null,
+      });
+      expect(await rowOf('transactions', id(TRANSACTION))).toBeNull();
+    });
+
+    it('SEG-06: an edit that points to another household’s card leaves the record as it was', async () => {
+      await apply([
+        transactionUpsert(10, TRANSACTION, {
+          ...purchase,
+          client_updated_at: '2026-01-01T09:00:00.000Z',
+        }),
+      ]);
+
+      const { results } = await apply([
+        transactionUpsert(11, TRANSACTION, { ...purchase, card_id: id(OTHER_HOUSEHOLD_CARD) }),
+      ]);
+
+      expect(results[0]?.status).not.toBe('applied');
+      expect(await rowOf('transactions', id(TRANSACTION))).toMatchObject({ card_id: id(CARD) });
+    });
   });
 });

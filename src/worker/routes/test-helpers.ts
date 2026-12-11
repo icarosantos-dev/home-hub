@@ -17,6 +17,7 @@ export interface SeedOptions {
 export async function resetDatabase(): Promise<void> {
   for (const table of [
     'transactions',
+    'credit_cards',
     'shopping_items',
     'shopping_lists',
     'accounts',

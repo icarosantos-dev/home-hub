@@ -147,7 +147,29 @@ export const categories = sqliteTable(
   (table) => [index('categories_sync_idx').on(table.householdId, table.serverSeq)],
 );
 
-/** Expenses, incomes and transfers between accounts; the columns of later blocks (cards, tags) exist already (FIN-02..05). */
+/** Credit cards with the days their invoice closes and falls due; archived, never deleted (FIN-11). */
+export const creditCards = sqliteTable(
+  'credit_cards',
+  {
+    ...syncColumns,
+    name: text('name').notNull(),
+    closingDay: integer('closing_day').notNull(),
+    dueDay: integer('due_day').notNull(),
+    paymentAccountId: text('payment_account_id')
+      .notNull()
+      .references(() => accounts.id),
+    limitCents: integer('limit_cents'),
+    color: text('color'),
+    sortOrder: integer('sort_order').notNull().default(0),
+    archivedAt: text('archived_at'),
+  },
+  (table) => [index('credit_cards_sync_idx').on(table.householdId, table.serverSeq)],
+);
+
+/**
+ * Expenses, incomes, transfers and invoice payments (FIN-02..05, FIN-11, FIN-15). A card purchase keeps the card's
+ * payment account in `account_id`, because the column cannot become optional without rebuilding the table.
+ */
 export const transactions = sqliteTable(
   'transactions',
   {
@@ -162,6 +184,7 @@ export const transactions = sqliteTable(
     toAccountId: text('to_account_id').references(() => accounts.id),
     cardId: text('card_id'),
     invoiceMonth: text('invoice_month'),
+    invoiceCorrected: integer('invoice_corrected').notNull().default(0),
     categoryId: text('category_id').references(() => categories.id),
     tagIds: text('tag_ids').notNull().default('[]'),
     memberId: text('member_id')
@@ -174,5 +197,6 @@ export const transactions = sqliteTable(
   (table) => [
     index('transactions_sync_idx').on(table.householdId, table.serverSeq),
     index('transactions_date_idx').on(table.householdId, table.date),
+    index('transactions_card_idx').on(table.householdId, table.cardId, table.invoiceMonth),
   ],
 );
