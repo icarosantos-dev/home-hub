@@ -1,6 +1,13 @@
-/** The kinds of transaction this version of the app creates (docs/04 › transactions). */
+/** The kinds of transaction the entry form offers (docs/04 › transactions). */
 export const TRANSACTION_KINDS = ['expense', 'income', 'transfer'] as const;
-export type TransactionKind = (typeof TRANSACTION_KINDS)[number];
+export type EntryKind = (typeof TRANSACTION_KINDS)[number];
+
+/** Paying (part of) a card invoice from an account: it leaves the account and is not an expense (FIN-15). */
+export const CARD_PAYMENT_KIND = 'card_payment';
+
+/** Every kind a stored transaction can have. */
+export const STORED_TRANSACTION_KINDS = [...TRANSACTION_KINDS, CARD_PAYMENT_KIND] as const;
+export type TransactionKind = (typeof STORED_TRANSACTION_KINDS)[number];
 
 /** Whether a transaction already happened (`confirmed`) or is only expected (`planned`, from phase 6). */
 export type TransactionStatus = 'confirmed' | 'planned';
@@ -12,7 +19,10 @@ export interface Transaction {
   amount_cents: number;
   /** Calendar date `YYYY-MM-DD` of the purchase or movement. */
   date: string;
-  /** Where the money leaves (expense, transfer) or arrives (income). */
+  /**
+   * Where the money leaves (expense, transfer, card payment) or arrives (income). On a card purchase it is the card's
+   * payment account at the time, kept only because the column is required: the purchase does not touch it.
+   */
   account_id: string;
   /** Where a transfer arrives; null for the other kinds. */
   to_account_id: string | null;
@@ -20,6 +30,12 @@ export interface Transaction {
   category_id: string | null;
   /** Who paid or received. */
   member_id: string;
+  /** The card of a card purchase or of an invoice payment; null otherwise. */
+  card_id?: string | null;
+  /** The invoice (`YYYY-MM`, the month it is due) a card purchase or a payment belongs to. */
+  invoice_month?: string | null;
+  /** 1 when a person picked the invoice by hand, so a later date edit keeps it (FIN-11). */
+  invoice_corrected?: 0 | 1;
   description: string | null;
   status: TransactionStatus;
   created_at: string;
@@ -44,17 +60,60 @@ function madeLastFirst(a: Transaction, b: Transaction): number {
   return a.id < b.id ? -1 : 1;
 }
 
+/** Whether a transaction was paid with a card. */
+export function isCardPurchase(transaction: Transaction): boolean {
+  return transaction.kind === 'expense' && (transaction.card_id ?? null) !== null;
+}
+
 /**
  * The account the form offers first (FIN-02): the one of the expense or income made last, if it is still in use;
- * else the first account in use. A transfer does not count, since its origin says little about daily spending.
+ * else the first account in use. A transfer, a card purchase and an invoice payment do not count, since their account
+ * says little about daily spending.
  */
 export function defaultAccountId(
   activeAccountIds: readonly string[],
   transactions: readonly Transaction[],
 ): string | null {
   const lastMade = transactions
-    .filter((each) => (each.deleted_at ?? null) === null && each.kind !== 'transfer')
+    .filter(
+      (each) =>
+        (each.deleted_at ?? null) === null &&
+        (each.kind === 'expense' || each.kind === 'income') &&
+        !isCardPurchase(each),
+    )
     .filter((each) => activeAccountIds.includes(each.account_id))
     .sort(madeLastFirst)[0];
   return lastMade?.account_id ?? activeAccountIds[0] ?? null;
+}
+
+/** What an expense is paid with: an account or a card. */
+export interface PaymentSource {
+  type: 'account' | 'card';
+  id: string;
+}
+
+/**
+ * What the expense form offers first as "Pago com" (FIN-11): the account or card of the expense made last, if it is
+ * still in use; else the first account in use.
+ */
+export function defaultPaymentSource(
+  activeAccountIds: readonly string[],
+  activeCardIds: readonly string[],
+  transactions: readonly Transaction[],
+): PaymentSource | null {
+  const lastExpense = transactions
+    .filter((each) => (each.deleted_at ?? null) === null && each.kind === 'expense')
+    .sort(madeLastFirst)
+    .map((each): PaymentSource => {
+      const cardId = each.card_id ?? null;
+      return cardId === null
+        ? { type: 'account', id: each.account_id }
+        : { type: 'card', id: cardId };
+    })
+    .find((source) =>
+      (source.type === 'card' ? activeCardIds : activeAccountIds).includes(source.id),
+    );
+  if (lastExpense) return lastExpense;
+  const firstAccount = activeAccountIds[0];
+  return firstAccount === undefined ? null : { type: 'account', id: firstAccount };
 }

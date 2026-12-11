@@ -181,3 +181,38 @@ describe('total of the accounts (FIN-01)', () => {
     expect(totalBalanceCents([CHECKING, SAVINGS], [transfer], TODAY)).toBe(150_000);
   });
 });
+
+describe('card purchases and invoice payments in the balance (FIN-12, FIN-15)', () => {
+  it('FIN-12: a card purchase does not change the balance of any account', () => {
+    const purchase = transaction({ card_id: 'k1', invoice_month: '2026-04', amount_cents: 7_000 });
+
+    expect(accountBalanceCents(CHECKING, [purchase], TODAY)).toBe(100_000);
+    expect(totalBalanceCents([CHECKING, SAVINGS], [purchase], TODAY)).toBe(150_000);
+  });
+
+  it('FIN-15: an invoice payment leaves the account it was paid from', () => {
+    const payment = transaction({
+      kind: 'card_payment',
+      card_id: 'k1',
+      invoice_month: '2026-04',
+      category_id: null,
+      amount_cents: 7_000,
+    });
+
+    expect(accountBalanceCents(CHECKING, [payment], TODAY)).toBe(93_000);
+    expect(accountBalanceCents(SAVINGS, [payment], TODAY)).toBe(50_000);
+    expect(totalBalanceCents([CHECKING, SAVINGS], [payment], TODAY)).toBe(143_000);
+  });
+
+  it('FIN-15: a deleted invoice payment is not counted', () => {
+    const payment = transaction({
+      kind: 'card_payment',
+      card_id: 'k1',
+      invoice_month: '2026-04',
+      category_id: null,
+      deleted_at: '2026-03-20T00:00:00.000Z',
+    });
+
+    expect(accountBalanceCents(CHECKING, [payment], TODAY)).toBe(100_000);
+  });
+});

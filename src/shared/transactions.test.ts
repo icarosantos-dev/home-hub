@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { defaultAccountId, transactionsNewestFirst, type Transaction } from './transactions';
+import {
+  defaultAccountId,
+  defaultPaymentSource,
+  isCardPurchase,
+  transactionsNewestFirst,
+  type Transaction,
+} from './transactions';
 
 /** A transaction with only what the order depends on. */
 function made(
@@ -133,5 +139,86 @@ describe('defaultAccountId (FIN-02)', () => {
 
   it('is nothing when there is no account', () => {
     expect(defaultAccountId([], [made('t1', '2026-03-01', '2026-03-01T08:00:00.000Z')])).toBeNull();
+  });
+});
+
+describe('card purchases and the default account (FIN-02, FIN-11)', () => {
+  it('FIN-11: tells a card purchase from an account expense, an income and a payment', () => {
+    expect(
+      isCardPurchase({ ...made('t1', '2026-03-01', '2026-03-01T08:00:00.000Z'), card_id: 'k1' }),
+    ).toBe(true);
+    expect(isCardPurchase(made('t1', '2026-03-01', '2026-03-01T08:00:00.000Z'))).toBe(false);
+    expect(
+      isCardPurchase({
+        ...made('t1', '2026-03-01', '2026-03-01T08:00:00.000Z', null, 'a1', 'card_payment'),
+        card_id: 'k1',
+      }),
+    ).toBe(false);
+  });
+
+  it('FIN-02: the default account ignores a card purchase and an invoice payment', () => {
+    const list: Transaction[] = [
+      made('t1', '2026-03-01', '2026-03-01T08:00:00.000Z', null, 'a3'),
+      { ...made('t2', '2026-03-01', '2026-03-02T08:00:00.000Z', null, 'a2'), card_id: 'k1' },
+      made('t3', '2026-03-01', '2026-03-03T08:00:00.000Z', null, 'a1', 'card_payment'),
+    ];
+
+    expect(defaultAccountId(['a1', 'a2', 'a3'], list)).toBe('a3');
+  });
+});
+
+describe('defaultPaymentSource (FIN-11)', () => {
+  const ACCOUNTS = ['a1', 'a2'];
+  const CARDS = ['k1', 'k2'];
+
+  it('is the card of the expense made last', () => {
+    const list: Transaction[] = [
+      made('t1', '2026-03-01', '2026-03-01T08:00:00.000Z', null, 'a2'),
+      { ...made('t2', '2026-03-01', '2026-03-02T08:00:00.000Z', null, 'a1'), card_id: 'k2' },
+    ];
+
+    for (const order of permutations(list)) {
+      expect(defaultPaymentSource(ACCOUNTS, CARDS, order)).toEqual({ type: 'card', id: 'k2' });
+    }
+  });
+
+  it('is the account of the expense made last', () => {
+    const list: Transaction[] = [
+      { ...made('t1', '2026-03-01', '2026-03-01T08:00:00.000Z', null, 'a1'), card_id: 'k1' },
+      made('t2', '2026-03-01', '2026-03-02T08:00:00.000Z', null, 'a2'),
+    ];
+
+    expect(defaultPaymentSource(ACCOUNTS, CARDS, list)).toEqual({ type: 'account', id: 'a2' });
+  });
+
+  it('skips an archived card, a deleted expense, an income and a payment', () => {
+    const list: Transaction[] = [
+      made('t1', '2026-03-01', '2026-03-01T08:00:00.000Z', null, 'a2'),
+      { ...made('t2', '2026-03-01', '2026-03-02T08:00:00.000Z', null, 'a1'), card_id: 'gone' },
+      {
+        ...made('t3', '2026-03-01', '2026-03-03T08:00:00.000Z', '2026-03-04T00:00:00.000Z', 'a1'),
+        card_id: 'k1',
+      },
+      made('t4', '2026-03-01', '2026-03-05T08:00:00.000Z', null, 'a1', 'income'),
+      made('t5', '2026-03-01', '2026-03-06T08:00:00.000Z', null, 'a1', 'card_payment'),
+    ];
+
+    expect(defaultPaymentSource(ACCOUNTS, CARDS, list)).toEqual({ type: 'account', id: 'a2' });
+  });
+
+  it('breaks a tie of the moment by the id, whatever the order', () => {
+    const list: Transaction[] = [
+      { ...made('t2', '2026-03-01', '2026-03-01T08:00:00.000Z', null, 'a1'), card_id: 'k2' },
+      made('t1', '2026-03-01', '2026-03-01T08:00:00.000Z', null, 'a2'),
+    ];
+
+    for (const order of permutations(list)) {
+      expect(defaultPaymentSource(ACCOUNTS, CARDS, order)).toEqual({ type: 'account', id: 'a2' });
+    }
+  });
+
+  it('is the first account when nothing was made yet, and nothing without accounts', () => {
+    expect(defaultPaymentSource(ACCOUNTS, CARDS, [])).toEqual({ type: 'account', id: 'a1' });
+    expect(defaultPaymentSource([], CARDS, [])).toBeNull();
   });
 });
