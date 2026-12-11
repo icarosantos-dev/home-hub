@@ -29,12 +29,13 @@ function nameOf(entry: UnsentEntry): string | null {
 function UnsentRow({ entry }: { entry: UnsentEntry }) {
   const [confirming, setConfirming] = useState(false);
   const copy = ptBR.sync.unsent;
+  const name = nameOf(entry);
   const buttonClass = 'bg-icon-bg text-accent min-h-11 rounded-full px-4 text-sm font-bold';
   return (
     <li className="flex flex-col gap-2">
       <p className="text-sm">
         <strong>{copy.tables[entry.table]}</strong>
-        {nameOf(entry) !== null && ` ${nameOf(entry)}`} · {copy.operations[entry.op]}
+        {name !== null && ` ${name}`} · {copy.operations[entry.op]}
         <br />
         <span className="text-muted">{reasonOf(entry.code)}</span>
       </p>

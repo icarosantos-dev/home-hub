@@ -39,7 +39,7 @@ Etapas (ver `09-roadmap.md`): **F1** básico + cartão mínimo e pagamento de fa
 
 ### F1 — Básico (fase 3)
 - **FIN-01 Contas.** Cadastrar contas (corrente, poupança, carteira, outra) com nome, tipo, saldo inicial e data do saldo inicial. Arquivar conta sem perder o histórico.
-  - Aceite: saldo da conta = (último saldo informado em ajuste, ou saldo inicial) + receitas − despesas + transferências recebidas − transferências enviadas − pagamentos de fatura com data posterior, contando só lançamentos confirmados.
+  - Aceite: saldo da conta = (último saldo informado em ajuste, ou saldo inicial) + receitas − despesas + transferências recebidas − transferências enviadas − pagamentos de fatura, contando só lançamentos confirmados. Sem ajuste, valem os movimentos **a partir do dia** da data do saldo inicial (o saldo inicial é o do início desse dia); com ajuste, valem os posteriores a ele (regra em `04-modelo-de-dados.md`).
 - **FIN-02 Despesa.** Valor, data (padrão hoje), conta **ou** cartão de pagamento, categoria, descrição opcional, etiquetas opcionais, quem pagou (padrão: eu).
   - Aceite: fluxo completo em até 3 toques após digitar o valor; teclado numérico abre automaticamente; a última conta usada vem pré-selecionada.
 - **FIN-03 Receita.** Valor, data, conta de destino, categoria de receita, quem recebeu, descrição, etiquetas.

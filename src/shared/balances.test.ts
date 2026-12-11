@@ -157,6 +157,19 @@ describe('total of the accounts (FIN-01)', () => {
     expect(totalBalanceCents([CHECKING, archived, deleted], [], TODAY)).toBe(100_000);
   });
 
+  it('FIN-04: money moved to an archived account leaves the total, like the rest of that account', () => {
+    const archived = { ...SAVINGS, archived_at: '2026-03-20T00:00:00.000Z' };
+    const transfer = transaction({
+      kind: 'transfer',
+      account_id: 'a1',
+      to_account_id: 'a2',
+      amount_cents: 20_000,
+      category_id: null,
+    });
+
+    expect(totalBalanceCents([CHECKING, archived], [transfer], TODAY)).toBe(80_000);
+  });
+
   it('FIN-04: a transfer between two active accounts leaves the total unchanged', () => {
     const transfer = transaction({
       kind: 'transfer',
