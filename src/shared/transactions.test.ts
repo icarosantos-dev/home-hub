@@ -26,7 +26,31 @@ function made(
   } satisfies Transaction;
 }
 
+/** Every order of a list, so a result that depends on the order it was given cannot pass. */
+function permutations<T>(items: readonly T[]): T[][] {
+  if (items.length <= 1) return [[...items]];
+  return items.flatMap((item, index) =>
+    permutations([...items.slice(0, index), ...items.slice(index + 1)]).map((rest) => [
+      item,
+      ...rest,
+    ]),
+  );
+}
+
 describe('transactionsNewestFirst (FIN-05)', () => {
+  it('gives the same order whatever order it receives', () => {
+    const list = [
+      made('a', '2026-03-05', '2026-03-05T20:00:00.000Z'),
+      made('b', '2026-03-05', '2026-03-05T08:00:00.000Z'),
+      made('c', '2026-03-01', '2026-03-09T08:00:00.000Z'),
+      made('d', '2026-03-05', '2026-03-05T08:00:00.000Z'),
+    ];
+
+    for (const order of permutations(list)) {
+      expect(transactionsNewestFirst(order).map((each) => each.id)).toEqual(['a', 'b', 'd', 'c']);
+    }
+  });
+
   it('orders by date, and within a day by when it was made', () => {
     const list = [
       made('old', '2026-03-01', '2026-03-01T09:00:00.000Z'),
@@ -63,6 +87,16 @@ describe('transactionsNewestFirst (FIN-05)', () => {
 
 describe('defaultAccountId (FIN-02)', () => {
   const ACTIVE = ['a1', 'a2', 'a3'];
+
+  it('gives the same answer whatever order the transactions come in', () => {
+    const list = [
+      made('t1', '2026-03-09', '2026-03-01T08:00:00.000Z', null, 'a1'),
+      made('t2', '2026-03-01', '2026-03-03T08:00:00.000Z', null, 'a3'),
+      made('t3', '2026-03-05', '2026-03-02T08:00:00.000Z', null, 'a2'),
+    ];
+
+    for (const order of permutations(list)) expect(defaultAccountId(ACTIVE, order)).toBe('a3');
+  });
 
   it('is the account of the transaction made last, whatever its date', () => {
     const list = [

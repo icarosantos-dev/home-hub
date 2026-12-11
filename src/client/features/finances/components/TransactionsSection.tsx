@@ -113,6 +113,7 @@ export function TransactionsSection(props: TransactionsSectionProps) {
     <section className="flex flex-col gap-4">
       {!hasAccount && <p className="text-muted">{copy.needAccount}</p>}
       {hasAccount && recent.length === 0 && <p className="text-muted">{copy.empty}</p>}
+      {recent.length > 0 && <h3 className="font-heading text-xl font-semibold">{copy.title}</h3>}
       {recent.length > 0 && (
         <TransactionList
           transactions={recent}
