@@ -29,6 +29,8 @@ export interface TransactionFields {
   tagNames: string[];
   /** What is typed in the tags field and not yet added; it is added on save. */
   tagTyped: string;
+  /** Ids of tags the transaction cites that are not shown (archived or unknown); they are kept on save. */
+  hiddenTagIds: string[];
 }
 
 export type TransactionReading =
@@ -118,6 +120,7 @@ export function readTransactionForm(
       invoice_month: onCard ? fields.invoiceMonth : null,
       invoice_corrected: onCard && fields.invoiceCorrected ? 1 : 0,
       tag_names: tags.names,
+      kept_tag_ids: fields.hiddenTagIds,
     },
   };
 }

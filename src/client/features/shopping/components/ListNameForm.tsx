@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import { MAX_ITEM_NAME_LENGTH } from '../../../../shared/schemas/sync';
-import { normalizeName } from '../../../../shared/shopping';
+import { normalizeName } from '../../../../shared/names';
 import { ptBR } from '../../../i18n/pt-BR';
 
 interface ListNameFormProps {

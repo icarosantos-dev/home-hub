@@ -1,5 +1,5 @@
 import { cleanName } from '../../../shared/names';
-import { tagColor, tagId, tagKey } from '../../../shared/tags';
+import { MAX_TAGS_PER_TRANSACTION, tagColor, tagId, tagKey } from '../../../shared/tags';
 import type { TransactionKind } from '../../../shared/transactions';
 import { db, type HomeHubDatabase } from '../../lib/db/database';
 import { newId } from '../../lib/db/new-id';
@@ -23,6 +23,8 @@ export interface TransactionDraft {
   invoice_corrected: 0 | 1;
   /** The names of the tags, as typed; the ones that do not exist yet are created with the transaction. */
   tag_names: string[];
+  /** Ids the transaction already cites that the form does not show (archived or unknown tags); an edit keeps them. */
+  kept_tag_ids: string[];
 }
 
 /**
@@ -66,12 +68,14 @@ async function saveWithTags(
   now: Date,
   database: HomeHubDatabase,
 ): Promise<void> {
-  const { tag_names: tagNames, ...columns } = draft;
+  const { tag_names: tagNames, kept_tag_ids: keptTagIds, ...columns } = draft;
   await database.transaction(
     'rw',
     [database.tags, database.transactions, database.outbox],
     async () => {
-      const tagIds = await ensureTags(householdId, tagNames, now, database);
+      const shown = await ensureTags(householdId, tagNames, now, database);
+      const kept = keptTagIds.filter((kept) => !shown.includes(kept));
+      const tagIds = [...shown, ...kept].slice(0, MAX_TAGS_PER_TRANSACTION);
       await saveRecord(
         'transactions',
         { id, ...extra, ...columns, tag_ids: JSON.stringify(tagIds) },

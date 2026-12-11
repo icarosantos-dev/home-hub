@@ -7,10 +7,10 @@ import {
 import {
   SUGGESTED_UNITS,
   formatAmount,
-  normalizeName,
   parseQuantity,
   type ItemTemplate,
 } from '../../../../shared/shopping';
+import { normalizeName } from '../../../../shared/names';
 import { ptBR } from '../../../i18n/pt-BR';
 import { Icon } from '../../../theme/Icon';
 import type { ItemDraft } from '../shopping-data';

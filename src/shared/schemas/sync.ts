@@ -226,6 +226,11 @@ const creditCardRecordSchema = z
   })
   .transform(withoutServerFields);
 
+/** Characters one id takes inside `tag_ids`: the 36 of a UUID, two quotes and a comma. */
+const STORED_TAG_ID_LENGTH = 36 + 3;
+/** The two brackets of the array, minus the comma the last id does not have. */
+const BRACKETS_LESS_LAST_COMMA = 2 - 1;
+
 /** A tag name a person types: not blank, short and without control characters (FIN-07, SEG-02). */
 const tagNameSchema = z
   .string()
@@ -251,7 +256,7 @@ const tagRecordSchema = z
  */
 const tagIdsSchema = z
   .string()
-  .max(MAX_TAGS_PER_TRANSACTION * 40)
+  .max(MAX_TAGS_PER_TRANSACTION * STORED_TAG_ID_LENGTH + BRACKETS_LESS_LAST_COMMA)
   .refine((stored) => {
     try {
       const parsed = z.array(idSchema).max(MAX_TAGS_PER_TRANSACTION).safeParse(JSON.parse(stored));

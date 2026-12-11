@@ -266,6 +266,23 @@ describe('FIN-07: tags on the transaction form', () => {
     await waitFor(async () => expect(await savedTagIds()).toEqual([WORKS]));
   });
 
+  it('an edit that does not touch the tags keeps the archived ones the transaction cites', async () => {
+    await seedTag(TRIP, 'Viagem');
+    await seedTag(OLD, 'Antiga', { archived_at: '2026-03-02T00:00:00.000Z' });
+    await seedTransaction([TRIP, OLD]);
+    renderFinances();
+
+    await userEvent.click(
+      await screen.findByRole('button', { name: copy.editTransaction('Feira') }),
+    );
+    const form = screen.getByRole('dialog', { name: copy.editTitle });
+    await userEvent.clear(within(form).getByLabelText(copy.amount));
+    await userEvent.type(within(form).getByLabelText(copy.amount), '30');
+    await userEvent.click(within(form).getByRole('button', { name: copy.save }));
+
+    await waitFor(async () => expect(await savedTagIds()).toEqual([TRIP, OLD]));
+  });
+
   it('the list ignores archived and unknown tags of a transaction', async () => {
     await seedTag(TRIP, 'Viagem');
     await seedTag(OLD, 'Antiga', { archived_at: '2026-03-02T00:00:00.000Z' });
