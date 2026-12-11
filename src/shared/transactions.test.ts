@@ -1,16 +1,23 @@
 import { describe, expect, it } from 'vitest';
-import { transactionsNewestFirst, type Transaction } from './transactions';
+import { defaultAccountId, transactionsNewestFirst, type Transaction } from './transactions';
 
 /** A transaction with only what the order depends on. */
-function made(id: string, date: string, createdAt: string, deletedAt: string | null = null) {
+function made(
+  id: string,
+  date: string,
+  createdAt: string,
+  deletedAt: string | null = null,
+  accountId = 'a1',
+  kind: Transaction['kind'] = 'expense',
+) {
   return {
     id,
     date,
     created_at: createdAt,
     deleted_at: deletedAt,
-    kind: 'expense',
+    kind,
     amount_cents: 100,
-    account_id: 'a1',
+    account_id: accountId,
     to_account_id: null,
     category_id: 'c1',
     member_id: 'u1',
@@ -51,5 +58,37 @@ describe('transactionsNewestFirst (FIN-05)', () => {
     ];
 
     expect(transactionsNewestFirst(list).map((each) => each.id)).toEqual(['a', 'b']);
+  });
+});
+
+describe('defaultAccountId (FIN-02)', () => {
+  const ACTIVE = ['a1', 'a2', 'a3'];
+
+  it('is the account of the transaction made last, whatever its date', () => {
+    const list = [
+      made('t1', '2026-03-09', '2026-03-01T08:00:00.000Z', null, 'a1'),
+      made('t2', '2026-03-01', '2026-03-02T08:00:00.000Z', null, 'a2'),
+    ];
+
+    expect(defaultAccountId(ACTIVE, list)).toBe('a2');
+  });
+
+  it('is the first account when nothing was made yet', () => {
+    expect(defaultAccountId(ACTIVE, [])).toBe('a1');
+  });
+
+  it('skips deleted transactions, archived accounts and the origin of a transfer', () => {
+    const list = [
+      made('t1', '2026-03-01', '2026-03-01T08:00:00.000Z', null, 'a3'),
+      made('t2', '2026-03-01', '2026-03-02T08:00:00.000Z', '2026-03-03T00:00:00.000Z', 'a2'),
+      made('t3', '2026-03-01', '2026-03-04T08:00:00.000Z', null, 'gone'),
+      made('t4', '2026-03-01', '2026-03-05T08:00:00.000Z', null, 'a1', 'transfer'),
+    ];
+
+    expect(defaultAccountId(ACTIVE, list)).toBe('a3');
+  });
+
+  it('is nothing when there is no account', () => {
+    expect(defaultAccountId([], [made('t1', '2026-03-01', '2026-03-01T08:00:00.000Z')])).toBeNull();
   });
 });

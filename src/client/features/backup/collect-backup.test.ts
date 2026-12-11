@@ -90,6 +90,7 @@ describe('collectBackup', () => {
       shopping_items: 2,
       accounts: 0,
       categories: 0,
+      transactions: 0,
     });
     expect(outcome.file.household.id).toBe('h1');
     expect(outcome.file.members.map((member) => member.email)).toEqual(['membro-a@example.com']);

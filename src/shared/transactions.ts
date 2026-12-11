@@ -37,3 +37,18 @@ function newestFirst(a: Transaction, b: Transaction): number {
 export function transactionsNewestFirst(transactions: readonly Transaction[]): Transaction[] {
   return transactions.filter((each) => (each.deleted_at ?? null) === null).sort(newestFirst);
 }
+
+/**
+ * The account the form offers first (FIN-02): the one of the expense or income made last, if it is still in use;
+ * else the first account in use. A transfer does not count, since its origin says little about daily spending.
+ */
+export function defaultAccountId(
+  activeAccountIds: readonly string[],
+  transactions: readonly Transaction[],
+): string | null {
+  const lastMade = transactions
+    .filter((each) => (each.deleted_at ?? null) === null && each.kind !== 'transfer')
+    .filter((each) => activeAccountIds.includes(each.account_id))
+    .sort((a, b) => (a.created_at < b.created_at ? 1 : -1))[0];
+  return lastMade?.account_id ?? activeAccountIds[0] ?? null;
+}

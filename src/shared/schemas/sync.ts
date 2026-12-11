@@ -191,6 +191,14 @@ const categoryRecordSchema = z
   })
   .transform(withoutServerFields);
 
+/** A description a person types: not blank, bounded and without control characters (SEG-02). */
+export const descriptionSchema = z
+  .string()
+  .trim()
+  .min(1)
+  .max(MAX_DESCRIPTION_LENGTH)
+  .refine((text) => !CONTROL_CHARACTERS.test(text));
+
 /** Adds an issue when a transaction's accounts and category do not fit its kind (docs/04 › integrity rules). */
 function checkTransactionShape(
   record: {
@@ -226,14 +234,7 @@ const transactionRecordSchema = z
     category_id: idSchema.nullable().default(null),
     tag_ids: z.literal('[]').default('[]'),
     member_id: z.string().min(1).max(MAX_USER_ID_LENGTH),
-    description: z
-      .string()
-      .trim()
-      .min(1)
-      .max(MAX_DESCRIPTION_LENGTH)
-      .refine((text) => !CONTROL_CHARACTERS.test(text))
-      .nullable()
-      .default(null),
+    description: descriptionSchema.nullable().default(null),
     notes: z.string().max(MAX_NOTE_LENGTH).nullable().default(null),
     status: z.literal('confirmed').default('confirmed'),
   })

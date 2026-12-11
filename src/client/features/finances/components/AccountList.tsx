@@ -5,11 +5,13 @@ import { ptBR } from '../../../i18n/pt-BR';
 
 interface AccountListProps {
   accounts: Account[];
+  /** What each account holds now, with its movements. */
+  balanceOf: (account: Account) => number;
   onEdit: (account: Account) => void;
 }
 
 /** The accounts in use, each with its balance; a tap opens the edit form (FIN-01). */
-export function AccountList({ accounts, onEdit }: AccountListProps) {
+export function AccountList({ accounts, balanceOf, onEdit }: AccountListProps) {
   const copy = ptBR.finances;
   return (
     <ul aria-label={copy.accounts} className="flex flex-col gap-3">
@@ -30,9 +32,9 @@ export function AccountList({ accounts, onEdit }: AccountListProps) {
             </span>
             <span
               id={`${account.id}-balance`}
-              className={`shrink-0 font-bold tabular-nums ${account.opening_balance_cents < 0 ? 'text-attention' : ''}`}
+              className={`shrink-0 font-bold tabular-nums ${balanceOf(account) < 0 ? 'text-attention' : ''}`}
             >
-              {formatCents(account.opening_balance_cents)}
+              {formatCents(balanceOf(account))}
             </span>
           </button>
         </li>
