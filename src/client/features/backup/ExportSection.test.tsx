@@ -113,6 +113,7 @@ describe('export section', () => {
       shopping_items: 0,
       accounts: 0,
       categories: 0,
+      transactions: 0,
     });
     expect(await screen.findByText(/Arquivo gerado/)).toBeTruthy();
   });
