@@ -146,8 +146,8 @@ export function TransactionsSection(props: TransactionsSectionProps) {
     } else closeAnd((now) => createTransaction(draft, now));
   }
 
-  const isPaymentEdit = editing?.kind === 'edit' && editing.transaction.kind === 'card_payment';
   const payment = editing?.kind === 'edit' ? paymentOf(editing.transaction, cards) : null;
+  const isPaymentEdit = editing?.kind === 'edit' && editing.transaction.kind === 'card_payment';
   const hasAccount = activeAccounts(accounts).length > 0;
   return (
     <section className="flex flex-col gap-4">

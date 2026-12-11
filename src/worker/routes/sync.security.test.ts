@@ -54,6 +54,7 @@ async function snapshot(): Promise<unknown> {
   const items = await env.DB.prepare('SELECT * FROM shopping_items ORDER BY id').all();
   const accounts = await env.DB.prepare('SELECT * FROM accounts ORDER BY id').all();
   const categories = await env.DB.prepare('SELECT * FROM categories ORDER BY id').all();
+  const cards = await env.DB.prepare('SELECT * FROM credit_cards ORDER BY id').all();
   const transactions = await env.DB.prepare('SELECT * FROM transactions ORDER BY id').all();
   const counters = await env.DB.prepare('SELECT * FROM sync_counter ORDER BY household_id').all();
   return [
@@ -61,6 +62,7 @@ async function snapshot(): Promise<unknown> {
     items.results,
     accounts.results,
     categories.results,
+    cards.results,
     transactions.results,
     counters.results,
   ];
