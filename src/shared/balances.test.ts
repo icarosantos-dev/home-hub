@@ -65,6 +65,36 @@ describe('account balance (FIN-01, FIN-02, FIN-03, FIN-04)', () => {
     expect(accountBalanceCents(SAVINGS, [transfer], TODAY)).toBe(70_000);
   });
 
+  it('FIN-03: an income into another account does not change this one', () => {
+    const income = transaction({ kind: 'income', account_id: 'a2', amount_cents: 700 });
+
+    expect(accountBalanceCents(CHECKING, [income], TODAY)).toBe(100_000);
+    expect(accountBalanceCents(SAVINGS, [income], TODAY)).toBe(50_700);
+  });
+
+  it('FIN-04: a transfer between two other accounts does not change this one', () => {
+    const transfer = transaction({
+      kind: 'transfer',
+      account_id: 'a2',
+      to_account_id: 'a3',
+      category_id: null,
+    });
+
+    expect(accountBalanceCents(CHECKING, [transfer], TODAY)).toBe(100_000);
+  });
+
+  it('FIN-04: a transfer into the account adds to it even when the transfer is the only movement', () => {
+    const transfer = transaction({
+      kind: 'transfer',
+      account_id: 'a2',
+      to_account_id: 'a1',
+      amount_cents: 300,
+      category_id: null,
+    });
+
+    expect(accountBalanceCents(CHECKING, [transfer], TODAY)).toBe(100_300);
+  });
+
   it('FIN-01: ignores what belongs to other accounts', () => {
     const other = transaction({ kind: 'expense', account_id: 'a2' });
 

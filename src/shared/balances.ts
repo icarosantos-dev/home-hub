@@ -3,11 +3,12 @@ import type { Transaction } from './transactions';
 
 /** What a transaction does to one account: negative when money leaves it, positive when it arrives. */
 function effectOnAccount(transaction: Transaction, accountId: string): number {
-  const amount = transaction.amount_cents;
-  if (transaction.kind === 'income') return transaction.account_id === accountId ? amount : 0;
-  if (transaction.kind === 'expense') return transaction.account_id === accountId ? -amount : 0;
-  if (transaction.account_id === accountId) return -amount;
-  return transaction.to_account_id === accountId ? amount : 0;
+  const { kind, amount_cents: amount } = transaction;
+  const leaves = kind !== 'income' && transaction.account_id === accountId;
+  const arrives =
+    (kind === 'income' && transaction.account_id === accountId) ||
+    (kind === 'transfer' && transaction.to_account_id === accountId);
+  return (arrives ? amount : 0) - (leaves ? amount : 0);
 }
 
 /** Whether a transaction counts toward a balance as of a date: confirmed, not deleted, and already happened. */
