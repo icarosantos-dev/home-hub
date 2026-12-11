@@ -64,7 +64,7 @@ Objetivo: um "olá mundo" em produção com o pipeline funcionando. Sem funciona
 - [x] Despesas, receitas e transferências (FIN-02..05), só com contas: o cartão entra no bloco seguinte. A lista é a dos 30 lançamentos mais recentes, sem filtros nem navegação por mês, que são o extrato (FIN-09). Teste no celular (`pnpm dev:phone`) feito pelo dono em 2026-12-11, sem problemas aparentes
 - [x] Cartões (cadastro) e gasto no cartão pela data da compra, com mês da fatura calculado e corrigível à mão (FIN-11, FIN-12, regra do FIN-13), e pagamento de fatura (FIN-15), para a conta corrente bater com o banco desde já. Compra no dia do fechamento vai para a fatura seguinte (R-03 decidido em 2026-12-11). Fora deste bloco: tela da fatura, parcelas automáticas, estorno e limite disponível. Teste no celular (`pnpm dev:phone`) feito pelo dono em 2026-12-11, sem problemas aparentes
 - [x] Categorias padrão, criar, editar, arquivar (FIN-06), feitas antes dos lançamentos com o acordo do dono, porque toda despesa e receita exige uma. Teste no celular (`pnpm dev:phone`) feito pelo dono em 2026-12-10, sem problemas aparentes
-- [ ] Etiquetas (FIN-07): nascem junto com o formulário de lançamento, onde são digitadas
+- [x] Etiquetas (FIN-07): nascem junto com o formulário de lançamento, onde são digitadas, com sugestão das existentes e chips na lista (migration 0006, só adiciona). Ainda sem tela para arquivar ou recolorir etiquetas: o servidor e o app já aceitam, a tela entra com o extrato (FIN-09) ou quando o dono pedir. Teste no celular (`pnpm dev:phone`) ainda a fazer pelo dono
 - [ ] Ajuste rápido de saldo (FIN-08)
 - [ ] Extrato do mês com filtros (FIN-09)
 - [ ] Painel: resumo do mês e saldos (FIN-10) e tela Início

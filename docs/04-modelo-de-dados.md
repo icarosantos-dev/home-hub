@@ -78,6 +78,9 @@ Seed: despesas — Mercado, Moradia, Contas da casa, Transporte, Saúde, Lazer, 
 **tags** (fase 3) — comuns + `name`, `name_key` (normalizado como em `shopping_items`: minúsculas, sem acentos e espaços extras), `color`, `archived_at`.
 - **Id determinístico:** UUID v5 de `household_id + name_key`. Se os dois membros criarem "viagem" offline, é o mesmo registro e a segunda gravação é `ignored`. Por isso **não há restrição UNIQUE de nome no banco**: com ela, a segunda criação falharia (`WRITE_FAILED`) e levaria junto, como referência inexistente, os lançamentos que citam a etiqueta.
 - O nome não muda depois de criado (FIN-07 não pede renomear): o id depende dele. Só a cor pode ser editada.
+- **Limites (SEG-02):** nome de 1 a 30 caracteres, sem caracteres de controle; `name_key` tem de ser exatamente a chave do nome (`tagKey` em `src/shared/tags.ts`); `color` é uma das 8 de `member-colors.ts`, escolhida pela chave para os aparelhos concordarem. Um lançamento leva no máximo 10 etiquetas.
+- **Referências conferidas no SQL (SEG-06):** o upsert de lançamento só grava se **todo** id de `tag_ids` for etiqueta do lar (etiqueta arquivada ainda vale; o outro celular pode tê-la arquivado). Um id de outro lar ou inexistente volta `rejected` (`REFERENCE_NOT_FOUND`), sem dizer se existe. Numa edição, o lançamento fica como estava.
+- **Só cor e arquivamento mudam:** o servidor não atualiza `name` nem `name_key` num upsert existente. Um `delete` volta `ignored`.
 - **Arquivar, nunca excluir:** como o id é determinístico e a exclusão é definitiva, uma etiqueta excluída nunca mais poderia ser criada com o mesmo nome. Arquivar (`archived_at`) a tira das sugestões; digitar o mesmo nome de novo grava o mesmo id com `archived_at` nulo e `client_updated_at` novo, e ela volta com os vínculos.
 
 **credit_cards** (fase 3, cartão mínimo) — comuns + `name`, `closing_day` (1–31), `due_day` (1–31), `payment_account_id` (conta de origem do pagamento, padrão que pode ser trocada em cada pagamento), `limit_cents` (opcional, só guardado), `color` (nulo por enquanto), `sort_order`, `archived_at`.
@@ -99,7 +102,7 @@ Seed: despesas — Mercado, Moradia, Contas da casa, Transporte, Saúde, Lazer, 
 | `installment_group_id` | TEXT NULL | 5 | agrupa as parcelas da mesma compra |
 | `installment_number` / `installment_count` | INTEGER NULL | 5 | ex.: 3 / 10 |
 | `category_id` | TEXT NULL | 3 | obrigatório para `expense` e `income` |
-| `tag_ids` | TEXT | 3 | JSON array de ids de `tags` (agregação por etiqueta é feita no cliente; limitações abaixo) |
+| `tag_ids` | TEXT | 3 | JSON array de ids de `tags` (agregação por etiqueta é feita no cliente; limitações abaixo). Contrato: até 10 ids distintos, escritos como o app escreve (`JSON.stringify`, sem espaços); `[]` quando não há |
 | `member_id` | TEXT | 3 | quem pagou / recebeu |
 | `description`, `notes` | TEXT | 3 | opcionais |
 | `status` | TEXT | 3 | `confirmed` (padrão) ou `planned` (fase 6) |
@@ -112,7 +115,7 @@ Regras de integridade (validadas por Zod e testadas):
 - `adjustment`: `account_id` e `reported_balance_cents` obrigatórios; `amount_cents`, categoria e cartão nulos.
 - `transfer`: `account_id` ≠ `to_account_id`, ambos obrigatórios, sem categoria.
 - `card_payment`: `account_id` (de onde sai) + `card_id` + `invoice_month`, sem categoria; reduz o saldo da conta e não é despesa.
-- **Nesta versão** o contrato do sync aceita `expense`, `income`, `transfer` e `card_payment`, `status = 'confirmed'`, `tag_ids = '[]'` e `reported_balance_cents` nulo. `invoice_month` vai de 2000-01 a 2100-12. Cada bloco seguinte (etiquetas, ajuste) afrouxa o contrato do seu campo. A coluna `invoice_corrected` e a tabela `credit_cards` vieram na migration 0005, que só adiciona; um backup anterior a ela restaura com `credit_cards` vazia e `invoice_corrected = 0`. `date` vai de 2000-01-01 a 2100-12-31 e `amount_cents` de 1 a `MAX_AMOUNT_CENTS`.
+- **Nesta versão** o contrato do sync aceita `expense`, `income`, `transfer` e `card_payment`, `status = 'confirmed'` e `reported_balance_cents` nulo; `tag_ids` aceita etiquetas desde a migration 0006 (ver **tags**). `invoice_month` vai de 2000-01 a 2100-12. O bloco seguinte (ajuste) afrouxa o contrato do seu campo. A coluna `invoice_corrected` e a tabela `credit_cards` vieram na migration 0005, que só adiciona; um backup anterior a ela restaura com `credit_cards` vazia e `invoice_corrected = 0`. `date` vai de 2000-01-01 a 2100-12-31 e `amount_cents` de 1 a `MAX_AMOUNT_CENTS`.
 - **Referências conferidas no próprio SQL do upsert (SEG-06):** `account_id` e `to_account_id` são contas do lar, `card_id` é cartão do lar, `category_id` é categoria do lar **do mesmo `kind` do lançamento** e `member_id` é membro do lar. Uma referência fora disso não grava nada e a resposta é `rejected` (`REFERENCE_NOT_FOUND`) sem `current`, para não revelar o que existe em outro lar. Conta, cartão e categoria **arquivados continuam aceitos**: o outro celular pode tê-las arquivado enquanto este estava offline.
 - **Excluir é de verdade** (soft delete, `deleted_at`), com "desfazer" por 5 segundos (a exclusão só sai da `outbox` depois da janela). Uma edição feita offline depois da exclusão volta `ignored` e não ressuscita o lançamento.
 - Totais do painel (receitas/despesas) consideram só `income` e `expense` confirmados; `transfer`, `card_payment` e `adjustment` nunca entram neles.
