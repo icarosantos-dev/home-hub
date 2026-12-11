@@ -10,6 +10,7 @@ const SELECT_BY_ID: Record<SyncTable, string> = {
   accounts: 'SELECT * FROM accounts WHERE id = ?',
   categories: 'SELECT * FROM categories WHERE id = ?',
   credit_cards: 'SELECT * FROM credit_cards WHERE id = ?',
+  tags: 'SELECT * FROM tags WHERE id = ?',
   transactions: 'SELECT * FROM transactions WHERE id = ?',
 };
 
@@ -181,6 +182,28 @@ export function categoryUpsert(
       name: 'Mercado',
       kind: 'expense',
       icon: 'market',
+      color: '#00796b',
+      ...overrides,
+    },
+  };
+}
+
+/** An upsert mutation for the tag "viagem", as the client sends it. */
+export function tagUpsert(
+  mutationNumber: number,
+  tagNumber: number,
+  overrides: Record<string, unknown> = {},
+): Record<string, unknown> {
+  return {
+    id: id(mutationNumber),
+    table: 'tags',
+    op: 'upsert',
+    record: {
+      id: id(tagNumber),
+      created_at: EARLIER,
+      client_updated_at: LATER,
+      name: 'Viagem',
+      name_key: 'viagem',
       color: '#00796b',
       ...overrides,
     },

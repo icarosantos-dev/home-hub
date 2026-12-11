@@ -123,7 +123,7 @@ export function CardsSection({ cards, accounts, transactions, me }: CardsSection
 
   /** Saves the payment of an invoice as a transaction. */
   function pay(draft: TransactionDraft) {
-    closeAnd((now) => createTransaction(draft, now));
+    closeAnd((now) => createTransaction(draft, me.household.id, now));
   }
 
   return (

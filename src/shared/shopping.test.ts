@@ -9,7 +9,6 @@ import {
   formatAmount,
   fixedListId,
   frequentItems,
-  normalizeName,
   parseQuantity,
   sortItems,
   sortLists,
@@ -18,6 +17,7 @@ import {
   type ShoppingItem,
   type ShoppingList,
 } from './shopping';
+import { normalizeName } from './names';
 
 const HOUSEHOLD = '0192f0a0-0000-7000-8000-000000000001';
 

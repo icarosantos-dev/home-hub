@@ -53,6 +53,8 @@ export function readPaymentForm(
       card_id: cardId,
       invoice_month: fields.invoiceMonth,
       invoice_corrected: 0,
+      tag_names: [],
+      kept_tag_ids: [],
     },
   };
 }

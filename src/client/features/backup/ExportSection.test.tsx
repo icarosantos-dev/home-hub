@@ -114,6 +114,7 @@ describe('export section', () => {
       accounts: 0,
       categories: 0,
       credit_cards: 0,
+      tags: 0,
       transactions: 0,
     });
     expect(await screen.findByText(/Arquivo gerado/)).toBeTruthy();

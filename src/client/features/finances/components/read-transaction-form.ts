@@ -4,6 +4,7 @@ import { MAX_AMOUNT_CENTS, parseCents } from '../../../../shared/money';
 import { descriptionSchema } from '../../../../shared/schemas/sync';
 import type { EntryKind } from '../../../../shared/transactions';
 import { cleanName } from '../../../../shared/names';
+import { addTagName } from '../../../../shared/tags';
 import { ptBR } from '../../../i18n/pt-BR';
 import type { TransactionDraft } from '../transactions-data';
 
@@ -24,10 +25,19 @@ export interface TransactionFields {
   categoryId: string;
   memberId: string;
   description: string;
+  /** The names of the tags chosen. */
+  tagNames: string[];
+  /** What is typed in the tags field and not yet added; it is added on save. */
+  tagTyped: string;
+  /** Ids of tags the transaction cites that are not shown (archived or unknown); they are kept on save. */
+  hiddenTagIds: string[];
 }
 
 export type TransactionReading =
   { ok: true; draft: TransactionDraft } | { ok: false; message: string };
+
+/** The text that says why a typed tag was refused. */
+const TAG_REFUSAL_COPY = { too_long: 'tooLong', too_many: 'tooMany', invalid: 'invalid' } as const;
 
 /** The amount in cents, or null when it is not above zero, above the limit, or not a number. */
 function readAmount(text: string): number | null {
@@ -91,6 +101,8 @@ export function readTransactionForm(
   if (description !== '' && !descriptionSchema.safeParse(description).success) {
     return { ok: false, message: copy.invalidDescription };
   }
+  const tags = addTagName(fields.tagNames, fields.tagTyped);
+  if (!tags.ok) return { ok: false, message: copy.tags[TAG_REFUSAL_COPY[tags.reason]] };
   const isTransfer = fields.kind === 'transfer';
   const onCard = fields.kind === 'expense' && fields.cardId !== '';
   return {
@@ -107,6 +119,8 @@ export function readTransactionForm(
       card_id: onCard ? fields.cardId : null,
       invoice_month: onCard ? fields.invoiceMonth : null,
       invoice_corrected: onCard && fields.invoiceCorrected ? 1 : 0,
+      tag_names: tags.names,
+      kept_tag_ids: fields.hiddenTagIds,
     },
   };
 }

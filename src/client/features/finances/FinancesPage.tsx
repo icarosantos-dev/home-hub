@@ -7,6 +7,7 @@ import { TransactionsSection } from './components/TransactionsSection';
 import { useAccounts } from './hooks/useAccounts';
 import { useCards } from './hooks/useCards';
 import { useCategories } from './hooks/useCategories';
+import { useTags } from './hooks/useTags';
 import { useTransactions } from './hooks/useTransactions';
 
 /** Finanças: the accounts with their balances, the latest transactions and the way to add one (FIN-01..05). */
@@ -15,6 +16,7 @@ export function FinancesPage() {
   const accounts = useAccounts();
   const cards = useCards();
   const categories = useCategories();
+  const tags = useTags();
   const transactions = useTransactions();
   if (state.status !== 'authenticated') return null;
   const { me } = state;
@@ -38,6 +40,7 @@ export function FinancesPage() {
         accounts={accounts ?? []}
         cards={cards ?? []}
         categories={categories ?? []}
+        tags={tags ?? []}
         transactions={transactions ?? []}
         me={me}
       />

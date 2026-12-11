@@ -3,6 +3,7 @@ import { activeAccounts, type Account } from '../../../../shared/accounts';
 import { cardInvoices } from '../../../../shared/card-invoices';
 import { activeCards, type Card } from '../../../../shared/cards';
 import type { Category } from '../../../../shared/categories';
+import { parseTagIds, visibleTags, type Tag } from '../../../../shared/tags';
 import { todayInTimeZone } from '../../../../shared/date';
 import { invoiceMonthFor } from '../../../../shared/invoice';
 import { formatCentsForInput } from '../../../../shared/money';
@@ -40,6 +41,7 @@ interface TransactionsSectionProps {
   accounts: readonly Account[];
   cards: readonly Card[];
   categories: readonly Category[];
+  tags: readonly Tag[];
   transactions: readonly Transaction[];
   me: MeResponse;
 }
@@ -68,11 +70,19 @@ function newFields(props: TransactionsSectionProps): TransactionFields {
     categoryId: '',
     memberId: me.user.id,
     description: '',
+    tagNames: [],
+    tagTyped: '',
+    hiddenTagIds: [],
   };
 }
 
 /** The form filled with what the transaction has. */
-function fieldsOf(transaction: Transaction & { kind: EntryKind }): TransactionFields {
+function fieldsOf(
+  transaction: Transaction & { kind: EntryKind },
+  tags: readonly Tag[],
+): TransactionFields {
+  const cited = parseTagIds(transaction.tag_ids ?? '[]');
+  const shown = visibleTags(cited, tags);
   return {
     kind: transaction.kind,
     amount: formatCentsForInput(transaction.amount_cents),
@@ -85,6 +95,9 @@ function fieldsOf(transaction: Transaction & { kind: EntryKind }): TransactionFi
     categoryId: transaction.category_id ?? '',
     memberId: transaction.member_id,
     description: transaction.description ?? '',
+    tagNames: shown.map((tag) => tag.name),
+    tagTyped: '',
+    hiddenTagIds: cited.filter((id) => !shown.some((tag) => tag.id === id)),
   };
 }
 
@@ -110,7 +123,7 @@ function paymentOf(
 /** The latest transactions and the form to register, edit and delete them, with the button to add one (FIN-02..05). */
 export function TransactionsSection(props: TransactionsSectionProps) {
   const copy = ptBR.transactions;
-  const { accounts, cards, categories, transactions, me } = props;
+  const { accounts, cards, categories, tags, transactions, me } = props;
   const [editing, setEditing] = useState<Editing>(null);
   const undo = useUndo();
   const recent = transactionsNewestFirst(transactions).slice(0, RECENT_LIMIT);
@@ -142,8 +155,8 @@ export function TransactionsSection(props: TransactionsSectionProps) {
   function save(draft: TransactionDraft) {
     if (editing?.kind === 'edit') {
       const { id } = editing.transaction;
-      closeAnd((now) => editTransaction(id, draft, now));
-    } else closeAnd((now) => createTransaction(draft, now));
+      closeAnd((now) => editTransaction(id, draft, me.household.id, now));
+    } else closeAnd((now) => createTransaction(draft, me.household.id, now));
   }
 
   const payment = editing?.kind === 'edit' ? paymentOf(editing.transaction, cards) : null;
@@ -160,6 +173,7 @@ export function TransactionsSection(props: TransactionsSectionProps) {
           accounts={accounts}
           cards={cards}
           categories={categories}
+          tags={tags}
           onEdit={(transaction) => setEditing({ kind: 'edit', transaction })}
         />
       )}
@@ -188,11 +202,12 @@ export function TransactionsSection(props: TransactionsSectionProps) {
           initial={
             editing.kind === 'new'
               ? newFields(props)
-              : fieldsOf(editing.transaction as Transaction & { kind: EntryKind })
+              : fieldsOf(editing.transaction as Transaction & { kind: EntryKind }, tags)
           }
           accounts={accounts}
           cards={cards}
           categories={categories}
+          tags={tags}
           members={me.members}
           onSubmit={save}
           onCancel={() => setEditing(null)}

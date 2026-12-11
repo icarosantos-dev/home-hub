@@ -1,4 +1,5 @@
 import { MAX_QUANTITY } from './schemas/sync';
+import { normalizeName } from './names';
 import { uuidV5 } from './uuid';
 
 /** Units offered while typing an item; the field also takes free text (COMP-02). */
@@ -66,17 +67,6 @@ const FIXED_LIST_ORDER: Record<FixedListKey, number> = { market: 0, pharmacy: 1 
 
 /** Namespace of the ids of the fixed lists: a constant of the app, not a secret. */
 const FIXED_LIST_NAMESPACE = '9c1f6d5e-3b7a-4c58-8f0e-2a6d4b1e7c93';
-
-/** The name as compared: lower case, without accents, spaces trimmed and collapsed (COMP-06, COMP-07, COMP-08). */
-export function normalizeName(name: string): string {
-  return name
-    .normalize('NFD')
-    .replaceAll(/\p{M}/gu, '')
-    .toLowerCase()
-    .trim()
-    .split(/\s+/u)
-    .join(' ');
-}
 
 /** Compares two texts by their normalized form, so "Árvore" sorts as "arvore". */
 function compareNormalized(left: string, right: string): number {
