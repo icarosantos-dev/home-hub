@@ -1,6 +1,6 @@
 import { act, renderHook } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { UNDO_WINDOW_MS } from '../../../../shared/sync-limits';
+import { UNDO_WINDOW_MS } from '../../shared/sync-limits';
 import { useUndo } from './useUndo';
 
 describe('useUndo', () => {

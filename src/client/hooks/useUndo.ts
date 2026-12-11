@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { UNDO_WINDOW_MS } from '../../../../shared/sync-limits';
+import { UNDO_WINDOW_MS } from '../../shared/sync-limits';
 
 /** A message with an undo, shown for the undo window (COMP-05, COMP-11). */
 export interface UndoOffer {
