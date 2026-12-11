@@ -153,6 +153,26 @@ describe('not-sent list', () => {
     expect(section.textContent).toContain('“Poupança <b>”');
   });
 
+  it('FIN-02: says which transaction the server refused by its description and amount', async () => {
+    await db.unsent.put({
+      id: 'm8',
+      table: 'transactions',
+      op: 'upsert',
+      recordId: 'record-m8',
+      code: 'REFERENCE_NOT_FOUND',
+      recordedAt: NOW.toISOString(),
+      record: { description: 'Feira <b>', amount_cents: 2590 },
+    });
+    mockApi(routes());
+    renderApp('/configuracoes');
+
+    const section = await screen.findByRole('region', { name: 'Não enviadas' });
+
+    expect((section.textContent ?? '').replaceAll(/\s/gu, ' ')).toContain(
+      'Lançamento “Feira <b>” R$ 25,90',
+    );
+  });
+
   it('AUTH-03: dismissing an item asks for confirmation and only then removes it', async () => {
     await unsentEntry('m1');
     mockApi(routes());

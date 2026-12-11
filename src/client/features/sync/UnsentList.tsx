@@ -1,5 +1,6 @@
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useState } from 'react';
+import { formatCents } from '../../../shared/money';
 import { ptBR } from '../../i18n/pt-BR';
 import { db, type UnsentEntry } from '../../lib/db/database';
 
@@ -10,10 +11,18 @@ function reasonOf(code: string): string {
   return REASONS[code] ?? ptBR.sync.unsent.reasons.UNKNOWN;
 }
 
-/** The name of the record that was refused, when it had one: the member's own text, shown as text (SEG-03). */
+/**
+ * What tells the refused record apart, when it has something: its name, or a transaction's description and amount.
+ * It is the member's own text, shown as text (SEG-03).
+ */
 function nameOf(entry: UnsentEntry): string | null {
-  const name = entry.record?.name;
-  return typeof name === 'string' ? name : null;
+  const { name, description, amount_cents: amount } = entry.record ?? {};
+  const text = typeof name === 'string' ? name : description;
+  const parts = [
+    typeof text === 'string' ? `“${text}”` : null,
+    typeof amount === 'number' ? formatCents(amount) : null,
+  ].filter((part) => part !== null);
+  return parts.length > 0 ? parts.join(' ') : null;
 }
 
 /** One refused change with a two-step dismiss (AUTH-03: only the member can empty this list). */
@@ -25,7 +34,7 @@ function UnsentRow({ entry }: { entry: UnsentEntry }) {
     <li className="flex flex-col gap-2">
       <p className="text-sm">
         <strong>{copy.tables[entry.table]}</strong>
-        {nameOf(entry) !== null && ` “${nameOf(entry)}”`} · {copy.operations[entry.op]}
+        {nameOf(entry) !== null && ` ${nameOf(entry)}`} · {copy.operations[entry.op]}
         <br />
         <span className="text-muted">{reasonOf(entry.code)}</span>
       </p>

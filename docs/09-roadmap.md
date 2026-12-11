@@ -61,7 +61,7 @@ Objetivo: um "olá mundo" em produção com o pipeline funcionando. Sem funciona
 
 ## Fase 3 — Finanças básicas com cartão mínimo (F1) (atual)
 - [x] Contas com saldo inicial (FIN-01): cadastrar, editar, arquivar e total. Sem lançamentos ainda, o saldo é o inicial; a conta com movimentos (critério de aceite do FIN-01) entra com FIN-02..05 e FIN-08. Teste no celular (`pnpm dev:phone`) feito pelo dono em 2026-12-10, sem problemas aparentes; em produção desde o mesmo dia e conferido no app instalado
-- [ ] Despesas, receitas e transferências (FIN-02..05)
+- [x] Despesas, receitas e transferências (FIN-02..05), só com contas: o cartão entra no bloco seguinte. A lista é a dos 30 lançamentos mais recentes, sem filtros nem navegação por mês, que são o extrato (FIN-09). Falta o teste no celular (`pnpm dev:phone`)
 - [ ] Cartões (cadastro) e gasto no cartão pela data da compra, com mês da fatura calculado (FIN-11, FIN-12, regra do FIN-13); validar o risco R-03 com os cartões reais
 - [ ] Pagamento de fatura (FIN-15), para a conta corrente bater com o banco desde já
 - [x] Categorias padrão, criar, editar, arquivar (FIN-06), feitas antes dos lançamentos com o acordo do dono, porque toda despesa e receita exige uma. Teste no celular (`pnpm dev:phone`) feito pelo dono em 2026-12-10, sem problemas aparentes

@@ -93,7 +93,7 @@ Novos temas = nova pasta em `themes/`, sem mexer em componentes.
 | Finanças › Painel | 1) resumo do mês 2) previsão do fim do mês 3) contas a pagar 4) saldos das contas; atalhos para cartões, categorias, evolução e etiquetas |
 | Finanças › Contas e cartões | saldo por conta, ajuste/conferência, fatura de cada cartão |
 | Finanças › Lançamentos | lista por dia, filtros, busca |
-| Novo lançamento | teclado numérico grande, tipo (despesa/receita/transferência), conta ou cartão, chips de categoria, etiquetas, parcelas |
+| Novo lançamento | teclado numérico grande, tipo (despesa/receita/transferência), conta (cartão no bloco seguinte), categoria numa lista de escolha (chips ficam para quando houver espaço), data, quem pagou, descrição; etiquetas e parcelas chegam depois. Aberto, o foco já está no valor e a conta usada por último vem escolhida: valor, categoria e Salvar |
 | Compras | listas (Mercado, Farmácia, outras) → itens em ordem alfabética com check grande, comprados riscados no fim, "limpar comprados", sugestões ao digitar, frequentes, puxar para atualizar |
 | Afazeres | lista única (atrasados, hoje, futuros, sem data), marcar como feito com desfazer, tela "Feitos" |
 | Configurações | perfil, tema, trocar senha, categorias (tela própria em `/configuracoes/categorias`, também a partir de Finanças), instalar app, exportar dados, "Não enviadas" (alterações recusadas pelo servidor: o que foi tentado, o motivo e o botão "Dispensar" com confirmação; só aparece se houver), sair |
