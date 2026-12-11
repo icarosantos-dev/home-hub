@@ -132,6 +132,23 @@ export const accounts = sqliteTable(
   (table) => [index('accounts_sync_idx').on(table.householdId, table.serverSeq)],
 );
 
+/**
+ * Free labels on transactions (FIN-07). The id comes from the household and the name key, so two phones that create the
+ * same tag offline make one record; there is no unique name here on purpose, a refused second write would take the
+ * transactions that cite the tag with it. Archived, never deleted.
+ */
+export const tags = sqliteTable(
+  'tags',
+  {
+    ...syncColumns,
+    name: text('name').notNull(),
+    nameKey: text('name_key').notNull(),
+    color: text('color').notNull(),
+    archivedAt: text('archived_at'),
+  },
+  (table) => [index('tags_sync_idx').on(table.householdId, table.serverSeq)],
+);
+
 /** Expense and income categories; the kind never changes and they are archived, never deleted (FIN-06). */
 export const categories = sqliteTable(
   'categories',

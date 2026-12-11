@@ -85,9 +85,23 @@ WHERE credit_cards.household_id = ? AND credit_cards.deleted_at IS NULL
   AND excluded.client_updated_at > credit_cards.client_updated_at`;
 
 /**
+ * Upserts a tag. The name and its key are fixed at creation (the id comes from the key), so only the color and the
+ * archive date change; typing an archived tag again clears the date (FIN-07).
+ */
+export const UPSERT_TAG_SQL = `
+INSERT INTO tags (id, household_id, created_by, created_at, updated_at, server_seq,
+  updated_by, client_updated_at, deleted_at, name, name_key, color, archived_at)
+VALUES (?, ?, ?, ?, ?, ${NEXT_SEQ}, ?, ?, NULL, ?, ?, ?, ?)
+ON CONFLICT(id) DO UPDATE SET updated_at = excluded.updated_at, server_seq = excluded.server_seq,
+  updated_by = excluded.updated_by, client_updated_at = excluded.client_updated_at,
+  color = excluded.color, archived_at = excluded.archived_at
+WHERE tags.household_id = ? AND tags.deleted_at IS NULL
+  AND excluded.client_updated_at > tags.client_updated_at`;
+
+/**
  * Upserts a transaction. The accounts, the card, the category (of the same kind as the transaction) and the member are
  * checked here, in the same statement, to belong to the household: a reference to anything else writes nothing
- * (SEG-06). Archived accounts, cards and categories are still accepted, because another phone may have archived them
+ * (SEG-06), and so is every tag of `tag_ids`. Archived accounts, cards, categories and tags are still accepted, because another phone may have archived them
  * meanwhile.
  */
 export const UPSERT_TRANSACTION_SQL = `
@@ -101,6 +115,10 @@ WHERE EXISTS (SELECT 1 FROM accounts WHERE id = ? AND household_id = ?)
   AND (? IS NULL OR EXISTS (SELECT 1 FROM credit_cards WHERE id = ? AND household_id = ?))
   AND (? IS NULL OR EXISTS (SELECT 1 FROM categories WHERE id = ? AND household_id = ? AND kind = ?))
   AND EXISTS (SELECT 1 FROM users WHERE id = ? AND household_id = ?)
+  AND NOT EXISTS (
+    SELECT 1 FROM json_each(?) AS cited
+    WHERE NOT EXISTS (SELECT 1 FROM tags WHERE id = cited.value AND household_id = ?)
+  )
 ON CONFLICT(id) DO UPDATE SET updated_at = excluded.updated_at, server_seq = excluded.server_seq,
   updated_by = excluded.updated_by, client_updated_at = excluded.client_updated_at,
   kind = excluded.kind, amount_cents = excluded.amount_cents,
@@ -172,6 +190,7 @@ export const READ_CURRENT_SQL = {
     'SELECT * FROM categories WHERE household_id = ? AND id IN (SELECT value FROM json_each(?))',
   credit_cards:
     'SELECT * FROM credit_cards WHERE household_id = ? AND id IN (SELECT value FROM json_each(?))',
+  tags: 'SELECT * FROM tags WHERE household_id = ? AND id IN (SELECT value FROM json_each(?))',
   transactions:
     'SELECT * FROM transactions WHERE household_id = ? AND id IN (SELECT value FROM json_each(?))',
 } as const;
@@ -188,6 +207,7 @@ export const READ_CHANGES_SQL = {
     'SELECT * FROM categories WHERE household_id = ? AND server_seq > ? ORDER BY server_seq LIMIT ?',
   credit_cards:
     'SELECT * FROM credit_cards WHERE household_id = ? AND server_seq > ? ORDER BY server_seq LIMIT ?',
+  tags: 'SELECT * FROM tags WHERE household_id = ? AND server_seq > ? ORDER BY server_seq LIMIT ?',
   transactions:
     'SELECT * FROM transactions WHERE household_id = ? AND server_seq > ? ORDER BY server_seq LIMIT ?',
 } as const;

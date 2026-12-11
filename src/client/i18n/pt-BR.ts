@@ -78,6 +78,7 @@ export const ptBR = {
         accounts: 'Conta',
         categories: 'Categoria',
         credit_cards: 'Cartão',
+        tags: 'Etiqueta',
         transactions: 'Lançamento',
       },
       operations: { upsert: 'Criar ou editar', delete: 'Excluir' },

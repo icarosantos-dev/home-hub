@@ -22,6 +22,7 @@ function sampleFile() {
       accounts: [],
       categories: [],
       credit_cards: [],
+      tags: [],
       transactions: [],
     },
   });
@@ -37,6 +38,7 @@ describe('backup CSV', () => {
       'accounts.csv',
       'categories.csv',
       'credit_cards.csv',
+      'tags.csv',
       'transactions.csv',
     ]);
     expect(files[0]?.content.split('\r\n')[0]).toBe(BACKUP_COLUMNS.shopping_lists.join(','));

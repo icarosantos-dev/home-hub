@@ -47,6 +47,7 @@ describe('SYNC_TABLES', () => {
       'accounts',
       'categories',
       'credit_cards',
+      'tags',
       'transactions',
     ]);
   });
@@ -173,6 +174,7 @@ const OWN_VALUES: Record<string, Record<string, unknown>> = {
     payment_account_id: ITEM_ID,
     limit_cents: null,
   },
+  tags: { name_key: 'arroz', color: '#455a64' },
   transactions: {
     kind: 'expense',
     amount_cents: 100,

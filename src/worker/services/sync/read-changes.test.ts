@@ -76,6 +76,7 @@ describe('readChanges', () => {
         accounts: [],
         categories: [],
         credit_cards: [],
+        tags: [],
         transactions: [],
       },
       hasMore: false,

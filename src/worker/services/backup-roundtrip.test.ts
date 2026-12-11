@@ -19,6 +19,7 @@ const ALL_TABLES = [
   'login_attempts',
   'transactions',
   'credit_cards',
+  'tags',
   'shopping_items',
   'shopping_lists',
   'accounts',
@@ -34,6 +35,7 @@ const SELECT_ALL: Record<SyncTable, string> = {
   accounts: 'SELECT * FROM accounts ORDER BY id',
   categories: 'SELECT * FROM categories ORDER BY id',
   credit_cards: 'SELECT * FROM credit_cards ORDER BY id',
+  tags: 'SELECT * FROM tags ORDER BY id',
   transactions: 'SELECT * FROM transactions ORDER BY id',
 };
 const NOW = new Date('2026-03-01T12:00:00Z');
@@ -119,16 +121,24 @@ async function seed(): Promise<void> {
     .bind(AWKWARD_NAME)
     .run();
   await env.DB.prepare(
+    `INSERT INTO tags (id, household_id, created_by, created_at, updated_at, server_seq,
+       updated_by, client_updated_at, deleted_at, name, name_key, color, archived_at)
+     VALUES ('g1', 'h1', 'u1', '2026-01-01T00:00:00.000Z', '2026-01-01T00:00:00.000Z', 11, 'u1',
+       '2026-01-01T00:00:00.000Z', NULL, ?, 'viagem', '#00796b', NULL)`,
+  )
+    .bind(AWKWARD_NAME)
+    .run();
+  await env.DB.prepare(
     `INSERT INTO transactions (id, household_id, created_by, created_at, updated_at, server_seq,
        updated_by, client_updated_at, deleted_at, kind, amount_cents, reported_balance_cents, date,
        account_id, to_account_id, card_id, invoice_month, invoice_corrected, category_id, tag_ids,
        member_id, description, notes, status)
      VALUES ('t2', 'h1', 'u1', '2026-01-01T00:00:00.000Z', '2026-01-01T00:00:00.000Z', 10, 'u1',
        '2026-01-01T00:00:00.000Z', NULL, 'expense', 4500, NULL, '2026-03-15', 'a1', NULL, 'k1',
-       '2026-05', 1, 'c1', '[]', 'u2', NULL, NULL, 'confirmed')`,
+       '2026-05', 1, 'c1', '["g1"]', 'u2', NULL, NULL, 'confirmed')`,
   ).run();
   await env.DB.prepare(
-    "INSERT INTO sync_counter (household_id, value, epoch) VALUES ('h1', 10, 'epoca-original')",
+    "INSERT INTO sync_counter (household_id, value, epoch) VALUES ('h1', 11, 'epoca-original')",
   ).run();
 }
 
@@ -256,7 +266,7 @@ describe('backup round trip (GER-05)', () => {
     const counter = await env.DB.prepare(
       "SELECT value, epoch FROM sync_counter WHERE household_id = 'h1'",
     ).first<{ value: number; epoch: string }>();
-    expect(counter?.value).toBe(10);
+    expect(counter?.value).toBe(11);
     expect(counter?.epoch).toMatch(/^[0-9a-f-]{36}$/);
     expect(counter?.epoch).not.toBe('epoca-original');
   });
@@ -294,7 +304,7 @@ describe('backup round trip (GER-05)', () => {
     const counter = await env.DB.prepare(
       "SELECT value, epoch FROM sync_counter WHERE household_id = 'h1'",
     ).first<{ value: number; epoch: string }>();
-    expect(counter).toEqual({ value: 10, epoch: '11111111-2222-3333-4444-555555555555' });
+    expect(counter).toEqual({ value: 11, epoch: '11111111-2222-3333-4444-555555555555' });
   });
 
   it('GER-05: a file exported before the accounts existed still restores', async () => {
@@ -382,6 +392,23 @@ describe('backup round trip (GER-05)', () => {
     expect(after.credit_cards).toEqual([]);
     expect(after.transactions).toHaveLength(1);
     expect(after.transactions[0]).toMatchObject({ id: 't1', invoice_corrected: 0 });
+  });
+
+  it('GER-05: a file exported before the tags still restores, with no tags', async () => {
+    await seed();
+    const old = JSON.parse(await exportFile()) as {
+      tables: Record<string, unknown[]>;
+      counts: Record<string, number>;
+    };
+    delete old.tables.tags;
+    delete old.counts.tags;
+    await wipe();
+
+    await run((await planRestore(parseBackup(JSON.stringify(old)), NOW)).sql);
+
+    const after = await readTables();
+    expect(after.tags).toEqual([]);
+    expect(after.transactions).toHaveLength(2);
   });
 
   it('SEG-01: new-epoch refuses an epoch that is not a UUID', () => {
