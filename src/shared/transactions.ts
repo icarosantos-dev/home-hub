@@ -38,6 +38,8 @@ export interface Transaction {
   invoice_corrected?: 0 | 1;
   description: string | null;
   status: TransactionStatus;
+  /** JSON array of tag ids, as stored (FIN-07); read it with `parseTagIds`. */
+  tag_ids?: string;
   created_at: string;
   deleted_at?: string | null;
 }

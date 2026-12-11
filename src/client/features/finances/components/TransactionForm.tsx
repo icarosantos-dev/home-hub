@@ -11,12 +11,14 @@ import {
   invoiceMonthOptions,
 } from '../../../../shared/invoice';
 import { MAX_DESCRIPTION_LENGTH } from '../../../../shared/schemas/sync';
+import type { Tag } from '../../../../shared/tags';
 import { TRANSACTION_KINDS, type EntryKind } from '../../../../shared/transactions';
 import type { MemberView } from '../../../../shared/types/me';
 import { BottomSheet } from '../../../components/ui/BottomSheet';
 import { ptBR } from '../../../i18n/pt-BR';
 import type { TransactionDraft } from '../transactions-data';
 import { readTransactionForm, type TransactionFields } from './read-transaction-form';
+import { TagsField } from './TagsField';
 
 interface TransactionFormProps {
   /** Heading and accessible name of the form. */
@@ -26,6 +28,7 @@ interface TransactionFormProps {
   accounts: readonly Account[];
   cards: readonly Card[];
   categories: readonly Category[];
+  tags: readonly Tag[];
   members: readonly MemberView[];
   onSubmit: (draft: TransactionDraft) => void;
   onCancel: () => void;
@@ -164,6 +167,7 @@ export function TransactionForm({
   accounts,
   cards,
   categories,
+  tags,
   members,
   onSubmit,
   onCancel,
@@ -334,6 +338,17 @@ export function TransactionForm({
           onChange={(event) => change({ description: event.target.value })}
         />
       </label>
+      <TagsField
+        names={fields.tagNames}
+        typed={fields.tagTyped}
+        tags={tags}
+        onChange={(edit) =>
+          change({
+            tagNames: edit.names ?? fields.tagNames,
+            tagTyped: edit.typed ?? fields.tagTyped,
+          })
+        }
+      />
       {problem !== null && (
         <p role="alert" className="text-attention text-sm font-semibold">
           {problem}

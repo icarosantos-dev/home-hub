@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { MEMBER_COLORS } from './member-colors';
 import {
+  addTagName,
   MAX_TAG_NAME_LENGTH,
   MAX_TAGS_PER_TRANSACTION,
   parseTagIds,
@@ -133,5 +134,40 @@ describe('FIN-07: tag suggestions while typing', () => {
   it('offers the first tags by name when nothing is typed, up to the limit', () => {
     expect(ids(suggestTags(all, '', []))).toEqual(['bag', 'works', 'trip']);
     expect(ids(suggestTags(all, '', [], 2))).toEqual(['bag', 'works']);
+  });
+});
+
+describe('FIN-07: adding a typed tag to the ones chosen', () => {
+  it('adds the cleaned name at the end', () => {
+    expect(addTagName(['Viagem'], '  Casa   nova ')).toEqual({
+      ok: true,
+      names: ['Viagem', 'Casa nova'],
+    });
+  });
+
+  it('changes nothing for a blank text', () => {
+    expect(addTagName(['Viagem'], '   ')).toEqual({ ok: true, names: ['Viagem'] });
+  });
+
+  it('does not repeat a tag that only differs by case or accents', () => {
+    expect(addTagName(['Férias'], 'FERIAS')).toEqual({ ok: true, names: ['Férias'] });
+  });
+
+  it('accepts a name of 30 characters and refuses one of 31', () => {
+    expect(addTagName([], 'x'.repeat(30))).toEqual({ ok: true, names: ['x'.repeat(30)] });
+    expect(addTagName([], 'x'.repeat(31))).toEqual({ ok: false, reason: 'too_long' });
+  });
+
+  it('accepts the tenth tag and refuses the eleventh', () => {
+    const nine = Array.from({ length: 9 }, (_, index) => `etiqueta ${index}`);
+    const ten = [...nine, 'etiqueta 9'];
+
+    expect(addTagName(nine, 'etiqueta 9')).toEqual({ ok: true, names: ten });
+    expect(addTagName(ten, 'etiqueta 10')).toEqual({ ok: false, reason: 'too_many' });
+    expect(addTagName(ten, 'ETIQUETA 9')).toEqual({ ok: true, names: ten });
+  });
+
+  it('SEG-02: refuses control characters', () => {
+    expect(addTagName([], 'a\u0000b')).toEqual({ ok: false, reason: 'invalid' });
   });
 });
