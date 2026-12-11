@@ -12,6 +12,7 @@ import {
   READ_LIST_OWNERS_SQL,
   READ_MEMBERS_SQL,
   UPSERT_ACCOUNT_SQL,
+  UPSERT_CARD_SQL,
   UPSERT_CATEGORY_SQL,
   UPSERT_TRANSACTION_SQL,
   UPSERT_ITEM_SQL,
@@ -293,6 +294,43 @@ function categoryUpsertStatements(
   ];
 }
 
+/** Statements of a card upsert; the payment account is checked inside the SQL itself (SEG-06). */
+function cardUpsertStatements(
+  db: D1Database,
+  actor: Actor,
+  mutation: Extract<Mutation, { table: 'credit_cards'; op: 'upsert' }>,
+  now: Date,
+): D1PreparedStatement[] {
+  const { record } = mutation;
+  const { householdId, userId } = actor;
+  return [
+    bump(db, actor),
+    db
+      .prepare(UPSERT_CARD_SQL)
+      .bind(
+        record.id,
+        householdId,
+        userId,
+        new Date(record.created_at).toISOString(),
+        now.toISOString(),
+        householdId,
+        userId,
+        clampToNow(record.client_updated_at, now),
+        record.name,
+        record.closing_day,
+        record.due_day,
+        record.payment_account_id,
+        record.limit_cents,
+        record.color,
+        record.sort_order,
+        record.archived_at,
+        record.payment_account_id,
+        householdId,
+        householdId,
+      ),
+  ];
+}
+
 /** Statements of a transaction upsert; the ids it points to are checked inside the SQL itself (SEG-06). */
 function transactionUpsertStatements(
   db: D1Database,
@@ -323,6 +361,7 @@ function transactionUpsertStatements(
         record.to_account_id,
         record.card_id,
         record.invoice_month,
+        record.invoice_corrected,
         record.category_id,
         record.tag_ids,
         record.member_id,
@@ -333,6 +372,9 @@ function transactionUpsertStatements(
         householdId,
         record.to_account_id,
         record.to_account_id,
+        householdId,
+        record.card_id,
+        record.card_id,
         householdId,
         record.category_id,
         record.category_id,
@@ -422,8 +464,12 @@ function judgeItemUpsert(
   return list.deleted ? { kind: 'ignored' } : { kind: 'write' };
 }
 
-/** Tables whose records are put away and never deleted (FIN-01, FIN-06). */
-const ARCHIVE_ONLY_TABLES: ReadonlySet<SyncTable> = new Set<SyncTable>(['accounts', 'categories']);
+/** Tables whose records are put away and never deleted (FIN-01, FIN-06, FIN-11). */
+const ARCHIVE_ONLY_TABLES: ReadonlySet<SyncTable> = new Set<SyncTable>([
+  'accounts',
+  'categories',
+  'credit_cards',
+]);
 
 /**
  * Fills a plan for a delete. A record that is only archived is answered as `ignored`: `rejected` would put it in
@@ -469,6 +515,9 @@ function planOne(
     plan.statements = accountUpsertStatements(db, actor, mutation, now);
   } else if (mutation.table === 'categories') {
     plan.statements = categoryUpsertStatements(db, actor, mutation, now);
+  } else if (mutation.table === 'credit_cards') {
+    plan.statements = cardUpsertStatements(db, actor, mutation, now);
+    plan.checksReferences = true;
   } else if (mutation.table === 'transactions') {
     plan.statements = transactionUpsertStatements(db, actor, mutation, now);
     plan.checksReferences = true;

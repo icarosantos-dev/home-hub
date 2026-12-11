@@ -18,6 +18,7 @@ const ALL_TABLES = [
   'sessions',
   'login_attempts',
   'transactions',
+  'credit_cards',
   'shopping_items',
   'shopping_lists',
   'accounts',
@@ -32,6 +33,7 @@ const SELECT_ALL: Record<SyncTable, string> = {
   shopping_items: 'SELECT * FROM shopping_items ORDER BY id',
   accounts: 'SELECT * FROM accounts ORDER BY id',
   categories: 'SELECT * FROM categories ORDER BY id',
+  credit_cards: 'SELECT * FROM credit_cards ORDER BY id',
   transactions: 'SELECT * FROM transactions ORDER BY id',
 };
 const NOW = new Date('2026-03-01T12:00:00Z');
@@ -108,7 +110,25 @@ async function seed(): Promise<void> {
     .bind(AWKWARD_NAME)
     .run();
   await env.DB.prepare(
-    "INSERT INTO sync_counter (household_id, value, epoch) VALUES ('h1', 9, 'epoca-original')",
+    `INSERT INTO credit_cards (id, household_id, created_by, created_at, updated_at, server_seq,
+       updated_by, client_updated_at, deleted_at, name, closing_day, due_day, payment_account_id,
+       limit_cents, color, sort_order, archived_at)
+     VALUES ('k1', 'h1', 'u1', '2026-01-01T00:00:00.000Z', '2026-01-01T00:00:00.000Z', 9, 'u1',
+       '2026-01-01T00:00:00.000Z', NULL, ?, 10, 20, 'a1', 500000, NULL, 0, NULL)`,
+  )
+    .bind(AWKWARD_NAME)
+    .run();
+  await env.DB.prepare(
+    `INSERT INTO transactions (id, household_id, created_by, created_at, updated_at, server_seq,
+       updated_by, client_updated_at, deleted_at, kind, amount_cents, reported_balance_cents, date,
+       account_id, to_account_id, card_id, invoice_month, invoice_corrected, category_id, tag_ids,
+       member_id, description, notes, status)
+     VALUES ('t2', 'h1', 'u1', '2026-01-01T00:00:00.000Z', '2026-01-01T00:00:00.000Z', 10, 'u1',
+       '2026-01-01T00:00:00.000Z', NULL, 'expense', 4500, NULL, '2026-03-15', 'a1', NULL, 'k1',
+       '2026-05', 1, 'c1', '[]', 'u2', NULL, NULL, 'confirmed')`,
+  ).run();
+  await env.DB.prepare(
+    "INSERT INTO sync_counter (household_id, value, epoch) VALUES ('h1', 10, 'epoca-original')",
   ).run();
 }
 
@@ -236,7 +256,7 @@ describe('backup round trip (GER-05)', () => {
     const counter = await env.DB.prepare(
       "SELECT value, epoch FROM sync_counter WHERE household_id = 'h1'",
     ).first<{ value: number; epoch: string }>();
-    expect(counter?.value).toBe(8);
+    expect(counter?.value).toBe(10);
     expect(counter?.epoch).toMatch(/^[0-9a-f-]{36}$/);
     expect(counter?.epoch).not.toBe('epoca-original');
   });
@@ -274,7 +294,7 @@ describe('backup round trip (GER-05)', () => {
     const counter = await env.DB.prepare(
       "SELECT value, epoch FROM sync_counter WHERE household_id = 'h1'",
     ).first<{ value: number; epoch: string }>();
-    expect(counter).toEqual({ value: 9, epoch: '11111111-2222-3333-4444-555555555555' });
+    expect(counter).toEqual({ value: 10, epoch: '11111111-2222-3333-4444-555555555555' });
   });
 
   it('GER-05: a file exported before the accounts existed still restores', async () => {
@@ -285,8 +305,10 @@ describe('backup round trip (GER-05)', () => {
     };
     delete old.tables.accounts;
     delete old.tables.transactions; // a file from before the accounts cannot hold them
+    delete old.tables.credit_cards;
     delete old.counts.accounts;
     delete old.counts.transactions;
+    delete old.counts.credit_cards;
     await wipe();
 
     await run((await planRestore(parseBackup(JSON.stringify(old)), NOW)).sql);
@@ -304,8 +326,10 @@ describe('backup round trip (GER-05)', () => {
     };
     delete old.tables.categories;
     delete old.tables.transactions; // nor can a file from before the categories
+    delete old.tables.credit_cards;
     delete old.counts.categories;
     delete old.counts.transactions;
+    delete old.counts.credit_cards;
     await wipe();
 
     await run((await planRestore(parseBackup(JSON.stringify(old)), NOW)).sql);
@@ -322,7 +346,9 @@ describe('backup round trip (GER-05)', () => {
       counts: Record<string, unknown>;
     };
     delete old.tables.transactions;
+    delete old.tables.credit_cards; // the cards came after the transactions' first version
     delete old.counts.transactions;
+    delete old.counts.credit_cards;
     await wipe();
 
     await run((await planRestore(parseBackup(JSON.stringify(old)), NOW)).sql);
@@ -330,6 +356,32 @@ describe('backup round trip (GER-05)', () => {
     const after = await readTables();
     expect(after.transactions).toEqual([]);
     expect(after.categories).toHaveLength(1);
+  });
+
+  it('GER-05: a file exported before the cards, with transactions that lack the correction mark, still restores', async () => {
+    await seed();
+    const old = JSON.parse(await exportFile()) as {
+      tables: Record<string, Record<string, unknown>[]>;
+      counts: Record<string, number>;
+    };
+    delete old.tables.credit_cards;
+    delete old.counts.credit_cards;
+    old.tables.transactions = (old.tables.transactions ?? [])
+      .filter((row) => row.card_id === null)
+      .map((row) =>
+        Object.fromEntries(
+          Object.entries(row).filter(([column]) => column !== 'invoice_corrected'),
+        ),
+      );
+    old.counts.transactions = old.tables.transactions.length;
+    await wipe();
+
+    await run((await planRestore(parseBackup(JSON.stringify(old)), NOW)).sql);
+
+    const after = await readTables();
+    expect(after.credit_cards).toEqual([]);
+    expect(after.transactions).toHaveLength(1);
+    expect(after.transactions[0]).toMatchObject({ id: 't1', invoice_corrected: 0 });
   });
 
   it('SEG-01: new-epoch refuses an epoch that is not a UUID', () => {

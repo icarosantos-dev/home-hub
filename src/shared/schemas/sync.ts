@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { CATEGORY_ICONS, CATEGORY_KINDS } from '../categories';
-import { TRANSACTION_KINDS } from '../transactions';
+import { CARD_PAYMENT_KIND, STORED_TRANSACTION_KINDS } from '../transactions';
 import { MEMBER_COLORS } from '../member-colors';
 import { MAX_AMOUNT_CENTS } from '../money';
 import { MAX_MUTATIONS_PER_BATCH, MAX_SORT_ORDER } from '../sync-limits';
@@ -11,6 +11,7 @@ export const SYNC_TABLES = [
   'shopping_items',
   'accounts',
   'categories',
+  'credit_cards',
   'transactions',
 ] as const;
 
@@ -57,6 +58,19 @@ export const SYNC_UPSERT_FIELDS = {
     'sort_order',
     'archived_at',
   ],
+  credit_cards: [
+    'id',
+    'created_at',
+    'client_updated_at',
+    'name',
+    'closing_day',
+    'due_day',
+    'payment_account_id',
+    'limit_cents',
+    'color',
+    'sort_order',
+    'archived_at',
+  ],
   transactions: [
     'id',
     'created_at',
@@ -69,6 +83,7 @@ export const SYNC_UPSERT_FIELDS = {
     'to_account_id',
     'card_id',
     'invoice_month',
+    'invoice_corrected',
     'category_id',
     'tag_ids',
     'member_id',
@@ -97,6 +112,9 @@ export const MAX_DESCRIPTION_LENGTH = 200;
 /** The first and last calendar dates a transaction may have (SEG-02). */
 export const MIN_TRANSACTION_DATE = '2000-01-01';
 export const MAX_TRANSACTION_DATE = '2100-12-31';
+/** The first and last invoice months a transaction may point to (SEG-02). */
+export const MIN_INVOICE_MONTH = '2000-01';
+export const MAX_INVOICE_MONTH = '2100-12';
 
 /** Longest member id accepted; membership of the household is checked by the server, not by the format. */
 const MAX_USER_ID_LENGTH = 64;
@@ -191,6 +209,20 @@ const categoryRecordSchema = z
   })
   .transform(withoutServerFields);
 
+const creditCardRecordSchema = z
+  .strictObject({
+    ...commonFields,
+    name: nameSchema,
+    closing_day: z.number().int().min(1).max(31),
+    due_day: z.number().int().min(1).max(31),
+    payment_account_id: idSchema,
+    limit_cents: z.number().int().min(1).max(MAX_AMOUNT_CENTS).nullable().default(null),
+    color: z.enum(MEMBER_COLORS).nullable().default(null),
+    sort_order: z.number().int().min(0).max(MAX_SORT_ORDER).default(0),
+    archived_at: timestampSchema.nullable().default(null),
+  })
+  .transform(withoutServerFields);
+
 /** A description a person types: not blank, bounded and without control characters (SEG-02). */
 export const descriptionSchema = z
   .string()
@@ -199,29 +231,66 @@ export const descriptionSchema = z
   .max(MAX_DESCRIPTION_LENGTH)
   .refine((text) => !CONTROL_CHARACTERS.test(text));
 
-/** Adds an issue when a transaction's accounts and category do not fit its kind (docs/04 › integrity rules). */
-function checkTransactionShape(
-  record: {
-    kind: (typeof TRANSACTION_KINDS)[number];
-    account_id: string;
-    to_account_id: string | null;
-    category_id: string | null;
-  },
-  context: z.RefinementCtx,
-): void {
-  const isTransfer = record.kind === 'transfer';
-  const fits = isTransfer
-    ? record.to_account_id !== null &&
-      record.to_account_id !== record.account_id &&
-      record.category_id === null
-    : record.to_account_id === null && record.category_id !== null;
-  if (!fits) context.addIssue({ code: 'custom', message: 'Fields do not fit the kind' });
+/** The columns {@link checkTransactionShape} reads. */
+interface TransactionShape {
+  kind: (typeof STORED_TRANSACTION_KINDS)[number];
+  to_account_id: string | null;
+  account_id: string;
+  card_id: string | null;
+  invoice_month: string | null;
+  invoice_corrected: 0 | 1;
+  category_id: string | null;
 }
+
+/** Whether the destination account, category and card columns fit the kind of the transaction. */
+function fitsKind(record: TransactionShape): boolean {
+  const hasCard = record.card_id !== null;
+  const hasInvoice = record.invoice_month !== null;
+  const noCardColumns = !hasCard && !hasInvoice && record.invoice_corrected === 0;
+  switch (record.kind) {
+    case 'transfer':
+      return (
+        record.to_account_id !== null &&
+        record.to_account_id !== record.account_id &&
+        record.category_id === null &&
+        noCardColumns
+      );
+    case CARD_PAYMENT_KIND:
+      return (
+        record.to_account_id === null &&
+        record.category_id === null &&
+        hasCard &&
+        hasInvoice &&
+        record.invoice_corrected === 0
+      );
+    case 'income':
+      return record.to_account_id === null && record.category_id !== null && noCardColumns;
+    default:
+      return (
+        record.to_account_id === null &&
+        record.category_id !== null &&
+        hasCard === hasInvoice &&
+        (hasCard || record.invoice_corrected === 0)
+      );
+  }
+}
+
+/** Adds an issue when a transaction's accounts, category and card do not fit its kind (docs/04 › integrity rules). */
+function checkTransactionShape(record: TransactionShape, context: z.RefinementCtx): void {
+  if (!fitsKind(record))
+    context.addIssue({ code: 'custom', message: 'Fields do not fit the kind' });
+}
+
+/** An invoice month: `YYYY-MM` within the supported years (SEG-02). */
+const invoiceMonthSchema = z
+  .string()
+  .regex(/^\d{4}-(0[1-9]|1[0-2])$/)
+  .refine((month) => month >= MIN_INVOICE_MONTH && month <= MAX_INVOICE_MONTH);
 
 const transactionRecordSchema = z
   .strictObject({
     ...commonFields,
-    kind: z.enum(TRANSACTION_KINDS),
+    kind: z.enum(STORED_TRANSACTION_KINDS),
     amount_cents: z.number().int().min(1).max(MAX_AMOUNT_CENTS),
     reported_balance_cents: z.null().default(null),
     date: z.iso
@@ -229,8 +298,9 @@ const transactionRecordSchema = z
       .refine((date) => date >= MIN_TRANSACTION_DATE && date <= MAX_TRANSACTION_DATE),
     account_id: idSchema,
     to_account_id: idSchema.nullable().default(null),
-    card_id: z.null().default(null),
-    invoice_month: z.null().default(null),
+    card_id: idSchema.nullable().default(null),
+    invoice_month: invoiceMonthSchema.nullable().default(null),
+    invoice_corrected: z.union([z.literal(0), z.literal(1)]).default(0),
     category_id: idSchema.nullable().default(null),
     tag_ids: z.literal('[]').default('[]'),
     member_id: z.string().min(1).max(MAX_USER_ID_LENGTH),
@@ -268,6 +338,12 @@ export const mutationSchema = z.union([
     table: z.literal('categories'),
     op: z.literal('upsert'),
     record: categoryRecordSchema,
+  }),
+  z.strictObject({
+    id: mutationId,
+    table: z.literal('credit_cards'),
+    op: z.literal('upsert'),
+    record: creditCardRecordSchema,
   }),
   z.strictObject({
     id: mutationId,

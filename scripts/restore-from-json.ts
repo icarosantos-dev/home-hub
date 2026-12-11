@@ -100,6 +100,7 @@ const COUNT_SQL: Record<(typeof SYNC_TABLES)[number], string> = {
   shopping_items: 'SELECT COUNT(*) AS total FROM shopping_items',
   accounts: 'SELECT COUNT(*) AS total FROM accounts',
   categories: 'SELECT COUNT(*) AS total FROM categories',
+  credit_cards: 'SELECT COUNT(*) AS total FROM credit_cards',
   transactions: 'SELECT COUNT(*) AS total FROM transactions',
 };
 
