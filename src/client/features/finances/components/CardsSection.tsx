@@ -1,0 +1,206 @@
+import { useState } from 'react';
+import { activeAccounts, type Account } from '../../../../shared/accounts';
+import { cardInvoices, type CardInvoice } from '../../../../shared/card-invoices';
+import { cardsInUse, cardsPutAway, type Card } from '../../../../shared/cards';
+import { todayInTimeZone } from '../../../../shared/date';
+import { formatCents, formatCentsForInput } from '../../../../shared/money';
+import type { Transaction } from '../../../../shared/transactions';
+import type { MeResponse } from '../../../../shared/types/me';
+import { ArchivedList } from '../../../components/ui/ArchivedList';
+import { ptBR } from '../../../i18n/pt-BR';
+import { archiveCard, createCard, editCard, unarchiveCard } from '../cards-data';
+import { createTransaction, type TransactionDraft } from '../transactions-data';
+import { CardForm } from './CardForm';
+import { InvoicePaymentForm } from './InvoicePaymentForm';
+import type { CardFields } from './read-card-form';
+import type { PaymentFields } from './read-payment-form';
+
+type Editing = { kind: 'new' } | { kind: 'edit'; card: Card } | { kind: 'pay'; card: Card } | null;
+
+interface CardsSectionProps {
+  /** Undefined while the first read of the local database is running. */
+  cards: Card[] | undefined;
+  accounts: readonly Account[];
+  transactions: readonly Transaction[];
+  me: MeResponse;
+}
+
+/** An empty form, paid from the first account in use. */
+function newFields(accounts: readonly Account[]): CardFields {
+  return {
+    name: '',
+    closingDay: '',
+    dueDay: '',
+    paymentAccountId: activeAccounts(accounts)[0]?.id ?? '',
+    limit: '',
+  };
+}
+
+/** The form filled with what the card has. */
+function fieldsOf(card: Card): CardFields {
+  return {
+    name: card.name,
+    closingDay: String(card.closing_day),
+    dueDay: String(card.due_day),
+    paymentAccountId: card.payment_account_id,
+    limit: card.limit_cents === null ? '' : formatCentsForInput(card.limit_cents),
+  };
+}
+
+/** The invoices of a card that still have money to pay, oldest first. */
+function owedInvoices(card: Card, transactions: readonly Transaction[]): CardInvoice[] {
+  return cardInvoices(card.id, transactions).filter((invoice) => invoice.dueCents > 0);
+}
+
+/** The payment form opened empty: the oldest invoice owed, the card's account, what is left on it, today. */
+function newPayment(card: Card, owed: readonly CardInvoice[], me: MeResponse): PaymentFields {
+  const first = owed[0];
+  return {
+    invoiceMonth: first?.month ?? '',
+    accountId: card.payment_account_id,
+    amount: formatCentsForInput(first?.dueCents ?? 0),
+    date: todayInTimeZone(new Date(), me.household.timezone),
+    memberId: me.user.id,
+  };
+}
+
+interface CardRowProps {
+  card: Card;
+  owedCents: number;
+  onEdit: () => void;
+  onPay: () => void;
+}
+
+/** One card: its days and what is owed on it; a tap edits it and "Pagar fatura" opens the payment (FIN-11, FIN-15). */
+function CardRow({ card, owedCents, onEdit, onPay }: CardRowProps) {
+  const copy = ptBR.cards;
+  return (
+    <li className="bg-surface shadow-card rounded-card flex flex-col">
+      <button
+        type="button"
+        aria-label={copy.editCard(card.name)}
+        className="flex min-h-16 w-full items-center justify-between gap-3 px-5 py-3 text-left"
+        onClick={onEdit}
+      >
+        <span className="flex min-w-0 flex-col">
+          <span className="font-heading text-lg font-semibold break-words">{card.name}</span>
+          <span className="text-muted text-sm">
+            {copy.schedule(card.closing_day, card.due_day)}
+          </span>
+        </span>
+        {owedCents > 0 && (
+          <span className="text-attention shrink-0 font-bold tabular-nums">
+            {copy.toPay(formatCents(owedCents))}
+          </span>
+        )}
+      </button>
+      {owedCents > 0 && (
+        <button
+          type="button"
+          aria-label={copy.payInvoiceOf(card.name)}
+          className="text-accent min-h-11 self-start px-5 pb-2 font-bold"
+          onClick={onPay}
+        >
+          {copy.payInvoice}
+        </button>
+      )}
+    </li>
+  );
+}
+
+/** The cards with what is owed on each, the archived ones, and the forms to create, edit and pay them (FIN-11, FIN-15). */
+export function CardsSection({ cards, accounts, transactions, me }: CardsSectionProps) {
+  const copy = ptBR.cards;
+  const [editing, setEditing] = useState<Editing>(null);
+  const inUse = cardsInUse(cards ?? [], transactions);
+  const hasAccount = activeAccounts(accounts).length > 0;
+
+  /** Closes the form and runs the local write it asked for. */
+  function closeAnd(write: (now: Date) => Promise<unknown>) {
+    setEditing(null);
+    void write(new Date());
+  }
+
+  /** Saves the payment of an invoice as a transaction. */
+  function pay(draft: TransactionDraft) {
+    closeAnd((now) => createTransaction(draft, now));
+  }
+
+  return (
+    <section className="flex flex-col gap-4">
+      <h3 className="font-heading text-xl font-semibold">{copy.title}</h3>
+      {!hasAccount && <p className="text-muted">{copy.needAccount}</p>}
+      {hasAccount && cards?.length === 0 && <p className="text-muted">{copy.empty}</p>}
+      {inUse.length > 0 && (
+        <ul aria-label={copy.title} className="flex flex-col gap-3">
+          {inUse.map((card) => {
+            const owed = owedInvoices(card, transactions);
+            return (
+              <CardRow
+                key={card.id}
+                card={card}
+                owedCents={owed.reduce((sum, invoice) => sum + invoice.dueCents, 0)}
+                onEdit={() => setEditing({ kind: 'edit', card })}
+                onPay={() => setEditing({ kind: 'pay', card })}
+              />
+            );
+          })}
+        </ul>
+      )}
+      {hasAccount && (
+        <button
+          type="button"
+          className="bg-icon-bg text-accent min-h-12 rounded-full px-6 font-bold"
+          onClick={() => setEditing({ kind: 'new' })}
+        >
+          {copy.newCard}
+        </button>
+      )}
+      <ArchivedList
+        heading={copy.archived}
+        items={cardsPutAway(cards ?? [], transactions)}
+        buttonText={copy.reactivate}
+        buttonLabel={copy.unarchive}
+        onRestore={(card) => void unarchiveCard(card.id, new Date())}
+      />
+      {editing?.kind === 'new' && (
+        <CardForm
+          title={copy.newCard}
+          submitLabel={copy.create}
+          initial={newFields(accounts)}
+          accounts={accounts}
+          onSubmit={(draft) => closeAnd((now) => createCard(draft, now))}
+          onCancel={() => setEditing(null)}
+        />
+      )}
+      {editing?.kind === 'edit' && (
+        <CardForm
+          title={copy.editTitle}
+          submitLabel={copy.save}
+          initial={fieldsOf(editing.card)}
+          accounts={accounts}
+          onSubmit={(draft) => closeAnd((now) => editCard(editing.card.id, draft, now))}
+          onCancel={() => setEditing(null)}
+          onArchive={(draft) =>
+            closeAnd(async (now) => {
+              await editCard(editing.card.id, draft, now);
+              await archiveCard(editing.card.id, now);
+            })
+          }
+        />
+      )}
+      {editing?.kind === 'pay' && (
+        <InvoicePaymentForm
+          title={copy.payment.title}
+          card={editing.card}
+          invoices={cardInvoices(editing.card.id, transactions)}
+          accounts={accounts}
+          members={me.members}
+          initial={newPayment(editing.card, owedInvoices(editing.card, transactions), me)}
+          onSubmit={pay}
+          onCancel={() => setEditing(null)}
+        />
+      )}
+    </section>
+  );
+}

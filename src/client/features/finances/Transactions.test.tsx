@@ -140,7 +140,7 @@ describe('transactions screen', () => {
     expect(amount.getAttribute('inputmode')).toBe('decimal');
     expect(document.activeElement).toBe(amount);
     expect(within(form).getByLabelText<HTMLInputElement>(copy.date).value).toBe(TODAY);
-    expect(dropdown(form, copy.account).value).toBe(WALLET);
+    expect(dropdown(form, copy.payWith).value).toBe(`account:${WALLET}`);
     expect(dropdown(form, copy.member.expense).value).toBe('u1');
   });
 
@@ -202,8 +202,8 @@ describe('transactions screen', () => {
 
     const form = await openNewTransaction();
 
-    expect(dropdown(form, copy.account).value).toBe(SAVINGS);
-    const accounts = within(within(form).getByLabelText(copy.account)).getAllByRole('option');
+    expect(dropdown(form, copy.payWith).value).toBe(`account:${SAVINGS}`);
+    const accounts = within(within(form).getByLabelText(copy.payWith)).getAllByRole('option');
     expect(accounts.map((option) => option.textContent)).toEqual(['Carteira', 'Poupança']);
     const categories = within(within(form).getByLabelText(copy.category)).getAllByRole('option');
     expect(categories.map((option) => option.textContent)).toEqual([
@@ -431,7 +431,7 @@ describe('transactions screen', () => {
     );
     const form = screen.getByRole('dialog', { name: copy.editTitle });
 
-    const account = dropdown(form, copy.account);
+    const account = dropdown(form, copy.payWith);
     expect(account.selectedOptions[0]?.textContent).toBe('Antiga');
     const category = dropdown(form, copy.category);
     expect(category.selectedOptions[0]?.textContent).toBe('Velha');

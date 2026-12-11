@@ -2,8 +2,16 @@ import { useState, type FormEvent } from 'react';
 import type { Account } from '../../../../shared/accounts';
 import { activeAccounts } from '../../../../shared/accounts';
 import { activeCategories, type Category, type CategoryKind } from '../../../../shared/categories';
+import { activeCards, type Card } from '../../../../shared/cards';
+import {
+  formatInvoiceMonth,
+  invoiceAfterChange,
+  invoiceAfterPick,
+  invoiceMonthFor,
+  invoiceMonthOptions,
+} from '../../../../shared/invoice';
 import { MAX_DESCRIPTION_LENGTH } from '../../../../shared/schemas/sync';
-import { TRANSACTION_KINDS, type TransactionKind } from '../../../../shared/transactions';
+import { TRANSACTION_KINDS, type EntryKind } from '../../../../shared/transactions';
 import type { MemberView } from '../../../../shared/types/me';
 import { BottomSheet } from '../../../components/ui/BottomSheet';
 import { ptBR } from '../../../i18n/pt-BR';
@@ -14,8 +22,9 @@ interface TransactionFormProps {
   /** Heading and accessible name of the form. */
   title: string;
   initial: TransactionFields;
-  /** Every account and category, so one put away that the transaction still uses can be shown. */
+  /** Every account, card and category, so one put away that the transaction still uses can be shown. */
   accounts: readonly Account[];
+  cards: readonly Card[];
   categories: readonly Category[];
   members: readonly MemberView[];
   onSubmit: (draft: TransactionDraft) => void;
@@ -44,6 +53,15 @@ function categoryOptions(
   const wanted = categories.filter((category) => category.id === chosen && category.kind === kind);
   return [...new Set([...activeCategories(categories, kind), ...wanted])];
 }
+
+/** The cards in use plus the one already chosen, so editing an old purchase still shows its card. */
+function cardOptions(cards: readonly Card[], chosen: string): Card[] {
+  const wanted = cards.filter((card) => card.id === chosen && (card.deleted_at ?? null) === null);
+  return [...new Set([...activeCards(cards), ...wanted])];
+}
+
+/** The `YYYY-MM-DD` shape of a complete date; a half-typed one has no invoice yet. */
+const COMPLETE_DATE = /^\d{4}-\d{2}-\d{2}$/;
 
 interface SelectProps {
   label: string;
@@ -77,8 +95,8 @@ function KindButtons({
   current,
   onPick,
 }: {
-  current: TransactionKind;
-  onPick: (kind: TransactionKind) => void;
+  current: EntryKind;
+  onPick: (kind: EntryKind) => void;
 }) {
   return (
     <div className="flex gap-2">
@@ -99,11 +117,52 @@ function KindButtons({
   );
 }
 
+interface PaymentSelectProps {
+  /** `account:<id>` or `card:<id>`. */
+  value: string;
+  accounts: readonly { value: string; text: string }[];
+  cards: readonly Card[];
+  onChange: (value: string) => void;
+}
+
+/** The "Pago com" drop-down: the accounts, then the cards, each in its own group. */
+function PaymentSelect({ value, accounts, cards, onChange }: PaymentSelectProps) {
+  const copy = ptBR.transactions;
+  return (
+    <label className={LABEL_CLASS}>
+      {copy.payWith}
+      <select
+        className={FIELD_CLASS}
+        value={value}
+        onChange={(event) => onChange(event.target.value)}
+      >
+        <optgroup label={copy.accountsGroup}>
+          {accounts.map((account) => (
+            <option key={account.value} value={`account:${account.value}`}>
+              {account.text}
+            </option>
+          ))}
+        </optgroup>
+        {cards.length > 0 && (
+          <optgroup label={copy.cardsGroup}>
+            {cards.map((card) => (
+              <option key={card.id} value={`card:${card.id}`}>
+                {card.name}
+              </option>
+            ))}
+          </optgroup>
+        )}
+      </select>
+    </label>
+  );
+}
+
 /** Bottom sheet to create or edit a transaction: amount first, then the few things that vary (FIN-02..05). */
 export function TransactionForm({
   title,
   initial,
   accounts,
+  cards,
   categories,
   members,
   onSubmit,
@@ -117,6 +176,12 @@ export function TransactionForm({
   const openingDates = Object.fromEntries(
     accounts.map((account) => [account.id, account.opening_date]),
   );
+  const paymentAccountOf = Object.fromEntries(
+    cards.map((card) => [card.id, card.payment_account_id]),
+  );
+  const chosenCard = cards.find((card) => card.id === fields.cardId) ?? null;
+  const isExpense = fields.kind === 'expense';
+  const cardList = cardOptions(cards, fields.cardId);
   const accountList = accountOptions(accounts, [fields.accountId, fields.toAccountId]).map(
     (account) => ({ value: account.id, text: account.name }),
   );
@@ -127,15 +192,56 @@ export function TransactionForm({
   }
 
   /** Switches the kind; the category belongs to the kind, so it is chosen again, and a transfer gets a destination. */
-  function pickKind(kind: TransactionKind) {
+  function pickKind(kind: EntryKind) {
     const other = accountList.find((account) => account.value !== fields.accountId);
-    change({ kind, categoryId: '', toAccountId: other?.value ?? fields.accountId });
+    change({
+      kind,
+      categoryId: '',
+      toAccountId: other?.value ?? fields.accountId,
+      cardId: '',
+      invoiceMonth: '',
+      invoiceCorrected: false,
+    });
+  }
+
+  /** Chooses what the expense is paid with: an account, or a card, whose invoice is then calculated. */
+  function pickPayment(value: string) {
+    const [type, id = ''] = value.split(':');
+    const card = type === 'card' ? (cards.find((each) => each.id === id) ?? null) : null;
+    if (card === null) {
+      change({ accountId: id, cardId: '', invoiceMonth: '', invoiceCorrected: false });
+      return;
+    }
+    const choice = invoiceAfterChange(card, fields.date, { month: null, corrected: false }, true);
+    change({ cardId: id, invoiceMonth: choice.month ?? '', invoiceCorrected: false });
+  }
+
+  /** Changes the date; a card purchase follows it to its invoice unless a person picked the month. */
+  function pickDate(date: string) {
+    if (chosenCard === null || !COMPLETE_DATE.test(date)) {
+      change({ date });
+      return;
+    }
+    const choice = invoiceAfterChange(
+      chosenCard,
+      date,
+      { month: fields.invoiceMonth, corrected: fields.invoiceCorrected },
+      false,
+    );
+    change({ date, invoiceMonth: choice.month ?? '', invoiceCorrected: choice.corrected });
+  }
+
+  /** Picks the invoice month by hand; it counts as a correction unless it is the calculated one. */
+  function pickInvoice(month: string) {
+    if (chosenCard === null) return;
+    const choice = invoiceAfterPick(chosenCard, fields.date, month);
+    change({ invoiceMonth: month, invoiceCorrected: choice.corrected });
   }
 
   /** Saves the form when every field is valid, else says what is wrong. */
   function submit(event: FormEvent) {
     event.preventDefault();
-    const reading = readTransactionForm(fields, openingDates);
+    const reading = readTransactionForm(fields, { openingDates, paymentAccountOf });
     if (reading.ok) onSubmit(reading.draft);
     else setProblem(reading.message);
   }
@@ -155,12 +261,32 @@ export function TransactionForm({
           onChange={(event) => change({ amount: event.target.value })}
         />
       </label>
-      <SelectField
-        label={isTransfer ? copy.fromAccount : copy.account}
-        value={fields.accountId}
-        options={accountList}
-        onChange={(accountId) => change({ accountId })}
-      />
+      {isExpense ? (
+        <PaymentSelect
+          value={fields.cardId === '' ? `account:${fields.accountId}` : `card:${fields.cardId}`}
+          accounts={accountList}
+          cards={cardList}
+          onChange={pickPayment}
+        />
+      ) : (
+        <SelectField
+          label={isTransfer ? copy.fromAccount : copy.account}
+          value={fields.accountId}
+          options={accountList}
+          onChange={(accountId) => change({ accountId })}
+        />
+      )}
+      {chosenCard !== null && isExpense && (
+        <SelectField
+          label={copy.invoice}
+          value={fields.invoiceMonth}
+          options={invoiceMonthOptions(
+            invoiceMonthFor(fields.date, chosenCard.closing_day, chosenCard.due_day),
+            fields.invoiceMonth,
+          ).map((month) => ({ value: month, text: formatInvoiceMonth(month) }))}
+          onChange={pickInvoice}
+        />
+      )}
       {isTransfer ? (
         <SelectField
           label={copy.toAccount}
@@ -187,7 +313,7 @@ export function TransactionForm({
           type="date"
           className={FIELD_CLASS}
           value={fields.date}
-          onChange={(event) => change({ date: event.target.value })}
+          onChange={(event) => pickDate(event.target.value)}
         />
       </label>
       <SelectField

@@ -1,13 +1,16 @@
 import type { Account } from '../../../../shared/accounts';
+import type { Card } from '../../../../shared/cards';
 import type { Category } from '../../../../shared/categories';
 import { formatCalendarDate } from '../../../../shared/date';
 import { formatCents } from '../../../../shared/money';
+import { formatInvoiceMonth } from '../../../../shared/invoice';
 import type { Transaction } from '../../../../shared/transactions';
 import { ptBR } from '../../../i18n/pt-BR';
 
 interface TransactionListProps {
   transactions: readonly Transaction[];
   accounts: readonly Account[];
+  cards: readonly Card[];
   categories: readonly Category[];
   onEdit: (transaction: Transaction) => void;
 }
@@ -24,7 +27,7 @@ export function transactionLabel(
 /** The amount with its direction: out of the accounts for an expense, into them for an income. */
 function signedAmount(transaction: Transaction): string {
   const amount = formatCents(transaction.amount_cents);
-  if (transaction.kind === 'expense') return `−${amount}`;
+  if (transaction.kind === 'expense' || transaction.kind === 'card_payment') return `−${amount}`;
   return transaction.kind === 'income' ? `+${amount}` : amount;
 }
 
@@ -66,12 +69,29 @@ function TransactionRow({ transaction, label, where, onEdit }: TransactionRowPro
 export function TransactionList({
   transactions,
   accounts,
+  cards,
   categories,
   onEdit,
 }: TransactionListProps) {
   /** The name of an account, empty when the id is not one of this device's accounts. */
   function nameOf(accountId: string | null): string {
     return accounts.find((account) => account.id === accountId)?.name ?? '';
+  }
+
+  /** Where a transaction happened: the account, the card and its invoice, or "origin → destination". */
+  function whereOf(transaction: Transaction): string {
+    const cardName = cards.find((card) => card.id === transaction.card_id)?.name ?? '';
+    const month = formatInvoiceMonth(transaction.invoice_month ?? '');
+    if (transaction.kind === 'transfer') {
+      return `${nameOf(transaction.account_id)} → ${nameOf(transaction.to_account_id)}`;
+    }
+    if (transaction.kind === 'card_payment') {
+      return `${ptBR.transactions.paymentWhere(nameOf(transaction.account_id), cardName)} · ${ptBR.transactions.onInvoice(month)}`;
+    }
+    if (transaction.card_id !== null && transaction.card_id !== undefined) {
+      return `${cardName} · ${ptBR.transactions.onInvoice(month)}`;
+    }
+    return nameOf(transaction.account_id);
   }
   return (
     <ul aria-label={ptBR.transactions.title} className="flex flex-col gap-3">
@@ -80,11 +100,7 @@ export function TransactionList({
           key={transaction.id}
           transaction={transaction}
           label={transactionLabel(transaction, categories)}
-          where={
-            transaction.kind === 'transfer'
-              ? `${nameOf(transaction.account_id)} → ${nameOf(transaction.to_account_id)}`
-              : nameOf(transaction.account_id)
-          }
+          where={whereOf(transaction)}
           onEdit={() => onEdit(transaction)}
         />
       ))}

@@ -157,7 +157,7 @@ describe('credit cards in the sync', () => {
     ]);
 
     expect(results.map((each) => each.status)).toEqual(['rejected', 'ignored']);
-    expect(results.map((each) => each.current)).toEqual([null, null]);
+    expect(results).toMatchObject([{ current: null }, { current: null }]);
     expect(await rowOf('credit_cards', id(CARD))).toMatchObject({
       household_id: 'h2',
       name: 'Do outro lar',

@@ -3,7 +3,7 @@ import { db } from '../../lib/db/database';
 import { newId } from '../../lib/db/new-id';
 import { deleteRecord, saveRecord } from '../../lib/db/outbox';
 
-/** What the transaction form saves (FIN-02..04). */
+/** What the transaction form saves (FIN-02..04, FIN-11, FIN-15). */
 export interface TransactionDraft {
   kind: TransactionKind;
   amount_cents: number;
@@ -13,6 +13,12 @@ export interface TransactionDraft {
   category_id: string | null;
   member_id: string;
   description: string | null;
+  /** The card of a card purchase or of an invoice payment; null otherwise. */
+  card_id: string | null;
+  /** The invoice the purchase or payment belongs to; null without a card. */
+  invoice_month: string | null;
+  /** 1 when a person picked the invoice by hand, so a later date edit keeps it. */
+  invoice_corrected: 0 | 1;
 }
 
 /** Creates a transaction; it works offline and the balance follows at once (FIN-02, FIN-03, FIN-04). */
@@ -23,8 +29,6 @@ export async function createTransaction(draft: TransactionDraft, now: Date): Pro
       id: newId(now),
       ...draft,
       reported_balance_cents: null,
-      card_id: null,
-      invoice_month: null,
       tag_ids: '[]',
       notes: null,
       status: 'confirmed',

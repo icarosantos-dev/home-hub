@@ -54,6 +54,7 @@ export class HomeHubDatabase extends Dexie {
   shopping_items!: Table<LocalRecord, string>;
   accounts!: Table<LocalRecord, string>;
   categories!: Table<LocalRecord, string>;
+  credit_cards!: Table<LocalRecord, string>;
   transactions!: Table<LocalRecord, string>;
   outbox!: Table<OutboxEntry, number>;
   unsent!: Table<UnsentEntry, string>;
@@ -72,6 +73,7 @@ export class HomeHubDatabase extends Dexie {
     this.version(2).stores({ accounts: 'id' });
     this.version(3).stores({ categories: 'id' });
     this.version(4).stores({ transactions: 'id' });
+    this.version(5).stores({ credit_cards: 'id' });
   }
 }
 
