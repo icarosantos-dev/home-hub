@@ -66,6 +66,37 @@ ON CONFLICT(id) DO UPDATE SET updated_at = excluded.updated_at, server_seq = exc
 WHERE categories.household_id = ? AND categories.deleted_at IS NULL
   AND excluded.client_updated_at > categories.client_updated_at`;
 
+/**
+ * Upserts a transaction. The accounts, the category (of the same kind as the transaction) and the member are checked
+ * here, in the same statement, to belong to the household: a reference to anything else writes nothing (SEG-06).
+ * Archived accounts and categories are still accepted, because another phone may have archived them meanwhile.
+ */
+export const UPSERT_TRANSACTION_SQL = `
+INSERT INTO transactions (id, household_id, created_by, created_at, updated_at, server_seq,
+  updated_by, client_updated_at, deleted_at, kind, amount_cents, reported_balance_cents, date,
+  account_id, to_account_id, card_id, invoice_month, category_id, tag_ids, member_id, description,
+  notes, status)
+SELECT ?, ?, ?, ?, ?, ${NEXT_SEQ}, ?, ?, NULL, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?
+WHERE EXISTS (SELECT 1 FROM accounts WHERE id = ? AND household_id = ?)
+  AND (? IS NULL OR EXISTS (SELECT 1 FROM accounts WHERE id = ? AND household_id = ?))
+  AND (? IS NULL OR EXISTS (SELECT 1 FROM categories WHERE id = ? AND household_id = ? AND kind = ?))
+  AND EXISTS (SELECT 1 FROM users WHERE id = ? AND household_id = ?)
+ON CONFLICT(id) DO UPDATE SET updated_at = excluded.updated_at, server_seq = excluded.server_seq,
+  updated_by = excluded.updated_by, client_updated_at = excluded.client_updated_at,
+  kind = excluded.kind, amount_cents = excluded.amount_cents,
+  reported_balance_cents = excluded.reported_balance_cents, date = excluded.date,
+  account_id = excluded.account_id, to_account_id = excluded.to_account_id,
+  card_id = excluded.card_id, invoice_month = excluded.invoice_month,
+  category_id = excluded.category_id, tag_ids = excluded.tag_ids, member_id = excluded.member_id,
+  description = excluded.description, notes = excluded.notes, status = excluded.status
+WHERE transactions.household_id = ? AND transactions.deleted_at IS NULL
+  AND excluded.client_updated_at > transactions.client_updated_at`;
+
+/** Soft-deletes a transaction of the household. */
+export const DELETE_TRANSACTION_SQL = `
+UPDATE transactions SET deleted_at = ?, updated_at = ?, updated_by = ?, server_seq = ${NEXT_SEQ}
+WHERE id = ? AND household_id = ? AND deleted_at IS NULL`;
+
 /** Soft-deletes a custom list. */
 export const DELETE_LIST_SQL = `
 UPDATE shopping_lists SET deleted_at = ?, updated_at = ?, updated_by = ?, server_seq = ${NEXT_SEQ}
@@ -118,6 +149,8 @@ export const READ_CURRENT_SQL = {
     'SELECT * FROM accounts WHERE household_id = ? AND id IN (SELECT value FROM json_each(?))',
   categories:
     'SELECT * FROM categories WHERE household_id = ? AND id IN (SELECT value FROM json_each(?))',
+  transactions:
+    'SELECT * FROM transactions WHERE household_id = ? AND id IN (SELECT value FROM json_each(?))',
 } as const;
 
 /** One page of a table's changes, in sequence order. */
@@ -130,6 +163,8 @@ export const READ_CHANGES_SQL = {
     'SELECT * FROM accounts WHERE household_id = ? AND server_seq > ? ORDER BY server_seq LIMIT ?',
   categories:
     'SELECT * FROM categories WHERE household_id = ? AND server_seq > ? ORDER BY server_seq LIMIT ?',
+  transactions:
+    'SELECT * FROM transactions WHERE household_id = ? AND server_seq > ? ORDER BY server_seq LIMIT ?',
 } as const;
 
 /** The household counter and epoch. */

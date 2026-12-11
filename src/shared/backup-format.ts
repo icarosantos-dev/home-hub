@@ -66,7 +66,11 @@ const householdSchema = z.strictObject({
  * Tables created after the first backups were made: a file may lack them and still restores, as empty. Every new
  * synced table goes here. A table and its count that disagree are still refused.
  */
-const TABLES_ADDED_LATER: ReadonlySet<SyncTable> = new Set<SyncTable>(['accounts', 'categories']);
+const TABLES_ADDED_LATER: ReadonlySet<SyncTable> = new Set<SyncTable>([
+  'accounts',
+  'categories',
+  'transactions',
+]);
 
 /** The rows of one table in a file. */
 function tableSchemaFor(table: SyncTable) {

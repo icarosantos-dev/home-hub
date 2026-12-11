@@ -6,12 +6,14 @@ import {
   DELETE_ITEM_SQL,
   DELETE_LIST_ITEMS_SQL,
   DELETE_LIST_SQL,
+  DELETE_TRANSACTION_SQL,
   READ_CURRENT_SQL,
   READ_EPOCH_SQL,
   READ_LIST_OWNERS_SQL,
   READ_MEMBERS_SQL,
   UPSERT_ACCOUNT_SQL,
   UPSERT_CATEGORY_SQL,
+  UPSERT_TRANSACTION_SQL,
   UPSERT_ITEM_SQL,
   UPSERT_LIST_SQL,
 } from './tables';
@@ -55,6 +57,8 @@ interface Plan {
   /** Index, inside `statements`, of the one whose changed-row count tells applied from ignored. */
   keyIndex: number;
   current: SyncRow | null;
+  /** True for an upsert whose references are checked by its SQL, so that writing nothing means a refusal. */
+  checksReferences?: boolean;
 }
 
 interface ListState {
@@ -289,6 +293,58 @@ function categoryUpsertStatements(
   ];
 }
 
+/** Statements of a transaction upsert; the ids it points to are checked inside the SQL itself (SEG-06). */
+function transactionUpsertStatements(
+  db: D1Database,
+  actor: Actor,
+  mutation: Extract<Mutation, { table: 'transactions'; op: 'upsert' }>,
+  now: Date,
+): D1PreparedStatement[] {
+  const { record } = mutation;
+  const { householdId, userId } = actor;
+  return [
+    bump(db, actor),
+    db
+      .prepare(UPSERT_TRANSACTION_SQL)
+      .bind(
+        record.id,
+        householdId,
+        userId,
+        new Date(record.created_at).toISOString(),
+        now.toISOString(),
+        householdId,
+        userId,
+        clampToNow(record.client_updated_at, now),
+        record.kind,
+        record.amount_cents,
+        record.reported_balance_cents,
+        record.date,
+        record.account_id,
+        record.to_account_id,
+        record.card_id,
+        record.invoice_month,
+        record.category_id,
+        record.tag_ids,
+        record.member_id,
+        record.description,
+        record.notes,
+        record.status,
+        record.account_id,
+        householdId,
+        record.to_account_id,
+        record.to_account_id,
+        householdId,
+        record.category_id,
+        record.category_id,
+        householdId,
+        record.kind,
+        record.member_id,
+        householdId,
+        householdId,
+      ),
+  ];
+}
+
 /** Statements of a delete: for a list also its items, each with its own sequence number. */
 function deleteStatements(
   db: D1Database,
@@ -307,6 +363,9 @@ function deleteStatements(
   ];
   if (mutation.table === 'shopping_items') {
     return [bump(db, actor), db.prepare(DELETE_ITEM_SQL).bind(...common)];
+  }
+  if (mutation.table === 'transactions') {
+    return [bump(db, actor), db.prepare(DELETE_TRANSACTION_SQL).bind(...common)];
   }
   const { householdId } = actor;
   return [
@@ -410,6 +469,9 @@ function planOne(
     plan.statements = accountUpsertStatements(db, actor, mutation, now);
   } else if (mutation.table === 'categories') {
     plan.statements = categoryUpsertStatements(db, actor, mutation, now);
+  } else if (mutation.table === 'transactions') {
+    plan.statements = transactionUpsertStatements(db, actor, mutation, now);
+    plan.checksReferences = true;
   } else {
     plan.verdict = judgeItemUpsert(mutation.record, references);
     if (plan.verdict.kind === 'write') {
@@ -471,6 +533,18 @@ async function attachCurrent(db: D1Database, actor: Actor, plans: Plan[]): Promi
   }
 }
 
+/**
+ * A transaction the server neither wrote nor has was refused by the checks of its SQL: an account, a category or a
+ * member that is not the household's. It is answered as rejected, with no hint of what exists elsewhere (SEG-06).
+ */
+function refuseUnresolvedReferences(plans: Plan[]): void {
+  for (const plan of plans) {
+    if (plan.checksReferences && plan.verdict.kind === 'ignored' && plan.current === null) {
+      plan.verdict = { kind: 'rejected', code: REFERENCE_NOT_FOUND };
+    }
+  }
+}
+
 /** The answer for one plan. */
 function toResult(plan: Plan): MutationResult {
   const { mutationId: id, verdict, current } = plan;
@@ -501,5 +575,6 @@ export async function applyMutations(
   );
   await writeAll(db, plans);
   await attachCurrent(db, actor, plans);
+  refuseUnresolvedReferences(plans);
   return { results: plans.map(toResult), epoch: references.epoch };
 }

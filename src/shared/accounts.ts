@@ -34,14 +34,3 @@ export function activeAccounts(accounts: readonly Account[]): Account[] {
 export function archivedAccounts(accounts: readonly Account[]): Account[] {
   return accountsWhere(accounts, true);
 }
-
-/**
- * What the active accounts hold together. With no transactions yet, an account's balance is its opening balance;
- * movements and adjustments enter with FIN-02 and FIN-08.
- */
-export function totalBalanceCents(accounts: readonly Account[]): number {
-  return activeAccounts(accounts).reduce(
-    (total, account) => total + account.opening_balance_cents,
-    0,
-  );
-}

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { activeAccounts, archivedAccounts, totalBalanceCents, type Account } from './accounts';
+import { activeAccounts, archivedAccounts, type Account } from './accounts';
+import { totalBalanceCents } from './balances';
 
 /** An account with the given fields replaced. */
 function account(overrides: Partial<Account>): Account {
@@ -61,7 +62,7 @@ describe('FIN-01: accounts of the household', () => {
   });
 
   it('adds up only the active accounts', () => {
-    expect(totalBalanceCents(ACCOUNTS)).toBe(330);
-    expect(totalBalanceCents([])).toBe(0);
+    expect(totalBalanceCents(ACCOUNTS, [], '2026-12-10')).toBe(330);
+    expect(totalBalanceCents([], [], '2026-12-10')).toBe(0);
   });
 });
