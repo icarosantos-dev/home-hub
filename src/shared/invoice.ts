@@ -49,3 +49,59 @@ export function invoiceMonthOptions(calculated: string, current: string = calcul
   );
   return [...new Set([...around, current])].sort();
 }
+
+/** What the invoice field holds: the month, and whether a person picked it instead of the calculation. */
+export interface InvoiceChoice {
+  month: string | null;
+  corrected: boolean;
+}
+
+/** The days of a card its invoice month depends on. */
+export interface InvoiceDays {
+  closing_day: number;
+  due_day: number;
+}
+
+/**
+ * The invoice field after the date or the card changed (FIN-11): a month picked by hand stays when only the date
+ * changes; changing the card, or no correction yet, recalculates it. Without a card there is no invoice.
+ */
+export function invoiceAfterChange(
+  card: InvoiceDays | null,
+  date: string,
+  current: InvoiceChoice,
+  cardChanged: boolean,
+): InvoiceChoice {
+  if (card === null) return { month: null, corrected: false };
+  if (current.corrected && !cardChanged) return current;
+  return { month: invoiceMonthFor(date, card.closing_day, card.due_day), corrected: false };
+}
+
+/** The invoice field after a person picked a month: it counts as a correction unless it is the calculated one. */
+export function invoiceAfterPick(card: InvoiceDays, date: string, month: string): InvoiceChoice {
+  return {
+    month,
+    corrected: month !== invoiceMonthFor(date, card.closing_day, card.due_day),
+  };
+}
+
+const MONTH_NAMES = [
+  'jan',
+  'fev',
+  'mar',
+  'abr',
+  'mai',
+  'jun',
+  'jul',
+  'ago',
+  'set',
+  'out',
+  'nov',
+  'dez',
+] as const;
+
+/** An invoice month as people read it: `abr/2026`. */
+export function formatInvoiceMonth(month: string): string {
+  const { year, month: monthNumber } = parseMonth(month);
+  return `${MONTH_NAMES[monthNumber - 1] ?? ''}/${year}`;
+}
