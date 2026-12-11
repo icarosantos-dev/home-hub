@@ -1,9 +1,13 @@
 import { activeAccounts, type Account } from './accounts';
-import type { Transaction } from './transactions';
+import { isCardPurchase, type Transaction } from './transactions';
 
-/** What a transaction does to one account: negative when money leaves it, positive when it arrives. */
+/**
+ * What a transaction does to one account: negative when money leaves it, positive when it arrives. A card purchase
+ * does nothing: the money leaves the account only when the invoice is paid (FIN-12, FIN-15).
+ */
 function effectOnAccount(transaction: Transaction, accountId: string): number {
   const { kind, amount_cents: amount } = transaction;
+  if (isCardPurchase(transaction)) return 0;
   const leaves = kind !== 'income' && transaction.account_id === accountId;
   const arrives =
     (kind === 'income' && transaction.account_id === accountId) ||
