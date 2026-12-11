@@ -77,7 +77,6 @@ describe('FIN-02..05: transaction contract', () => {
   it.each([
     ['an adjustment, which comes with FIN-08', { kind: 'adjustment' }],
     ['a reported balance', { reported_balance_cents: 100 }],
-    ['tags, which come with FIN-07', { tag_ids: '["x"]' }],
     ['a planned status, which comes in phase 6', { status: 'planned' }],
     ['an unknown column', { installment_count: 3 }],
   ])('SEG-02: refuses %s for now', (_label, overrides) => {

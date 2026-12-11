@@ -3,6 +3,7 @@ import { CATEGORY_ICONS, CATEGORY_KINDS } from '../categories';
 import { CARD_PAYMENT_KIND, STORED_TRANSACTION_KINDS } from '../transactions';
 import { MEMBER_COLORS } from '../member-colors';
 import { MAX_AMOUNT_CENTS } from '../money';
+import { MAX_TAG_NAME_LENGTH, MAX_TAGS_PER_TRANSACTION, tagKey } from '../tags';
 import { MAX_MUTATIONS_PER_BATCH, MAX_SORT_ORDER } from '../sync-limits';
 
 /** Synced tables that exist in the database so far; later phases add theirs with their own migration. */
@@ -12,6 +13,7 @@ export const SYNC_TABLES = [
   'accounts',
   'categories',
   'credit_cards',
+  'tags',
   'transactions',
 ] as const;
 
@@ -71,6 +73,7 @@ export const SYNC_UPSERT_FIELDS = {
     'sort_order',
     'archived_at',
   ],
+  tags: ['id', 'created_at', 'client_updated_at', 'name', 'name_key', 'color', 'archived_at'],
   transactions: [
     'id',
     'created_at',
@@ -223,6 +226,45 @@ const creditCardRecordSchema = z
   })
   .transform(withoutServerFields);
 
+/** A tag name a person types: not blank, short and without control characters (FIN-07, SEG-02). */
+const tagNameSchema = z
+  .string()
+  .trim()
+  .min(1)
+  .max(MAX_TAG_NAME_LENGTH)
+  .refine((name) => !CONTROL_CHARACTERS.test(name));
+
+const tagRecordSchema = z
+  .strictObject({
+    ...commonFields,
+    name: tagNameSchema,
+    name_key: z.string().min(1).max(MAX_TAG_NAME_LENGTH),
+    color: z.enum(MEMBER_COLORS),
+    archived_at: timestampSchema.nullable().default(null),
+  })
+  .refine((tag) => tag.name_key === tagKey(tag.name))
+  .transform(withoutServerFields);
+
+/**
+ * The `tag_ids` text of a transaction: a JSON array, written the way the app writes it (no spaces), of distinct ids,
+ * at most {@link MAX_TAGS_PER_TRANSACTION}. That the tags belong to the household is checked by the SQL (SEG-06).
+ */
+const tagIdsSchema = z
+  .string()
+  .max(MAX_TAGS_PER_TRANSACTION * 40)
+  .refine((stored) => {
+    try {
+      const parsed = z.array(idSchema).max(MAX_TAGS_PER_TRANSACTION).safeParse(JSON.parse(stored));
+      return (
+        parsed.success &&
+        new Set(parsed.data).size === parsed.data.length &&
+        JSON.stringify(parsed.data) === stored
+      );
+    } catch {
+      return false;
+    }
+  });
+
 /** A description a person types: not blank, bounded and without control characters (SEG-02). */
 export const descriptionSchema = z
   .string()
@@ -302,7 +344,7 @@ const transactionRecordSchema = z
     invoice_month: invoiceMonthSchema.nullable().default(null),
     invoice_corrected: z.union([z.literal(0), z.literal(1)]).default(0),
     category_id: idSchema.nullable().default(null),
-    tag_ids: z.literal('[]').default('[]'),
+    tag_ids: tagIdsSchema.default('[]'),
     member_id: z.string().min(1).max(MAX_USER_ID_LENGTH),
     description: descriptionSchema.nullable().default(null),
     notes: z.string().max(MAX_NOTE_LENGTH).nullable().default(null),
@@ -344,6 +386,12 @@ export const mutationSchema = z.union([
     table: z.literal('credit_cards'),
     op: z.literal('upsert'),
     record: creditCardRecordSchema,
+  }),
+  z.strictObject({
+    id: mutationId,
+    table: z.literal('tags'),
+    op: z.literal('upsert'),
+    record: tagRecordSchema,
   }),
   z.strictObject({
     id: mutationId,

@@ -70,6 +70,7 @@ const TABLES_ADDED_LATER: ReadonlySet<SyncTable> = new Set<SyncTable>([
   'accounts',
   'categories',
   'credit_cards',
+  'tags',
   'transactions',
 ]);
 

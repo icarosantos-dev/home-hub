@@ -60,6 +60,7 @@ function input(): BackupInput {
       accounts: [],
       categories: [],
       credit_cards: [],
+      tags: [],
       transactions: [],
     },
   };
@@ -86,6 +87,7 @@ describe('backup format', () => {
       accounts: 0,
       categories: 0,
       credit_cards: 0,
+      tags: 0,
       transactions: 0,
     });
     expect(file.tables.shopping_items.some((row) => row.deleted_at !== null)).toBe(true);
@@ -140,6 +142,7 @@ describe('backup format', () => {
             accounts: [],
             categories: [],
             credit_cards: [],
+            tags: [],
             transactions: [],
           },
         }),
