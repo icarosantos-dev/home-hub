@@ -1,0 +1,140 @@
+import { describe, expect, it } from 'vitest';
+import type { Account } from './accounts';
+import { accountBalanceCents, totalBalanceCents } from './balances';
+import type { Transaction } from './transactions';
+
+const CHECKING: Account = {
+  id: 'a1',
+  name: 'Corrente',
+  type: 'checking',
+  opening_balance_cents: 100_000,
+  opening_date: '2026-03-10',
+  sort_order: 0,
+  archived_at: null,
+};
+const SAVINGS: Account = { ...CHECKING, id: 'a2', name: 'Poupança', opening_balance_cents: 50_000 };
+
+/** A confirmed transaction of the household, overridable per case. */
+function transaction(overrides: Partial<Transaction>): Transaction {
+  return {
+    id: 't',
+    kind: 'expense',
+    amount_cents: 1_000,
+    date: '2026-03-15',
+    account_id: 'a1',
+    to_account_id: null,
+    category_id: 'c1',
+    member_id: 'u1',
+    description: null,
+    status: 'confirmed',
+    created_at: '2026-03-15T10:00:00.000Z',
+    deleted_at: null,
+    ...overrides,
+  };
+}
+
+const TODAY = '2026-03-31';
+
+describe('account balance (FIN-01, FIN-02, FIN-03, FIN-04)', () => {
+  it('FIN-01: with no movements it is the opening balance', () => {
+    expect(accountBalanceCents(CHECKING, [], TODAY)).toBe(100_000);
+  });
+
+  it('FIN-02: an expense takes from the account it was paid from', () => {
+    const expense = transaction({ kind: 'expense', amount_cents: 2_500 });
+
+    expect(accountBalanceCents(CHECKING, [expense], TODAY)).toBe(97_500);
+  });
+
+  it('FIN-03: an income adds to the account that received it', () => {
+    const income = transaction({ kind: 'income', amount_cents: 300_000 });
+
+    expect(accountBalanceCents(CHECKING, [income], TODAY)).toBe(400_000);
+  });
+
+  it('FIN-04: a transfer takes from the origin and adds to the destination, once each', () => {
+    const transfer = transaction({
+      kind: 'transfer',
+      amount_cents: 20_000,
+      account_id: 'a1',
+      to_account_id: 'a2',
+      category_id: null,
+    });
+
+    expect(accountBalanceCents(CHECKING, [transfer], TODAY)).toBe(80_000);
+    expect(accountBalanceCents(SAVINGS, [transfer], TODAY)).toBe(70_000);
+  });
+
+  it('FIN-01: ignores what belongs to other accounts', () => {
+    const other = transaction({ kind: 'expense', account_id: 'a2' });
+
+    expect(accountBalanceCents(CHECKING, [other], TODAY)).toBe(100_000);
+  });
+
+  it('FIN-01: the opening balance is the balance at the start of its date, so that day already counts', () => {
+    const onTheDay = transaction({ date: '2026-03-10', amount_cents: 400 });
+
+    expect(accountBalanceCents(CHECKING, [onTheDay], TODAY)).toBe(99_600);
+  });
+
+  it('FIN-01: a movement before the opening date is already inside the opening balance', () => {
+    const before = transaction({ date: '2026-03-09', amount_cents: 400 });
+
+    expect(accountBalanceCents(CHECKING, [before], TODAY)).toBe(100_000);
+  });
+
+  it('FIN-01: the balance is as of a date, so a later movement does not count yet', () => {
+    const later = transaction({ date: '2026-04-01', amount_cents: 400 });
+    const today = transaction({ id: 't2', date: TODAY, amount_cents: 100 });
+
+    expect(accountBalanceCents(CHECKING, [later, today], TODAY)).toBe(99_900);
+    expect(accountBalanceCents(CHECKING, [later, today], '2026-04-01')).toBe(99_500);
+  });
+
+  it('FIN-05: a deleted transaction no longer counts', () => {
+    const deleted = transaction({ deleted_at: '2026-03-16T10:00:00.000Z' });
+
+    expect(accountBalanceCents(CHECKING, [deleted], TODAY)).toBe(100_000);
+  });
+
+  it('FIN-01: only confirmed movements count', () => {
+    const planned = transaction({ status: 'planned' });
+
+    expect(accountBalanceCents(CHECKING, [planned], TODAY)).toBe(100_000);
+  });
+
+  it('FIN-01: a negative opening balance goes further down with an expense', () => {
+    const overdrawn = { ...CHECKING, opening_balance_cents: -5_000 };
+
+    expect(accountBalanceCents(overdrawn, [transaction({ amount_cents: 1_000 })], TODAY)).toBe(
+      -6_000,
+    );
+  });
+});
+
+describe('total of the accounts (FIN-01)', () => {
+  it('adds the balance of the active accounts, with their movements', () => {
+    const expense = transaction({ amount_cents: 1_000 });
+
+    expect(totalBalanceCents([CHECKING, SAVINGS], [expense], TODAY)).toBe(149_000);
+    expect(totalBalanceCents([], [], TODAY)).toBe(0);
+  });
+
+  it('leaves out archived and deleted accounts', () => {
+    const archived = { ...SAVINGS, archived_at: '2026-03-20T00:00:00.000Z' };
+    const deleted = { ...SAVINGS, id: 'a3', deleted_at: '2026-03-20T00:00:00.000Z' };
+
+    expect(totalBalanceCents([CHECKING, archived, deleted], [], TODAY)).toBe(100_000);
+  });
+
+  it('FIN-04: a transfer between two active accounts leaves the total unchanged', () => {
+    const transfer = transaction({
+      kind: 'transfer',
+      account_id: 'a1',
+      to_account_id: 'a2',
+      category_id: null,
+    });
+
+    expect(totalBalanceCents([CHECKING, SAVINGS], [transfer], TODAY)).toBe(150_000);
+  });
+});

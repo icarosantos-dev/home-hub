@@ -41,7 +41,13 @@ function itemUpsert(record: Record<string, unknown> = {}): unknown {
 
 describe('SYNC_TABLES', () => {
   it('SYNC-01: lists the synced tables that exist in this phase', () => {
-    expect(SYNC_TABLES).toEqual(['shopping_lists', 'shopping_items', 'accounts', 'categories']);
+    expect(SYNC_TABLES).toEqual([
+      'shopping_lists',
+      'shopping_items',
+      'accounts',
+      'categories',
+      'transactions',
+    ]);
   });
 });
 
@@ -156,6 +162,26 @@ describe('mutationSchema', () => {
   });
 });
 
+/** Values a table needs that the generic sample does not fit. */
+const OWN_VALUES: Record<string, Record<string, unknown>> = {
+  categories: { kind: 'expense', color: '#455a64' },
+  transactions: {
+    kind: 'expense',
+    amount_cents: 100,
+    date: '2026-03-15',
+    account_id: ITEM_ID,
+    to_account_id: null,
+    card_id: null,
+    invoice_month: null,
+    reported_balance_cents: null,
+    category_id: LIST_ID,
+    tag_ids: '[]',
+    member_id: 'u1',
+    description: null,
+    status: 'confirmed',
+  },
+};
+
 describe('SYNC_UPSERT_FIELDS', () => {
   it('SYNC-01: a record made of exactly these fields is accepted for each table', () => {
     const values: Record<string, unknown> = {
@@ -183,9 +209,8 @@ describe('SYNC_UPSERT_FIELDS', () => {
     };
 
     for (const table of SYNC_TABLES) {
-      // A category has kinds of its own, unlike a shopping list.
-      const own: Record<string, unknown> =
-        table === 'categories' ? { kind: 'expense', color: '#455a64' } : {};
+      // Categories and transactions have kinds and ids of their own, unlike a shopping list.
+      const own: Record<string, unknown> = OWN_VALUES[table] ?? {};
       const record = Object.fromEntries(
         SYNC_UPSERT_FIELDS[table].map((field) => [field, own[field] ?? values[field]]),
       );

@@ -1,11 +1,18 @@
 import { z } from 'zod';
 import { CATEGORY_ICONS, CATEGORY_KINDS } from '../categories';
+import { TRANSACTION_KINDS } from '../transactions';
 import { MEMBER_COLORS } from '../member-colors';
 import { MAX_AMOUNT_CENTS } from '../money';
 import { MAX_MUTATIONS_PER_BATCH, MAX_SORT_ORDER } from '../sync-limits';
 
 /** Synced tables that exist in the database so far; later phases add theirs with their own migration. */
-export const SYNC_TABLES = ['shopping_lists', 'shopping_items', 'accounts', 'categories'] as const;
+export const SYNC_TABLES = [
+  'shopping_lists',
+  'shopping_items',
+  'accounts',
+  'categories',
+  'transactions',
+] as const;
 
 /**
  * Columns a client sends when it upserts a record: the ones it owns. The server fills the rest (household, author,
@@ -50,6 +57,25 @@ export const SYNC_UPSERT_FIELDS = {
     'sort_order',
     'archived_at',
   ],
+  transactions: [
+    'id',
+    'created_at',
+    'client_updated_at',
+    'kind',
+    'amount_cents',
+    'reported_balance_cents',
+    'date',
+    'account_id',
+    'to_account_id',
+    'card_id',
+    'invoice_month',
+    'category_id',
+    'tag_ids',
+    'member_id',
+    'description',
+    'notes',
+    'status',
+  ],
 } as const satisfies Record<(typeof SYNC_TABLES)[number], readonly string[]>;
 
 /** Longest shopping list or item name accepted (SEG-02). */
@@ -65,6 +91,12 @@ export const MAX_QUANTITY = 1_000_000;
 export const ACCOUNT_TYPES = ['checking', 'savings', 'wallet', 'other'] as const;
 export type AccountType = (typeof ACCOUNT_TYPES)[number];
 export { MAX_SORT_ORDER };
+
+/** Longest transaction description accepted (SEG-02). */
+export const MAX_DESCRIPTION_LENGTH = 200;
+/** The first and last calendar dates a transaction may have (SEG-02). */
+export const MIN_TRANSACTION_DATE = '2000-01-01';
+export const MAX_TRANSACTION_DATE = '2100-12-31';
 
 /** Longest member id accepted; membership of the household is checked by the server, not by the format. */
 const MAX_USER_ID_LENGTH = 64;
@@ -159,6 +191,55 @@ const categoryRecordSchema = z
   })
   .transform(withoutServerFields);
 
+/** Adds an issue when a transaction's accounts and category do not fit its kind (docs/04 › integrity rules). */
+function checkTransactionShape(
+  record: {
+    kind: (typeof TRANSACTION_KINDS)[number];
+    account_id: string;
+    to_account_id: string | null;
+    category_id: string | null;
+  },
+  context: z.RefinementCtx,
+): void {
+  const isTransfer = record.kind === 'transfer';
+  const fits = isTransfer
+    ? record.to_account_id !== null &&
+      record.to_account_id !== record.account_id &&
+      record.category_id === null
+    : record.to_account_id === null && record.category_id !== null;
+  if (!fits) context.addIssue({ code: 'custom', message: 'Fields do not fit the kind' });
+}
+
+const transactionRecordSchema = z
+  .strictObject({
+    ...commonFields,
+    kind: z.enum(TRANSACTION_KINDS),
+    amount_cents: z.number().int().min(1).max(MAX_AMOUNT_CENTS),
+    reported_balance_cents: z.null().default(null),
+    date: z.iso
+      .date()
+      .refine((date) => date >= MIN_TRANSACTION_DATE && date <= MAX_TRANSACTION_DATE),
+    account_id: idSchema,
+    to_account_id: idSchema.nullable().default(null),
+    card_id: z.null().default(null),
+    invoice_month: z.null().default(null),
+    category_id: idSchema.nullable().default(null),
+    tag_ids: z.literal('[]').default('[]'),
+    member_id: z.string().min(1).max(MAX_USER_ID_LENGTH),
+    description: z
+      .string()
+      .trim()
+      .min(1)
+      .max(MAX_DESCRIPTION_LENGTH)
+      .refine((text) => !CONTROL_CHARACTERS.test(text))
+      .nullable()
+      .default(null),
+    notes: z.string().max(MAX_NOTE_LENGTH).nullable().default(null),
+    status: z.literal('confirmed').default('confirmed'),
+  })
+  .superRefine(checkTransactionShape)
+  .transform(withoutServerFields);
+
 const mutationId = idSchema;
 
 /** One validated mutation of the outbox: an upsert of a whole record or a delete by id (SYNC-01). */
@@ -186,6 +267,12 @@ export const mutationSchema = z.union([
     table: z.literal('categories'),
     op: z.literal('upsert'),
     record: categoryRecordSchema,
+  }),
+  z.strictObject({
+    id: mutationId,
+    table: z.literal('transactions'),
+    op: z.literal('upsert'),
+    record: transactionRecordSchema,
   }),
   z.strictObject({
     id: mutationId,

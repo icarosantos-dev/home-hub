@@ -60,7 +60,13 @@ describe('/api/sync', () => {
     expect(await response.json()).toEqual({
       cursor: 0,
       epoch: 'epoca-1',
-      changes: { shopping_lists: [], shopping_items: [], accounts: [], categories: [] },
+      changes: {
+        shopping_lists: [],
+        shopping_items: [],
+        accounts: [],
+        categories: [],
+        transactions: [],
+      },
       hasMore: false,
     });
   });

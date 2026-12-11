@@ -1,0 +1,35 @@
+CREATE TABLE `transactions` (
+	`id` text PRIMARY KEY NOT NULL,
+	`household_id` text NOT NULL,
+	`created_by` text NOT NULL,
+	`created_at` text NOT NULL,
+	`updated_at` text NOT NULL,
+	`server_seq` integer NOT NULL,
+	`updated_by` text,
+	`client_updated_at` text NOT NULL,
+	`deleted_at` text,
+	`kind` text NOT NULL,
+	`amount_cents` integer NOT NULL,
+	`reported_balance_cents` integer,
+	`date` text NOT NULL,
+	`account_id` text NOT NULL,
+	`to_account_id` text,
+	`card_id` text,
+	`invoice_month` text,
+	`category_id` text,
+	`tag_ids` text DEFAULT '[]' NOT NULL,
+	`member_id` text NOT NULL,
+	`description` text,
+	`notes` text,
+	`status` text DEFAULT 'confirmed' NOT NULL,
+	FOREIGN KEY (`household_id`) REFERENCES `households`(`id`) ON UPDATE no action ON DELETE no action,
+	FOREIGN KEY (`created_by`) REFERENCES `users`(`id`) ON UPDATE no action ON DELETE no action,
+	FOREIGN KEY (`updated_by`) REFERENCES `users`(`id`) ON UPDATE no action ON DELETE no action,
+	FOREIGN KEY (`account_id`) REFERENCES `accounts`(`id`) ON UPDATE no action ON DELETE no action,
+	FOREIGN KEY (`to_account_id`) REFERENCES `accounts`(`id`) ON UPDATE no action ON DELETE no action,
+	FOREIGN KEY (`category_id`) REFERENCES `categories`(`id`) ON UPDATE no action ON DELETE no action,
+	FOREIGN KEY (`member_id`) REFERENCES `users`(`id`) ON UPDATE no action ON DELETE no action
+);
+--> statement-breakpoint
+CREATE INDEX `transactions_sync_idx` ON `transactions` (`household_id`,`server_seq`);--> statement-breakpoint
+CREATE INDEX `transactions_date_idx` ON `transactions` (`household_id`,`date`);

@@ -146,3 +146,33 @@ export const categories = sqliteTable(
   },
   (table) => [index('categories_sync_idx').on(table.householdId, table.serverSeq)],
 );
+
+/** Expenses, incomes and transfers between accounts; the columns of later blocks (cards, tags) exist already (FIN-02..05). */
+export const transactions = sqliteTable(
+  'transactions',
+  {
+    ...syncColumns,
+    kind: text('kind').notNull(),
+    amountCents: integer('amount_cents').notNull(),
+    reportedBalanceCents: integer('reported_balance_cents'),
+    date: text('date').notNull(),
+    accountId: text('account_id')
+      .notNull()
+      .references(() => accounts.id),
+    toAccountId: text('to_account_id').references(() => accounts.id),
+    cardId: text('card_id'),
+    invoiceMonth: text('invoice_month'),
+    categoryId: text('category_id').references(() => categories.id),
+    tagIds: text('tag_ids').notNull().default('[]'),
+    memberId: text('member_id')
+      .notNull()
+      .references(() => users.id),
+    description: text('description'),
+    notes: text('notes'),
+    status: text('status').notNull().default('confirmed'),
+  },
+  (table) => [
+    index('transactions_sync_idx').on(table.householdId, table.serverSeq),
+    index('transactions_date_idx').on(table.householdId, table.date),
+  ],
+);

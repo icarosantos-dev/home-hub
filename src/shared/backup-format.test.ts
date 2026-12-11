@@ -59,6 +59,7 @@ function input(): BackupInput {
       ],
       accounts: [],
       categories: [],
+      transactions: [],
     },
   };
 }
@@ -83,6 +84,7 @@ describe('backup format', () => {
       shopping_items: 2,
       accounts: 0,
       categories: 0,
+      transactions: 0,
     });
     expect(file.tables.shopping_items.some((row) => row.deleted_at !== null)).toBe(true);
   });
@@ -109,7 +111,13 @@ describe('backup format', () => {
       maxServerSeq(
         buildBackup({
           ...input(),
-          tables: { shopping_lists: [], shopping_items: [], accounts: [], categories: [] },
+          tables: {
+            shopping_lists: [],
+            shopping_items: [],
+            accounts: [],
+            categories: [],
+            transactions: [],
+          },
         }),
       ),
     ).toBe(0);
