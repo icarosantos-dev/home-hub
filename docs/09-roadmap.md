@@ -62,8 +62,7 @@ Objetivo: um "olá mundo" em produção com o pipeline funcionando. Sem funciona
 ## Fase 3 — Finanças básicas com cartão mínimo (F1) (atual)
 - [x] Contas com saldo inicial (FIN-01): cadastrar, editar, arquivar e total. Sem lançamentos ainda, o saldo é o inicial; a conta com movimentos (critério de aceite do FIN-01) entra com FIN-02..05 e FIN-08. Teste no celular (`pnpm dev:phone`) feito pelo dono em 2026-12-10, sem problemas aparentes; em produção desde o mesmo dia e conferido no app instalado
 - [x] Despesas, receitas e transferências (FIN-02..05), só com contas: o cartão entra no bloco seguinte. A lista é a dos 30 lançamentos mais recentes, sem filtros nem navegação por mês, que são o extrato (FIN-09). Teste no celular (`pnpm dev:phone`) feito pelo dono em 2026-12-11, sem problemas aparentes
-- [ ] Cartões (cadastro) e gasto no cartão pela data da compra, com mês da fatura calculado (FIN-11, FIN-12, regra do FIN-13); validar o risco R-03 com os cartões reais
-- [ ] Pagamento de fatura (FIN-15), para a conta corrente bater com o banco desde já
+- [x] Cartões (cadastro) e gasto no cartão pela data da compra, com mês da fatura calculado e corrigível à mão (FIN-11, FIN-12, regra do FIN-13), e pagamento de fatura (FIN-15), para a conta corrente bater com o banco desde já. Compra no dia do fechamento vai para a fatura seguinte (R-03 decidido em 2026-12-11). Fora deste bloco: tela da fatura, parcelas automáticas, estorno e limite disponível. Teste no celular (`pnpm dev:phone`) ainda por fazer
 - [x] Categorias padrão, criar, editar, arquivar (FIN-06), feitas antes dos lançamentos com o acordo do dono, porque toda despesa e receita exige uma. Teste no celular (`pnpm dev:phone`) feito pelo dono em 2026-12-10, sem problemas aparentes
 - [ ] Etiquetas (FIN-07): nascem junto com o formulário de lançamento, onde são digitadas
 - [ ] Ajuste rápido de saldo (FIN-08)
@@ -96,7 +95,7 @@ Objetivo: um "olá mundo" em produção com o pipeline funcionando. Sem funciona
 | ID | Risco | Quando validar | Plano B |
 |---|---|---|---|
 | R-02 | Floorplan não ligar telas às rotas Hono | Fase 1b | **Validado (2026-12-08):** liga, se o roteador se chamar `app`, `router` ou `*Router`; limitação do método na linha de baixo registrada em `13-...` |
-| R-03 | Regra de fechamento de fatura diferente nos cartões reais | Fase 3 | Campo por cartão para o comportamento no dia do fechamento |
+| R-03 | Regra de fechamento de fatura diferente nos cartões reais | Fase 3 | **Decidido (2026-12-11):** compra no dia do fechamento vai para a fatura seguinte; o campo "Fatura" da compra corrige caso a caso. Campo por cartão só se virar rotina |
 | R-05 | Domínio configurado no painel ser removido ou alterado por um `wrangler deploy` | Fase 1a | Declarar o domínio no `wrangler.jsonc` a partir de um **Secret** do CI (nunca Variable), sem imprimi-lo no log, mantendo-o fora do repositório |
 | R-06 | PBKDF2 com 100 mil iterações passar do limite de 10 ms de CPU por requisição do plano gratuito | Início da fase 1b | Reduzir as iterações até caber (senha mínima fica em 12 caracteres) e manter o limite de tentativas por conta (`07-autenticacao-e-seguranca.md`) |
 

@@ -5,6 +5,5 @@
   "meta.ts",
   "scripts/seed-dev.ts",
   "src/client/sw.ts",
-  "src/shared/invoice.ts",
   "src/shared/recurrence.ts"
 ]

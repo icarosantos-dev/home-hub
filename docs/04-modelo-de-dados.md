@@ -80,7 +80,9 @@ Seed: despesas — Mercado, Moradia, Contas da casa, Transporte, Saúde, Lazer, 
 - O nome não muda depois de criado (FIN-07 não pede renomear): o id depende dele. Só a cor pode ser editada.
 - **Arquivar, nunca excluir:** como o id é determinístico e a exclusão é definitiva, uma etiqueta excluída nunca mais poderia ser criada com o mesmo nome. Arquivar (`archived_at`) a tira das sugestões; digitar o mesmo nome de novo grava o mesmo id com `archived_at` nulo e `client_updated_at` novo, e ela volta com os vínculos.
 
-**credit_cards** (fase 3, cartão mínimo) — comuns + `name`, `closing_day` (1–31), `due_day` (1–31), `payment_account_id`, `limit_cents` (opcional), `color`, `archived_at`.
+**credit_cards** (fase 3, cartão mínimo) — comuns + `name`, `closing_day` (1–31), `due_day` (1–31), `payment_account_id` (conta de origem do pagamento, padrão que pode ser trocada em cada pagamento), `limit_cents` (opcional, só guardado), `color` (nulo por enquanto), `sort_order`, `archived_at`.
+- Arquivado, nunca excluído (um `delete` volta `ignored`, como nas contas). Sem dono: os dois membros compartilham os cartões, e cada compra guarda quem comprou em `member_id`.
+- O servidor confere no SQL do upsert que `payment_account_id` é conta do lar (arquivada ainda vale).
 
 **transactions** (fase 3, colunas extras nas fases 5–7) — comuns +
 | Coluna | Tipo | Fase | Nota |
@@ -89,10 +91,11 @@ Seed: despesas — Mercado, Moradia, Contas da casa, Transporte, Saúde, Lazer, 
 | `amount_cents` | INTEGER NULL | 3 | > 0; **nulo** em `adjustment` (a diferença é calculada, nunca gravada) |
 | `reported_balance_cents` | INTEGER NULL | 3 | só em `adjustment`: saldo informado pelo usuário (pode ser negativo) |
 | `date` | TEXT | 3 | `YYYY-MM-DD`; data da compra/movimento |
-| `account_id` | TEXT NULL | 3 | conta de origem (despesa, transferência, pagamento de fatura) ou destino (receita, ajuste) |
+| `account_id` | TEXT | 3 | conta de origem (despesa, transferência, pagamento de fatura) ou destino (receita, ajuste). **Na compra no cartão é a conta de pagamento do cartão no momento da compra**, só para a coluna (criada `NOT NULL` na migration 0004) continuar preenchida: a compra **não mexe** nesse saldo |
 | `to_account_id` | TEXT NULL | 3 | destino da transferência |
-| `card_id` | TEXT NULL | 3 | cartão (despesa no cartão ou destino do pagamento de fatura) |
-| `invoice_month` | TEXT NULL | 3 | `YYYY-MM` da fatura (mês de vencimento), calculado na criação e recalculado na edição |
+| `card_id` | TEXT NULL | 3 | cartão (despesa no cartão ou destino do pagamento de fatura); sem chave estrangeira, conferido no SQL do upsert |
+| `invoice_month` | TEXT NULL | 3 | `YYYY-MM` da fatura (mês de vencimento), calculado na criação e na edição de data ou cartão, salvo se corrigido à mão |
+| `invoice_corrected` | INTEGER | 3 | 0 ou 1: 1 quando a pessoa escolheu o mês da fatura à mão; a edição da data mantém o mês enquanto for 1. Opcional no contrato (padrão 0), para o que um app antigo deixou na fila e para backups antigos |
 | `installment_group_id` | TEXT NULL | 5 | agrupa as parcelas da mesma compra |
 | `installment_number` / `installment_count` | INTEGER NULL | 5 | ex.: 3 / 10 |
 | `category_id` | TEXT NULL | 3 | obrigatório para `expense` e `income` |
@@ -104,13 +107,13 @@ Seed: despesas — Mercado, Moradia, Contas da casa, Transporte, Saúde, Lazer, 
 | `reconciled_at`, `reconciled_by` | TEXT NULL | 7 | conferência com o extrato |
 
 Regras de integridade (validadas por Zod e testadas):
-- `expense`: exatamente um entre `account_id` e `card_id`.
-- `income`: `account_id` obrigatório, `card_id` nulo.
+- `expense`: `account_id` sempre; `card_id` opcional. Com `card_id`, `invoice_month` é obrigatório e a despesa não altera o saldo de nenhuma conta; sem `card_id`, `invoice_month` é nulo e `invoice_corrected` é 0.
+- `income`: `account_id` obrigatório, sem cartão nem mês de fatura.
 - `adjustment`: `account_id` e `reported_balance_cents` obrigatórios; `amount_cents`, categoria e cartão nulos.
 - `transfer`: `account_id` ≠ `to_account_id`, ambos obrigatórios, sem categoria.
-- `card_payment`: `account_id` (de onde sai) + `card_id` + `invoice_month`, sem categoria.
-- **Nesta versão** a tabela já tem todas as colunas acima, mas o contrato do sync só aceita `expense`, `income` e `transfer`, `status = 'confirmed'`, `tag_ids = '[]'` e `card_id`, `invoice_month` e `reported_balance_cents` nulos. Cada bloco seguinte (cartões, etiquetas, ajuste) afrouxa o contrato do seu campo, sem `ALTER` e sem coluna ausente num backup antigo. `date` vai de 2000-01-01 a 2100-12-31 e `amount_cents` de 1 a `MAX_AMOUNT_CENTS`.
-- **Referências conferidas no próprio SQL do upsert (SEG-06):** `account_id` e `to_account_id` são contas do lar, `category_id` é categoria do lar **do mesmo `kind` do lançamento** e `member_id` é membro do lar. Uma referência fora disso não grava nada e a resposta é `rejected` (`REFERENCE_NOT_FOUND`) sem `current`, para não revelar o que existe em outro lar. Conta e categoria **arquivadas continuam aceitas**: o outro celular pode tê-las arquivado enquanto este estava offline.
+- `card_payment`: `account_id` (de onde sai) + `card_id` + `invoice_month`, sem categoria; reduz o saldo da conta e não é despesa.
+- **Nesta versão** o contrato do sync aceita `expense`, `income`, `transfer` e `card_payment`, `status = 'confirmed'`, `tag_ids = '[]'` e `reported_balance_cents` nulo. `invoice_month` vai de 2000-01 a 2100-12. Cada bloco seguinte (etiquetas, ajuste) afrouxa o contrato do seu campo. A coluna `invoice_corrected` e a tabela `credit_cards` vieram na migration 0005, que só adiciona; um backup anterior a ela restaura com `credit_cards` vazia e `invoice_corrected = 0`. `date` vai de 2000-01-01 a 2100-12-31 e `amount_cents` de 1 a `MAX_AMOUNT_CENTS`.
+- **Referências conferidas no próprio SQL do upsert (SEG-06):** `account_id` e `to_account_id` são contas do lar, `card_id` é cartão do lar, `category_id` é categoria do lar **do mesmo `kind` do lançamento** e `member_id` é membro do lar. Uma referência fora disso não grava nada e a resposta é `rejected` (`REFERENCE_NOT_FOUND`) sem `current`, para não revelar o que existe em outro lar. Conta, cartão e categoria **arquivados continuam aceitos**: o outro celular pode tê-las arquivado enquanto este estava offline.
 - **Excluir é de verdade** (soft delete, `deleted_at`), com "desfazer" por 5 segundos (a exclusão só sai da `outbox` depois da janela). Uma edição feita offline depois da exclusão volta `ignored` e não ressuscita o lançamento.
 - Totais do painel (receitas/despesas) consideram só `income` e `expense` confirmados; `transfer`, `card_payment` e `adjustment` nunca entram neles.
 
@@ -138,9 +141,10 @@ Um ajuste é um **ponto de conferência**: "no fim do dia D, o saldo desta conta
 - `closing_day` maior que o último dia do mês vale como último dia (ex.: 31 em fevereiro).
 - Mês da fatura = mês do vencimento: se `due_day` > `closing_day`, vence no mesmo mês do fechamento; senão, no mês seguinte.
 - Parcela *i* (começando em 1) vai para `invoice_month` da compra + (*i* − 1) meses, com `date` = data da compra + (*i* − 1) meses (dia ajustado ao fim do mês quando necessário).
-- `invoice_month` é recalculado sempre que a data ou o cartão do lançamento mudam (função pura, chamada na criação e na edição). Mudar o dia de fechamento do cartão não recalcula lançamentos antigos.
-- Total da fatura = soma das despesas com aquele `card_id` + `invoice_month`. Pago = soma dos `card_payment` daquela fatura. Status: aberta (antes do fechamento), fechada, paga, paga parcialmente.
-- **A confirmar com os cartões reais** na fase 3: alguns bancos tratam compras do dia do fechamento de forma diferente. Se for o caso, adicionar campo por cartão.
+- `invoice_month` é calculado quando a compra nasce e recalculado quando a data ou o cartão mudam (função pura `invoiceMonthFor`, chamada pelo formulário). **Correção manual:** o campo "Fatura" permite escolher outro mês, e `invoice_corrected = 1` faz a edição da data manter o mês escolhido; trocar de cartão recalcula e limpa a marca; escolher de novo o mês calculado também limpa. O servidor não recalcula (aceita qualquer mês válido). Mudar o dia de fechamento ou de vencimento do cartão não recalcula lançamentos antigos.
+- Total da fatura = soma das despesas com aquele `card_id` + `invoice_month`. Pago = soma dos `card_payment` daquela fatura. Um cartão arquivado continua listado enquanto alguma fatura tiver saldo (total − pago > 0). Status: aberta (antes do fechamento), fechada, paga, paga parcialmente.
+- **Decidido em 2026-12-11 (R-03):** a compra feita **no dia do fechamento** vai para a fatura **seguinte**, para todos os cartões. Se algum banco real se comportar diferente, a correção manual do campo "Fatura" resolve caso a caso; um campo por cartão só entra se isso virar rotina.
+- Antes da fase 5 (parcelas automáticas): cada parcela é uma despesa lançada à mão no seu mês. Estorno não tem tratamento: edita-se o valor da compra.
 
 ### Previstos (fase 6)
 **recurring_rules** — comuns + `kind` (`expense|income`), `description`, `amount_cents` (estimado), `category_id`, `account_id` ou `card_id`, `member_id`, `tag_ids`, `frequency` (`monthly|yearly`), `day_of_month`, `month_of_year` (anual), `start_date`, `end_date`, `active`.

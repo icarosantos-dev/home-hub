@@ -4,4 +4,5 @@ Feature finances: components/, hooks/, pages/ e acesso ao banco local. Requisito
 
 - Contas (FIN-01): `FinancesPage.tsx`, gravações locais em `accounts-data.ts`, regras puras em `src/shared/accounts.ts`.
 - Lançamentos (FIN-02..05): `components/TransactionsSection.tsx` (lista recente, botão +, desfazer), `TransactionForm.tsx`, gravações em `transactions-data.ts`; saldo e ordem em `src/shared/balances.ts` e `src/shared/transactions.ts`. O extrato com filtros é o FIN-09.
+- Cartões (FIN-11, FIN-15): `components/CardsSection.tsx` (lista, "Pagar fatura", arquivados), `CardForm.tsx`, `InvoicePaymentForm.tsx` e gravações em `cards-data.ts`. A compra no cartão usa o campo "Pago com" do `TransactionForm.tsx`, com o campo "Fatura"; as regras puras ficam em `src/shared/invoice.ts`, `card-invoices.ts` e `cards.ts`.
 - Categorias (FIN-06): `CategoriesPage.tsx`, `categories-data.ts` e as padrão criadas por `DefaultCategoriesKeeper.tsx`.
