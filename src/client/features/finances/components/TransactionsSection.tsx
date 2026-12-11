@@ -72,6 +72,7 @@ function newFields(props: TransactionsSectionProps): TransactionFields {
     description: '',
     tagNames: [],
     tagTyped: '',
+    hiddenTagIds: [],
   };
 }
 
@@ -80,6 +81,8 @@ function fieldsOf(
   transaction: Transaction & { kind: EntryKind },
   tags: readonly Tag[],
 ): TransactionFields {
+  const cited = parseTagIds(transaction.tag_ids ?? '[]');
+  const shown = visibleTags(cited, tags);
   return {
     kind: transaction.kind,
     amount: formatCentsForInput(transaction.amount_cents),
@@ -92,8 +95,9 @@ function fieldsOf(
     categoryId: transaction.category_id ?? '',
     memberId: transaction.member_id,
     description: transaction.description ?? '',
-    tagNames: visibleTags(parseTagIds(transaction.tag_ids ?? '[]'), tags).map((tag) => tag.name),
+    tagNames: shown.map((tag) => tag.name),
     tagTyped: '',
+    hiddenTagIds: cited.filter((id) => !shown.some((tag) => tag.id === id)),
   };
 }
 

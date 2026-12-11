@@ -167,6 +167,10 @@ describe('FIN-07: adding a typed tag to the ones chosen', () => {
     expect(addTagName(ten, 'ETIQUETA 9')).toEqual({ ok: true, names: ten });
   });
 
+  it('refuses a name that has nothing left once accents are removed, which has no key', () => {
+    expect(addTagName([], '\u0301')).toEqual({ ok: false, reason: 'invalid' });
+  });
+
   it('SEG-02: refuses control characters', () => {
     expect(addTagName([], 'a\u0000b')).toEqual({ ok: false, reason: 'invalid' });
   });

@@ -2,8 +2,6 @@ import { MAX_QUANTITY } from './schemas/sync';
 import { normalizeName } from './names';
 import { uuidV5 } from './uuid';
 
-export { normalizeName };
-
 /** Units offered while typing an item; the field also takes free text (COMP-02). */
 export const SUGGESTED_UNITS = ['un', 'kg', 'g', 'L', 'ml', 'cx', 'pct', 'dz'] as const;
 

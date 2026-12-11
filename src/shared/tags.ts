@@ -102,6 +102,7 @@ export function addTagName(names: readonly string[], typed: string): AddedTag {
   if (CONTROL_CHARACTERS.test(name)) return { ok: false, reason: 'invalid' };
   if (name.length > MAX_TAG_NAME_LENGTH) return { ok: false, reason: 'too_long' };
   const key = tagKey(name);
+  if (key === '') return { ok: false, reason: 'invalid' };
   if (names.some((each) => tagKey(each) === key)) return { ok: true, names: [...names] };
   if (names.length >= MAX_TAGS_PER_TRANSACTION) return { ok: false, reason: 'too_many' };
   return { ok: true, names: [...names, name] };

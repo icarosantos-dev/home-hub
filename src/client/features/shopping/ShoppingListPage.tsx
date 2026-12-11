@@ -3,13 +3,13 @@ import { Link, useParams } from 'react-router';
 import {
   findDuplicate,
   frequentItems,
-  normalizeName,
   sortItems,
   suggestItems,
   type DuplicateMatch,
   type ItemTemplate,
   type ShoppingItem,
 } from '../../../shared/shopping';
+import { normalizeName } from '../../../shared/names';
 import { Fab } from '../../components/ui/Fab';
 import { ptBR } from '../../i18n/pt-BR';
 import { undoDelete } from '../../lib/db/outbox';

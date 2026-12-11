@@ -11,7 +11,7 @@ const TRIP = tagId(HOUSEHOLD, 'viagem');
 const WORKS = tagId(HOUSEHOLD, 'reforma');
 
 /** An expense draft with the given tag names. */
-function draft(tagNames: string[]): TransactionDraft {
+function draft(tagNames: string[], keptTagIds: string[] = []): TransactionDraft {
   return {
     kind: 'expense',
     amount_cents: 2_590,
@@ -25,6 +25,7 @@ function draft(tagNames: string[]): TransactionDraft {
     invoice_month: null,
     invoice_corrected: 0,
     tag_names: tagNames,
+    kept_tag_ids: keptTagIds,
   };
 }
 
@@ -107,6 +108,22 @@ describe('FIN-07: tags saved with a transaction', () => {
 
     const [edited] = await database.transactions.toArray();
     expect(edited?.tag_ids).toBe(JSON.stringify([WORKS]));
+  });
+
+  it('an edit keeps the ids of tags the form could not show, after the ones it shows', async () => {
+    await createTransaction(draft(['Viagem']), HOUSEHOLD, NOW, database);
+    const [created] = await database.transactions.toArray();
+
+    await editTransaction(
+      created?.id ?? '',
+      draft(['Reforma'], ['archived-tag', WORKS]),
+      HOUSEHOLD,
+      LATER,
+      database,
+    );
+
+    const [edited] = await database.transactions.toArray();
+    expect(edited?.tag_ids).toBe(JSON.stringify([WORKS, 'archived-tag']));
   });
 
   it('writes nothing at all when the transaction cannot be saved', async () => {

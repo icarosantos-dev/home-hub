@@ -1,7 +1,7 @@
 import { render } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import { vi } from 'vitest';
-import { normalizeName } from '../../../shared/shopping';
+import { normalizeName } from '../../../shared/names';
 import { App } from '../../app/App';
 import { db } from '../../lib/db/database';
 import { ME_REPLY, mockApi, type MockRoutes } from '../../test/mock-api';

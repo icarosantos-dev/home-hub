@@ -1,9 +1,5 @@
-import {
-  fixedListId,
-  normalizeName,
-  sumQuantity,
-  type FixedListKey,
-} from '../../../shared/shopping';
+import { fixedListId, sumQuantity, type FixedListKey } from '../../../shared/shopping';
+import { normalizeName } from '../../../shared/names';
 import { cleanName } from '../../../shared/names';
 import { GENERATED_CLIENT_UPDATED_AT } from '../../../shared/sync-clock';
 import { newId } from '../../lib/db/new-id';
