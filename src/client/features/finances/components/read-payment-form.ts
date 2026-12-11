@@ -32,6 +32,7 @@ export function readPaymentForm(
   openingDate: string | undefined,
 ): PaymentReading {
   const copy = ptBR.cards.payment;
+  if (fields.invoiceMonth === '') return { ok: false, message: copy.chooseInvoice };
   const amount = readPaymentAmount(fields.amount);
   if (amount === null) return { ok: false, message: copy.invalidAmount };
   if (!z.iso.date().safeParse(fields.date).success) return { ok: false, message: copy.invalidDate };

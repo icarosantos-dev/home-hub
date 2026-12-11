@@ -56,7 +56,10 @@ export function InvoicePaymentForm({
   const [fields, setFields] = useState(initial);
   const [problem, setProblem] = useState<string | null>(null);
   const shown = invoices.filter(
-    (invoice) => invoice.dueCents > 0 || invoice.month === editing?.invoiceMonth,
+    (invoice) =>
+      invoice.dueCents > 0 ||
+      invoice.month === editing?.invoiceMonth ||
+      invoice.month === fields.invoiceMonth,
   );
   const accountList = [
     ...new Set([

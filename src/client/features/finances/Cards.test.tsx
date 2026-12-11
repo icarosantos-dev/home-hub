@@ -523,3 +523,23 @@ describe('cards screen', () => {
     expect((await db.credit_cards.toArray())[0]?.archived_at).toBeNull();
   });
 });
+
+describe('cards form edges (FIN-11, FIN-15)', () => {
+  beforeEach(async () => {
+    localStorage.clear();
+    await resetLocalDatabase();
+  });
+
+  it('FIN-11: choosing a card while the date is empty shows no invoice until the date is valid', async () => {
+    await seedHousehold();
+    renderFinances();
+    const form = await openNewTransaction();
+
+    await userEvent.clear(within(form).getByLabelText(tx.date));
+    await userEvent.selectOptions(within(form).getByLabelText(tx.payWith), `card:${CARD}`);
+
+    expect(within(form).queryByLabelText(tx.invoice)).toBeNull();
+    await userEvent.type(within(form).getByLabelText(tx.date), '2026-03-05');
+    expect(dropdown(form, tx.invoice).value).toBe('2026-03');
+  });
+});
