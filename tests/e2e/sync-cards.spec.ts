@@ -1,3 +1,5 @@
+// The specs share one database and run in file-name order; login.spec.ts needs the member's first-ever login,
+// so this file must sort after it.
 import { expect, test, type Page } from '@playwright/test';
 import { E2E_MEMBER_EMAIL, E2E_NEW_PHRASE, E2E_TEMP_PHRASE } from '../../scripts/e2e/config.ts';
 
@@ -71,6 +73,9 @@ test('FIN-11/FIN-12/FIN-15: a card purchase and its invoice payment sync to the 
   await expect(
     page.getByRole('button', { name: 'Pagar a fatura do cartão Cartão E2E' }),
   ).toHaveCount(0);
+
+  // The other phone only sees what this one already sent.
+  await expect(page.getByText(/Pendente/)).toHaveCount(0, { timeout: 20_000 });
 
   const context = await browser.newContext({
     baseURL: 'http://localhost:4173',
