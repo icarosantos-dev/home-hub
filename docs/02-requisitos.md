@@ -47,7 +47,7 @@ Etapas (ver `09-roadmap.md`): **F1** básico + cartão mínimo e pagamento de fa
 - **FIN-05 Editar e excluir** lançamentos (exclusão com "desfazer" por 5 segundos).
   - Aceite: desfazer dentro da janela restaura o lançamento nos dois aparelhos (a exclusão só é enviada depois que a janela acaba; ver `06-pwa-offline.md`).
 - **FIN-06 Categorias.** Lista simples (sem subcategorias), separada por despesa/receita. Categorias padrão pré-criadas; criar, renomear, mudar ícone/cor e arquivar (nunca apagar categoria com lançamentos).
-- **FIN-07 Etiquetas.** Etiquetas livres no lançamento (ex.: "viagem", "reforma"), criadas ao digitar, com sugestão das já existentes. Um lançamento pode ter várias.
+- **FIN-07 Etiquetas.** Etiquetas livres no lançamento (ex.: "viagem", "reforma"), criadas ao digitar, com sugestão das já existentes. Um lançamento pode ter várias (até 10, nome de até 30 caracteres; "Viagem" e "viagem" são a mesma).
 - **FIN-08 Ajuste rápido de saldo.** Em uma conta, informar o saldo real do banco em uma data (padrão hoje). O app guarda o **saldo informado** (não a diferença) e passa a calcular o saldo a partir dele; a diferença é só exibida. Não aparece como receita ou despesa no painel. Regra detalhada em `04-modelo-de-dados.md`.
   - Aceite: ajustar o saldo hoje e depois lançar um gasto de hoje reduz o saldo (lançamentos da mesma data criados depois do ajuste contam).
   - Aceite: se o outro membro sincronizar depois um gasto com data anterior ao ajuste, o saldo atual continua igual ao informado + movimentos posteriores.
