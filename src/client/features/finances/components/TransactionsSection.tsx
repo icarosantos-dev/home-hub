@@ -1,11 +1,16 @@
 import { useState } from 'react';
 import { activeAccounts, type Account } from '../../../../shared/accounts';
+import { cardInvoices } from '../../../../shared/card-invoices';
+import { activeCards, type Card } from '../../../../shared/cards';
 import type { Category } from '../../../../shared/categories';
 import { todayInTimeZone } from '../../../../shared/date';
+import { invoiceMonthFor } from '../../../../shared/invoice';
 import { formatCentsForInput } from '../../../../shared/money';
 import {
   defaultAccountId,
+  defaultPaymentSource,
   transactionsNewestFirst,
+  type EntryKind,
   type Transaction,
 } from '../../../../shared/transactions';
 import type { MeResponse } from '../../../../shared/types/me';
@@ -20,6 +25,8 @@ import {
   removeTransaction,
   type TransactionDraft,
 } from '../transactions-data';
+import { InvoicePaymentForm } from './InvoicePaymentForm';
+import type { PaymentFields } from './read-payment-form';
 import type { TransactionFields } from './read-transaction-form';
 import { TransactionForm } from './TransactionForm';
 import { TransactionList } from './TransactionList';
@@ -31,23 +38,32 @@ type Editing = { kind: 'new' } | { kind: 'edit'; transaction: Transaction } | nu
 
 interface TransactionsSectionProps {
   accounts: readonly Account[];
+  cards: readonly Card[];
   categories: readonly Category[];
   transactions: readonly Transaction[];
   me: MeResponse;
 }
 
-/** An empty form: today, the account last used, the signed-in member (FIN-02). */
+/** An empty form: today, what the last expense was paid with, the signed-in member (FIN-02, FIN-11). */
 function newFields(props: TransactionsSectionProps): TransactionFields {
-  const { accounts, transactions, me } = props;
-  const accountId = defaultAccountId(
-    activeAccounts(accounts).map((account) => account.id),
+  const { accounts, cards, transactions, me } = props;
+  const accountIds = activeAccounts(accounts).map((account) => account.id);
+  const accountId = defaultAccountId(accountIds, transactions);
+  const source = defaultPaymentSource(
+    accountIds,
+    activeCards(cards).map((card) => card.id),
     transactions,
   );
+  const date = todayInTimeZone(new Date(), me.household.timezone);
+  const card = source?.type === 'card' ? cards.find((each) => each.id === source.id) : undefined;
   return {
     kind: 'expense',
     amount: '',
-    date: todayInTimeZone(new Date(), me.household.timezone),
-    accountId: accountId ?? '',
+    date,
+    accountId: (source?.type === 'account' ? source.id : accountId) ?? '',
+    cardId: card?.id ?? '',
+    invoiceMonth: card ? invoiceMonthFor(date, card.closing_day, card.due_day) : '',
+    invoiceCorrected: false,
     toAccountId: accountId ?? '',
     categoryId: '',
     memberId: me.user.id,
@@ -56,12 +72,15 @@ function newFields(props: TransactionsSectionProps): TransactionFields {
 }
 
 /** The form filled with what the transaction has. */
-function fieldsOf(transaction: Transaction): TransactionFields {
+function fieldsOf(transaction: Transaction & { kind: EntryKind }): TransactionFields {
   return {
     kind: transaction.kind,
     amount: formatCentsForInput(transaction.amount_cents),
     date: transaction.date,
     accountId: transaction.account_id,
+    cardId: transaction.card_id ?? '',
+    invoiceMonth: transaction.invoice_month ?? '',
+    invoiceCorrected: transaction.invoice_corrected === 1,
     toAccountId: transaction.to_account_id ?? transaction.account_id,
     categoryId: transaction.category_id ?? '',
     memberId: transaction.member_id,
@@ -69,10 +88,29 @@ function fieldsOf(transaction: Transaction): TransactionFields {
   };
 }
 
+/** The card and the form fields of an invoice payment, or null when its card is not on this device. */
+function paymentOf(
+  transaction: Transaction,
+  cards: readonly Card[],
+): { card: Card; fields: PaymentFields } | null {
+  const card = cards.find((each) => each.id === transaction.card_id);
+  if (card === undefined || transaction.kind !== 'card_payment') return null;
+  return {
+    card,
+    fields: {
+      invoiceMonth: transaction.invoice_month ?? '',
+      accountId: transaction.account_id,
+      amount: formatCentsForInput(transaction.amount_cents),
+      date: transaction.date,
+      memberId: transaction.member_id,
+    },
+  };
+}
+
 /** The latest transactions and the form to register, edit and delete them, with the button to add one (FIN-02..05). */
 export function TransactionsSection(props: TransactionsSectionProps) {
   const copy = ptBR.transactions;
-  const { accounts, categories, transactions, me } = props;
+  const { accounts, cards, categories, transactions, me } = props;
   const [editing, setEditing] = useState<Editing>(null);
   const undo = useUndo();
   const recent = transactionsNewestFirst(transactions).slice(0, RECENT_LIMIT);
@@ -108,6 +146,8 @@ export function TransactionsSection(props: TransactionsSectionProps) {
     } else closeAnd((now) => createTransaction(draft, now));
   }
 
+  const isPaymentEdit = editing?.kind === 'edit' && editing.transaction.kind === 'card_payment';
+  const payment = editing?.kind === 'edit' ? paymentOf(editing.transaction, cards) : null;
   const hasAccount = activeAccounts(accounts).length > 0;
   return (
     <section className="flex flex-col gap-4">
@@ -118,15 +158,40 @@ export function TransactionsSection(props: TransactionsSectionProps) {
         <TransactionList
           transactions={recent}
           accounts={accounts}
+          cards={cards}
           categories={categories}
           onEdit={(transaction) => setEditing({ kind: 'edit', transaction })}
         />
       )}
-      {editing !== null && (
+      {editing?.kind === 'edit' &&
+        editing.transaction.kind === 'card_payment' &&
+        payment !== null && (
+          <InvoicePaymentForm
+            title={ptBR.cards.payment.editTitle}
+            card={payment.card}
+            invoices={cardInvoices(payment.card.id, transactions)}
+            accounts={accounts}
+            members={me.members}
+            initial={payment.fields}
+            editing={{
+              invoiceMonth: payment.fields.invoiceMonth,
+              amountCents: editing.transaction.amount_cents,
+            }}
+            onSubmit={save}
+            onCancel={() => setEditing(null)}
+            onDelete={() => void remove(editing.transaction)}
+          />
+        )}
+      {editing !== null && !isPaymentEdit && (
         <TransactionForm
           title={editing.kind === 'new' ? copy.newTransaction : copy.editTitle}
-          initial={editing.kind === 'new' ? newFields(props) : fieldsOf(editing.transaction)}
+          initial={
+            editing.kind === 'new'
+              ? newFields(props)
+              : fieldsOf(editing.transaction as Transaction & { kind: EntryKind })
+          }
           accounts={accounts}
+          cards={cards}
           categories={categories}
           members={me.members}
           onSubmit={save}

@@ -2,8 +2,10 @@ import { Link } from 'react-router';
 import { ptBR } from '../../i18n/pt-BR';
 import { useAuth } from '../auth/AuthProvider';
 import { AccountsSection } from './components/AccountsSection';
+import { CardsSection } from './components/CardsSection';
 import { TransactionsSection } from './components/TransactionsSection';
 import { useAccounts } from './hooks/useAccounts';
+import { useCards } from './hooks/useCards';
 import { useCategories } from './hooks/useCategories';
 import { useTransactions } from './hooks/useTransactions';
 
@@ -11,6 +13,7 @@ import { useTransactions } from './hooks/useTransactions';
 export function FinancesPage() {
   const { state } = useAuth();
   const accounts = useAccounts();
+  const cards = useCards();
   const categories = useCategories();
   const transactions = useTransactions();
   if (state.status !== 'authenticated') return null;
@@ -25,8 +28,15 @@ export function FinancesPage() {
         transactions={transactions ?? []}
         timeZone={me.household.timezone}
       />
+      <CardsSection
+        cards={cards}
+        accounts={accounts ?? []}
+        transactions={transactions ?? []}
+        me={me}
+      />
       <TransactionsSection
         accounts={accounts ?? []}
+        cards={cards ?? []}
         categories={categories ?? []}
         transactions={transactions ?? []}
         me={me}

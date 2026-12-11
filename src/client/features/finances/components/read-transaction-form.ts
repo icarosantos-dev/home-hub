@@ -2,17 +2,24 @@ import { z } from 'zod';
 import { formatCalendarDate } from '../../../../shared/date';
 import { MAX_AMOUNT_CENTS, parseCents } from '../../../../shared/money';
 import { descriptionSchema } from '../../../../shared/schemas/sync';
-import type { TransactionKind } from '../../../../shared/transactions';
+import type { EntryKind } from '../../../../shared/transactions';
 import { cleanName } from '../../../../shared/names';
 import { ptBR } from '../../../i18n/pt-BR';
 import type { TransactionDraft } from '../transactions-data';
 
 /** The fields of the transaction form as typed or chosen. */
 export interface TransactionFields {
-  kind: TransactionKind;
+  kind: EntryKind;
   amount: string;
   date: string;
+  /** The account of the movement; for a card purchase it is only the account offered if the card is dropped. */
   accountId: string;
+  /** The card an expense was paid with, empty when it was paid from the account. */
+  cardId: string;
+  /** The invoice of a card purchase, empty without a card. */
+  invoiceMonth: string;
+  /** Whether a person picked the invoice month instead of the calculation. */
+  invoiceCorrected: boolean;
   toAccountId: string;
   categoryId: string;
   memberId: string;
@@ -28,11 +35,20 @@ function readAmount(text: string): number | null {
   return cents !== null && cents > 0 && cents <= MAX_AMOUNT_CENTS ? cents : null;
 }
 
-/** The day the first of the accounts used was opened, when the date is before it; else undefined. */
+/** What the form needs to know about accounts and cards to check and complete what was typed. */
+export interface TransactionContext {
+  /** The day each account was opened. */
+  openingDates: Readonly<Record<string, string>>;
+  /** The account each card is paid from, kept on a card purchase. */
+  paymentAccountOf: Readonly<Record<string, string>>;
+}
+
+/** The day the first of the accounts used was opened, when the date is before it; else undefined. A card purchase moves no account. */
 function openingAfter(
   fields: TransactionFields,
   openingDates: Readonly<Record<string, string>>,
 ): string | undefined {
+  if (fields.cardId !== '') return undefined;
   const used =
     fields.kind === 'transfer' ? [fields.accountId, fields.toAccountId] : [fields.accountId];
   return used
@@ -40,13 +56,28 @@ function openingAfter(
     .find((opening) => opening !== undefined && fields.date < opening);
 }
 
+/** The message for the first thing wrong with how the account, category or card were chosen; null when all fit. */
+function choiceProblem(fields: TransactionFields, context: TransactionContext): string | null {
+  const copy = ptBR.transactions;
+  const opening = openingAfter(fields, context.openingDates);
+  if (opening !== undefined) return copy.beforeOpening(formatCalendarDate(opening));
+  const isTransfer = fields.kind === 'transfer';
+  if (isTransfer && fields.toAccountId === fields.accountId) return copy.sameAccount;
+  if (!isTransfer && fields.categoryId === '') return copy.chooseCategoryFirst;
+  const onCard = fields.kind === 'expense' && fields.cardId !== '';
+  const knowsCard = context.paymentAccountOf[fields.cardId] !== undefined;
+  if (onCard && (!knowsCard || fields.invoiceMonth === '')) return copy.chooseHowPaid;
+  return null;
+}
+
 /**
  * Turns what was typed into a draft the server accepts, or says which field is wrong (FIN-02..04, SEG-02).
  * A date before the account was opened is refused: the balance starts at that day and would ignore it.
+ * A card purchase keeps the card's payment account in `account_id` and the invoice it falls in.
  */
 export function readTransactionForm(
   fields: TransactionFields,
-  openingDates: Readonly<Record<string, string>>,
+  context: TransactionContext,
 ): TransactionReading {
   const copy = ptBR.transactions;
   const amount = readAmount(fields.amount);
@@ -54,31 +85,28 @@ export function readTransactionForm(
   if (!z.iso.date().safeParse(fields.date).success) {
     return { ok: false, message: copy.invalidDate };
   }
-  const opening = openingAfter(fields, openingDates);
-  if (opening !== undefined)
-    return { ok: false, message: copy.beforeOpening(formatCalendarDate(opening)) };
-  const isTransfer = fields.kind === 'transfer';
-  if (isTransfer && fields.toAccountId === fields.accountId) {
-    return { ok: false, message: copy.sameAccount };
-  }
-  if (!isTransfer && fields.categoryId === '') {
-    return { ok: false, message: copy.chooseCategoryFirst };
-  }
+  const problem = choiceProblem(fields, context);
+  if (problem !== null) return { ok: false, message: problem };
   const description = cleanName(fields.description);
   if (description !== '' && !descriptionSchema.safeParse(description).success) {
     return { ok: false, message: copy.invalidDescription };
   }
+  const isTransfer = fields.kind === 'transfer';
+  const onCard = fields.kind === 'expense' && fields.cardId !== '';
   return {
     ok: true,
     draft: {
       kind: fields.kind,
       amount_cents: amount,
       date: fields.date,
-      account_id: fields.accountId,
+      account_id: onCard ? (context.paymentAccountOf[fields.cardId] ?? '') : fields.accountId,
       to_account_id: isTransfer ? fields.toAccountId : null,
       category_id: isTransfer ? null : fields.categoryId,
       member_id: fields.memberId,
       description: description === '' ? null : description,
+      card_id: onCard ? fields.cardId : null,
+      invoice_month: onCard ? fields.invoiceMonth : null,
+      invoice_corrected: onCard && fields.invoiceCorrected ? 1 : 0,
     },
   };
 }
