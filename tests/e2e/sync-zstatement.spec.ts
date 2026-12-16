@@ -35,7 +35,7 @@ test('FIN-09: the statement is searched, filtered and read month by month, witho
 }) => {
   await page.setViewportSize(NARROW_PHONE);
   await signIn(page);
-  await page.getByRole('link', { name: 'Finanças' }).click();
+  await page.getByRole('link', { name: 'Finanças', exact: true }).click();
   await context.setOffline(true);
 
   await page.getByRole('button', { name: 'Novo lançamento' }).click();
