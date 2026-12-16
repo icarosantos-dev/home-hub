@@ -2,13 +2,13 @@ import { Link } from 'react-router';
 import { hasExistingAccounts } from '../../../shared/accounts';
 import { pendingCount } from '../../../shared/shopping';
 import type { MeResponse } from '../../../shared/types/me';
+import { useFirstSyncDone } from '../../hooks/useFirstSyncDone';
 import { ptBR } from '../../i18n/pt-BR';
 import { useAuth } from '../auth/AuthProvider';
 import { MonthSummaryCard } from '../finances/components/MonthSummaryCard';
 import { useAccounts } from '../finances/hooks/useAccounts';
 import { useTransactions } from '../finances/hooks/useTransactions';
 import { useAllItems, useLists } from '../shopping/hooks/useShopping';
-import { useFirstSyncDone } from './useFirstSyncDone';
 
 /** The month summary with the way to Finanças, or the invitation to create the first account. */
 function FinancesBlock({ timeZone }: { timeZone: string }) {
