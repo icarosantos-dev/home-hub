@@ -1,11 +1,7 @@
 import { useState, type FormEvent } from 'react';
+import { MAX_CHORE_DATE, MIN_CHORE_DATE } from '../../../../shared/chores';
 import { RECURRENCES, type Recurrence } from '../../../../shared/recurrence';
-import {
-  MAX_CHORE_DATE,
-  MAX_ITEM_NAME_LENGTH,
-  MIN_CHORE_DATE,
-  nameSchema,
-} from '../../../../shared/schemas/sync';
+import { MAX_ITEM_NAME_LENGTH, nameSchema } from '../../../../shared/schemas/sync';
 import { BottomSheet } from '../../../components/ui/BottomSheet';
 import { ptBR } from '../../../i18n/pt-BR';
 import type { ChoreDraft } from '../chores-data';
@@ -53,12 +49,6 @@ export function ChoreForm({
   const [recurrence, setRecurrence] = useState(initial.recurrence);
   const [problem, setProblem] = useState<string | null>(null);
 
-  /** Keeps the typed date; without one there is nothing to repeat from. */
-  function changeDate(value: string) {
-    setDate(value);
-    if (value === '') setRecurrence(null);
-  }
-
   /** Hands the chore over when the fields are valid, else says what is wrong. */
   function submit(event: FormEvent) {
     event.preventDefault();
@@ -88,7 +78,7 @@ export function ChoreForm({
           value={date}
           min={MIN_CHORE_DATE}
           max={MAX_CHORE_DATE}
-          onChange={(event) => changeDate(event.target.value)}
+          onChange={(event) => setDate(event.target.value)}
         />
       </label>
       {date !== '' && (

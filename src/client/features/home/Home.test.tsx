@@ -276,7 +276,7 @@ describe('FIN-10: Início', () => {
     renderAt('/');
 
     expect(await screen.findByText(`${ptBR.home.greeting} Membro A`)).toBeTruthy();
-    expect(screen.queryByText(/chega nas próximas fases/u)).toBeNull();
+    expect(await screen.findByRole('link', { name: ptBR.home.firstAccount })).toBeTruthy();
   });
 
   it('leads to Finanças from the summary', async () => {

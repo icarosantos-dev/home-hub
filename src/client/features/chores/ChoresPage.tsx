@@ -1,10 +1,9 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import type { Chore } from '../../../shared/chores';
 import { formatCalendarDate } from '../../../shared/date';
 import type { MeResponse } from '../../../shared/types/me';
 import { Fab } from '../../components/ui/Fab';
 import { UndoToast } from '../../components/ui/UndoToast';
-import { useFirstSyncDone } from '../../hooks/useFirstSyncDone';
 import { useToday } from '../../hooks/useToday';
 import { useUndo } from '../../hooks/useUndo';
 import { ptBR } from '../../i18n/pt-BR';
@@ -21,11 +20,17 @@ import {
 } from './chores-data';
 import { ChoreForm } from './components/ChoreForm';
 import { ChoreRow } from './components/ChoreRow';
-import { useChoresToDo } from './useChores';
+import { useChoresDownloaded, useChoresToDo } from './useChores';
 
 type Editing = { kind: 'new' } | { kind: 'edit'; chore: Chore } | null;
 
 const NEW_CHORE: ChoreDraft = { title: '', due_date: null, recurrence: null };
+
+/**
+ * How long after a tap on "done" another one is ignored. The list changes under the finger at once, so the second tap
+ * of a double tap would otherwise mark the next occurrence, or the chore that moved up.
+ */
+const DOUBLE_TAP_GUARD_MS = 700;
 
 /** What the toast says after a tap on "done": a chore that repeats also tells when it comes back. */
 function doneMessage(mark: DoneMark): string {
@@ -39,6 +44,7 @@ function doneMessage(mark: DoneMark): string {
 function useChoreActions(memberId: string) {
   const copy = ptBR.chores;
   const undo = useUndo();
+  const lastDoneTap = useRef(Number.NEGATIVE_INFINITY);
 
   /** Runs an undo and, when it is no longer possible, says so instead of failing silently. */
   async function runUndo(revert: () => Promise<boolean>, tooLate: string) {
@@ -50,12 +56,22 @@ function useChoreActions(memberId: string) {
     undo,
     /** Marks the occurrence on the screen as done. */
     async complete(chore: Chore) {
-      const mark = await markDone(chore, memberId, new Date());
+      const now = new Date();
+      if (now.getTime() - lastDoneTap.current < DOUBLE_TAP_GUARD_MS) return;
+      lastDoneTap.current = now.getTime();
+      const mark = await markDone(chore, memberId, now);
       if (mark === null) return;
       undo.show({
         message: doneMessage(mark),
-        undo: () => void runUndo(() => undoDone(mark, new Date()), copy.undoDoneTooLate),
+        undo: () => {
+          lastDoneTap.current = Number.NEGATIVE_INFINITY;
+          void runUndo(() => undoDone(mark, new Date()), copy.undoDoneTooLate);
+        },
       });
+    },
+    /** Saves the edit of a chore, or says that it is too late for it. */
+    async edit(chore: Chore, draft: ChoreDraft) {
+      if (!(await updateChore(chore, draft, new Date()))) undo.show({ message: copy.editTooLate });
     },
     /** Deletes a chore. */
     async remove(chore: Chore) {
@@ -74,7 +90,7 @@ function ChoresScreen({ me }: { me: MeResponse }) {
   const copy = ptBR.chores;
   const chores = useChoresToDo();
   const today = useToday(me.household.timezone);
-  const synced = useFirstSyncDone();
+  const synced = useChoresDownloaded();
   const [editing, setEditing] = useState<Editing>(null);
   const actions = useChoreActions(me.user.id);
   /** Closes whichever form is open. */
@@ -120,7 +136,7 @@ function ChoresScreen({ me }: { me: MeResponse }) {
           onCancel={close}
           onSubmit={(draft) => {
             close();
-            void updateChore(editing.chore.id, draft, new Date());
+            void actions.edit(editing.chore, draft);
           }}
           onDelete={() => {
             close();

@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { completionId } from '../../../shared/chores';
 import { App } from '../../app/App';
 import { ptBR } from '../../i18n/pt-BR';
-import { db, DOWNLOAD_COMPLETE_KEY, EPOCH_KEY } from '../../lib/db/database';
+import { CURSOR_TABLES_KEY, db, DOWNLOAD_COMPLETE_KEY, EPOCH_KEY } from '../../lib/db/database';
 import { ME_REPLY, mockApi } from '../../test/mock-api';
 import { resetLocalDatabase } from '../../test/reset-local-db';
 import { markDone, undoDone } from './chores-data';
@@ -64,6 +64,7 @@ beforeEach(async () => {
   await db.meta.bulkPut([
     { key: EPOCH_KEY, value: 'epoch-1' },
     { key: DOWNLOAD_COMPLETE_KEY, value: true },
+    { key: CURSOR_TABLES_KEY, value: ['chores', 'chore_completions'] },
   ]);
 });
 afterEach(() => {
@@ -140,6 +141,58 @@ describe('AF-01: create, edit and delete a chore', () => {
     );
   });
 
+  it('AF-02: retyping the date keeps the repetition that was chosen', async () => {
+    await seedChore('Regar', { due_date: TODAY, recurrence: 'monthly' });
+    renderChores();
+    await userEvent.click(await screen.findByRole('button', { name: copy.edit('Regar') }));
+
+    // A date input reports '' while one of its parts is being retyped.
+    fireEvent.change(screen.getByLabelText(copy.date), { target: { value: '' } });
+    fireEvent.change(screen.getByLabelText(copy.date), { target: { value: '2026-03-12' } });
+    await submit(copy.save);
+
+    await waitFor(async () =>
+      expect(await db.chores.get(PLANTS)).toMatchObject({
+        due_date: '2026-03-12',
+        recurrence: 'monthly',
+      }),
+    );
+  });
+
+  it('AF-04: fixing the title does not put back a date the other phone advanced meanwhile', async () => {
+    await seedChore('Lixp', { due_date: TODAY, recurrence: 'weekly' });
+    renderChores();
+    await userEvent.click(await screen.findByRole('button', { name: copy.edit('Lixp') }));
+
+    await db.chores.update(PLANTS, { due_date: '2026-03-17' });
+    await userEvent.clear(screen.getByLabelText(copy.title));
+    await userEvent.type(screen.getByLabelText(copy.title), 'Lixo');
+    await submit(copy.save);
+
+    await waitFor(async () =>
+      expect(await db.chores.get(PLANTS)).toMatchObject({ title: 'Lixo', due_date: '2026-03-17' }),
+    );
+  });
+
+  it.each([
+    ['done', { done_at: NOON.toISOString() }],
+    ['deleted', { deleted_at: NOON.toISOString() }],
+  ])(
+    'writes nothing over a chore that was %s while the form was open, and says so',
+    async (_how, change) => {
+      await seedChore('Regar', { due_date: TODAY });
+      renderChores();
+      await userEvent.click(await screen.findByRole('button', { name: copy.edit('Regar') }));
+
+      await db.chores.update(PLANTS, change);
+      await userEvent.selectOptions(screen.getByLabelText(copy.recurrence), 'weekly');
+      await submit(copy.save);
+
+      expect(await screen.findByText(copy.editTooLate)).toBeTruthy();
+      expect(await db.outbox.count()).toBe(0);
+    },
+  );
+
   it('edits the same chore instead of making another', async () => {
     await seedChore('Regar');
     renderChores();
@@ -211,6 +264,30 @@ describe('AF-03: the list', () => {
     renderChores();
 
     expect(await screen.findByText(copy.empty)).toBeTruthy();
+  });
+
+  it('does not say so right after an update, before the chores were ever downloaded', async () => {
+    await db.meta.put({ key: CURSOR_TABLES_KEY, value: ['shopping_lists'] });
+    renderChores();
+
+    await screen.findByRole('button', { name: copy.newChore });
+    // Gives the local queries time to answer, so the absence is not just "not rendered yet".
+    await new Promise((resolve) => setTimeout(resolve, 100));
+    expect(screen.queryByText(copy.empty)).toBeNull();
+  });
+
+  it('turns today into overdue at midnight with the app left on the screen', async () => {
+    vi.useFakeTimers({ toFake: ['Date', 'setInterval', 'clearInterval'], now: NOON });
+    await seedChore('Lixo', { due_date: TODAY });
+    renderChores();
+    await waitFor(() => expect(rows()).toEqual(['LixoHoje']));
+
+    vi.setSystemTime(new Date('2026-03-11T15:00:00.000Z'));
+    act(() => {
+      vi.advanceTimersByTime(60_000);
+    });
+
+    await waitFor(() => expect(rows()).toEqual(['LixoAtrasado · 10/03/2026']));
   });
 
   it('does not say so before the first download has finished', async () => {
@@ -286,6 +363,66 @@ describe('AF-04: marking a chore as done', () => {
     await userEvent.click(await screen.findByRole('button', { name: ptBR.common.undo }));
 
     await waitFor(() => expect(rows()).toEqual(['LixoHoje · Toda semana']));
+  });
+
+  it('a double tap marks one occurrence, not today and tomorrow', async () => {
+    await seedChore('Lixo', { due_date: TODAY, recurrence: 'daily' });
+    renderChores();
+    await tapDone('Lixo');
+    await waitFor(() => expect(rows()).toEqual(['Lixo11/03/2026 · Todo dia']));
+
+    await tapDone('Lixo');
+
+    expect(await db.chore_completions.count()).toBe(1);
+  });
+
+  it('a double tap does not mark the chore that moved up under the finger', async () => {
+    await seedChore('Primeiro', { id: 'first', created_at: '2026-03-01T00:00:00.000Z' });
+    await seedChore('Segundo', { id: 'second', created_at: '2026-03-02T00:00:00.000Z' });
+    renderChores();
+    await tapDone('Primeiro');
+    await waitFor(() => expect(rows()).toEqual(['Segundo']));
+
+    await tapDone('Segundo');
+
+    expect((await db.chores.get('second'))?.done_at).toBeNull();
+  });
+
+  it('the next chore can be marked a moment later', async () => {
+    await seedChore('Primeiro', { id: 'first', created_at: '2026-03-01T00:00:00.000Z' });
+    await seedChore('Segundo', { id: 'second', created_at: '2026-03-02T00:00:00.000Z' });
+    renderChores();
+    await tapDone('Primeiro');
+    await waitFor(() => expect(rows()).toEqual(['Segundo']));
+
+    vi.setSystemTime(new Date(NOON.getTime() + 1_000));
+    await tapDone('Segundo');
+
+    expect(await screen.findByText(copy.empty)).toBeTruthy();
+  });
+
+  it('undoing a second "done" of the same date gives back the completion that was already there', async () => {
+    await seedChore('Lixo', { due_date: TODAY, recurrence: 'weekly' });
+    const earlier = {
+      id: completionId(PLANTS, TODAY),
+      chore_id: PLANTS,
+      completed_by: 'u9',
+      completed_at: '2026-03-10T09:00:00.000Z',
+      due_date: TODAY,
+      undone_at: null,
+      created_at: '2026-03-10T09:00:00.000Z',
+      client_updated_at: '2026-03-10T09:00:00.000Z',
+    };
+    await db.chore_completions.put(earlier);
+
+    const mark = await markDone({ id: PLANTS, due_date: TODAY }, MEMBER, NOON);
+    expect(mark && (await undoDone(mark, NOON))).toBe(true);
+
+    expect(await db.chore_completions.get(earlier.id)).toMatchObject({
+      completed_by: 'u9',
+      completed_at: '2026-03-10T09:00:00.000Z',
+      undone_at: null,
+    });
   });
 
   it('does nothing when the occurrence on the screen was already done', async () => {
