@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { CATEGORY_ICONS, CATEGORY_KINDS } from '../categories';
-import { CARD_PAYMENT_KIND, STORED_TRANSACTION_KINDS } from '../transactions';
+import { ADJUSTMENT_KIND, CARD_PAYMENT_KIND, STORED_TRANSACTION_KINDS } from '../transactions';
 import { MEMBER_COLORS } from '../member-colors';
 import { MAX_AMOUNT_CENTS } from '../money';
 import { MAX_TAG_NAME_LENGTH, MAX_TAGS_PER_TRANSACTION, tagKey } from '../tags';
@@ -281,6 +281,9 @@ export const descriptionSchema = z
 /** The columns {@link checkTransactionShape} reads. */
 interface TransactionShape {
   kind: (typeof STORED_TRANSACTION_KINDS)[number];
+  amount_cents: number;
+  reported_balance_cents: number | null;
+  tag_ids: string;
   to_account_id: string | null;
   account_id: string;
   card_id: string | null;
@@ -289,12 +292,29 @@ interface TransactionShape {
   category_id: string | null;
 }
 
-/** Whether the destination account, category and card columns fit the kind of the transaction. */
+/**
+ * Whether the two money columns fit the kind: an adjustment carries the reported balance and a 0 amount (the column is
+ * required, docs/04), every other kind an amount above zero and no reported balance.
+ */
+function moneyFitsKind(record: TransactionShape): boolean {
+  return record.kind === ADJUSTMENT_KIND
+    ? record.amount_cents === 0 && record.reported_balance_cents !== null
+    : record.amount_cents > 0 && record.reported_balance_cents === null;
+}
+
+/** Whether the destination account, category, card and tag columns fit the kind of the transaction. */
 function fitsKind(record: TransactionShape): boolean {
   const hasCard = record.card_id !== null;
   const hasInvoice = record.invoice_month !== null;
   const noCardColumns = !hasCard && !hasInvoice && record.invoice_corrected === 0;
   switch (record.kind) {
+    case ADJUSTMENT_KIND:
+      return (
+        record.to_account_id === null &&
+        record.category_id === null &&
+        record.tag_ids === '[]' &&
+        noCardColumns
+      );
     case 'transfer':
       return (
         record.to_account_id !== null &&
@@ -324,7 +344,7 @@ function fitsKind(record: TransactionShape): boolean {
 
 /** Adds an issue when a transaction's accounts, category and card do not fit its kind (docs/04 › integrity rules). */
 function checkTransactionShape(record: TransactionShape, context: z.RefinementCtx): void {
-  if (!fitsKind(record))
+  if (!moneyFitsKind(record) || !fitsKind(record))
     context.addIssue({ code: 'custom', message: 'Fields do not fit the kind' });
 }
 
@@ -338,8 +358,14 @@ const transactionRecordSchema = z
   .strictObject({
     ...commonFields,
     kind: z.enum(STORED_TRANSACTION_KINDS),
-    amount_cents: z.number().int().min(1).max(MAX_AMOUNT_CENTS),
-    reported_balance_cents: z.null().default(null),
+    amount_cents: z.number().int().min(0).max(MAX_AMOUNT_CENTS),
+    reported_balance_cents: z
+      .number()
+      .int()
+      .min(-MAX_AMOUNT_CENTS)
+      .max(MAX_AMOUNT_CENTS)
+      .nullable()
+      .default(null),
     date: z.iso
       .date()
       .refine((date) => date >= MIN_TRANSACTION_DATE && date <= MAX_TRANSACTION_DATE),

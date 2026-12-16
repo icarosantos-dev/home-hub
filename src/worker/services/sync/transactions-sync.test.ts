@@ -120,6 +120,59 @@ describe('transactions in the sync', () => {
     });
   });
 
+  describe('FIN-08: adjustments', () => {
+    const adjustment = {
+      kind: 'adjustment',
+      amount_cents: 0,
+      reported_balance_cents: -2_500,
+      category_id: null,
+      description: null,
+    };
+
+    it('saves the reported balance and sends it back', async () => {
+      const { results } = await apply([transactionUpsert(10, TRANSACTION, adjustment)]);
+
+      expect(results).toEqual([{ id: id(10), status: 'applied' }]);
+      expect((await readChanges(env.DB, 'h1', 0)).changes.transactions).toMatchObject([
+        { kind: 'adjustment', amount_cents: 0, reported_balance_cents: -2_500, category_id: null },
+      ]);
+    });
+
+    it('is deleted like any transaction', async () => {
+      await apply([transactionUpsert(10, TRANSACTION, adjustment)]);
+
+      const { results } = await apply([deleteMutation(11, 'transactions', TRANSACTION)]);
+
+      expect(results[0]?.status).toBe('applied');
+    });
+
+    it('SEG-02: refuses one with a category', async () => {
+      const { results } = await apply([
+        transactionUpsert(10, TRANSACTION, { ...adjustment, category_id: id(EXPENSE_CATEGORY) }),
+      ]);
+
+      expect(results[0]).toMatchObject({ status: 'rejected', error: { code: 'VALIDATION_ERROR' } });
+      expect(await rowOf('transactions', id(TRANSACTION))).toBeNull();
+    });
+
+    it('SEG-06: refuses one on the account of another household, without saying it exists', async () => {
+      const { results } = await apply([
+        transactionUpsert(10, TRANSACTION, {
+          ...adjustment,
+          account_id: id(OTHER_HOUSEHOLD_ACCOUNT),
+        }),
+      ]);
+
+      expect(results[0]).toEqual({
+        id: id(10),
+        status: 'rejected',
+        error: { code: 'REFERENCE_NOT_FOUND' },
+        current: null,
+      });
+      expect(await rowOf('transactions', id(TRANSACTION))).toBeNull();
+    });
+  });
+
   it('FIN-05: the latest edit wins, and an older one is ignored with the current record', async () => {
     await apply([
       transactionUpsert(10, TRANSACTION, { client_updated_at: '2026-01-01T09:00:00.000Z' }),

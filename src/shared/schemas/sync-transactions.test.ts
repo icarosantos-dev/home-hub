@@ -75,8 +75,7 @@ describe('FIN-02..05: transaction contract', () => {
   });
 
   it.each([
-    ['an adjustment, which comes with FIN-08', { kind: 'adjustment' }],
-    ['a reported balance', { reported_balance_cents: 100 }],
+    ['a reported balance on an expense', { reported_balance_cents: 100 }],
     ['a planned status, which comes in phase 6', { status: 'planned' }],
     ['an unknown column', { installment_count: 3 }],
   ])('SEG-02: refuses %s for now', (_label, overrides) => {
@@ -192,5 +191,56 @@ describe('FIN-15: invoice payment contract', () => {
     ['a payment with a correction mark', { ...payment, invoice_corrected: 1 }],
   ])('SEG-02: refuses %s', (_label, overrides) => {
     expect(accepts(overrides)).toBe(false);
+  });
+});
+
+describe('FIN-08: adjustment contract', () => {
+  const adjustment = {
+    kind: 'adjustment',
+    amount_cents: 0,
+    reported_balance_cents: 80_000,
+    category_id: null,
+  };
+  const acceptsWith = (overrides: Record<string, unknown>) =>
+    accepts({ ...adjustment, ...overrides });
+
+  it.each([
+    ['a positive balance', 80_000],
+    ['zero', 0],
+    ['a negative balance', -2_500],
+    ['the largest balance', 1_000_000_000],
+    ['the lowest balance', -1_000_000_000],
+  ])('accepts %s', (_label, reported_balance_cents) => {
+    expect(acceptsWith({ reported_balance_cents })).toBe(true);
+  });
+
+  it.each([
+    ['no reported balance', { reported_balance_cents: null }],
+    ['a fraction of a cent', { reported_balance_cents: 10.5 }],
+    ['text as the balance', { reported_balance_cents: '800' }],
+    ['more than R$ 10 million', { reported_balance_cents: 1_000_000_001 }],
+    ['less than minus R$ 10 million', { reported_balance_cents: -1_000_000_001 }],
+    ['an amount', { amount_cents: 100 }],
+    ['a category', { category_id: CATEGORY }],
+    ['a destination account', { to_account_id: OTHER_ACCOUNT }],
+    ['a card', { card_id: CARD }],
+    ['a card with an invoice', { card_id: CARD, invoice_month: '2026-04' }],
+    ['an invoice month', { invoice_month: '2026-04' }],
+    ['an invoice marked as picked by hand', { invoice_corrected: 1 }],
+    ['tags', { tag_ids: JSON.stringify([CATEGORY]) }],
+  ])('SEG-02: refuses an adjustment with %s', (_label, overrides) => {
+    expect(acceptsWith(overrides)).toBe(false);
+  });
+
+  it.each([
+    ['an income', { kind: 'income' }],
+    ['a transfer', { kind: 'transfer', to_account_id: OTHER_ACCOUNT, category_id: null }],
+    [
+      'a card payment',
+      { kind: 'card_payment', category_id: null, card_id: CARD, invoice_month: '2026-04' },
+    ],
+  ])('SEG-02: refuses a reported balance on %s', (_label, overrides) => {
+    expect(accepts(overrides)).toBe(true);
+    expect(accepts({ ...overrides, reported_balance_cents: 100 })).toBe(false);
   });
 });
