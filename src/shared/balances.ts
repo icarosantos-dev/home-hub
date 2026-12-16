@@ -56,11 +56,14 @@ function closesItsDay(adjustment: Transaction, timeZone: string): boolean {
   return adjustment.date < todayInTimeZone(new Date(adjustment.created_at), timeZone);
 }
 
-/** Whether a movement is already inside the balance an adjustment reported. */
-function isInside(movement: Transaction, adjustment: Transaction, timeZone: string): boolean {
+/**
+ * The test for "is this movement already inside the balance the adjustment reported?". Built once per adjustment,
+ * because reading the household's clock is the costly part.
+ */
+function insideOf(adjustment: Transaction, timeZone: string): (movement: Transaction) => boolean {
   return closesItsDay(adjustment, timeZone)
-    ? movement.date <= adjustment.date
-    : comesBefore(movement, adjustment);
+    ? (movement) => movement.date <= adjustment.date
+    : (movement) => comesBefore(movement, adjustment);
 }
 
 /**
@@ -74,9 +77,10 @@ function balanceFrom(
 ): number {
   const base = lastAdjustment(account.id, records);
   const start = base?.reported_balance_cents ?? account.opening_balance_cents;
+  const isInside = base === null ? () => false : insideOf(base, timeZone);
   return records
     .filter((record) => record.kind !== ADJUSTMENT_KIND)
-    .filter((record) => base === null || !isInside(record, base, timeZone))
+    .filter((record) => !isInside(record))
     .reduce((balance, record) => balance + effectOnAccount(record, account.id), start);
 }
 
@@ -125,12 +129,11 @@ export function adjustmentDifferenceCents(
   adjustment: Transaction,
   timeZone: string,
 ): number {
+  const isInside = insideOf(adjustment, timeZone);
   const held = transactions.filter(
     (record) =>
       isInPlay(record, account.opening_date) &&
-      (record.kind === ADJUSTMENT_KIND
-        ? comesBefore(record, adjustment)
-        : isInside(record, adjustment, timeZone)),
+      (record.kind === ADJUSTMENT_KIND ? comesBefore(record, adjustment) : isInside(record)),
   );
   return (adjustment.reported_balance_cents ?? 0) - balanceFrom(account, held, timeZone);
 }
