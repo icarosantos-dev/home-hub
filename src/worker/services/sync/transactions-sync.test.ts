@@ -146,6 +146,29 @@ describe('transactions in the sync', () => {
       expect(results[0]?.status).toBe('applied');
     });
 
+    it.each([
+      [
+        'an adjustment is not changed',
+        adjustment,
+        { ...adjustment, reported_balance_cents: 70_000 },
+      ],
+      ['an adjustment is not turned into an expense', adjustment, {}],
+      ['an expense is not turned into an adjustment', {}, adjustment],
+    ])('by a later upsert: %s', async (_label, stored, edit) => {
+      await apply([
+        transactionUpsert(10, TRANSACTION, {
+          ...stored,
+          client_updated_at: '2026-01-01T09:00:00.000Z',
+        }),
+      ]);
+      const before = await rowOf('transactions', id(TRANSACTION));
+
+      const { results } = await apply([transactionUpsert(11, TRANSACTION, edit)]);
+
+      expect(results[0]).toMatchObject({ status: 'ignored', current: { id: id(TRANSACTION) } });
+      expect(await rowOf('transactions', id(TRANSACTION))).toEqual(before);
+    });
+
     it('SEG-02: refuses one with a category', async () => {
       const { results } = await apply([
         transactionUpsert(10, TRANSACTION, { ...adjustment, category_id: id(EXPENSE_CATEGORY) }),

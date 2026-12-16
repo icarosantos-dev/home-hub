@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react';
+import { z } from 'zod';
 import type { Account } from '../../../../shared/accounts';
-import { accountBalanceCents } from '../../../../shared/balances';
+import { accountBalanceCents, effectiveAdjustments } from '../../../../shared/balances';
 import { formatCents } from '../../../../shared/money';
 import type { Transaction } from '../../../../shared/transactions';
 import { BottomSheet } from '../../../components/ui/BottomSheet';
@@ -16,6 +17,7 @@ interface AdjustmentFormProps {
   transactions: readonly Transaction[];
   /** Today in the household's time zone: the date offered and the latest one accepted. */
   today: string;
+  timeZone: string;
   onSubmit: (reportedCents: number, date: string) => void;
   onCancel: () => void;
 }
@@ -28,6 +30,7 @@ export function AdjustmentForm({
   account,
   transactions,
   today,
+  timeZone,
   onSubmit,
   onCancel,
 }: AdjustmentFormProps) {
@@ -38,7 +41,10 @@ export function AdjustmentForm({
     date: today,
   });
   const [problem, setProblem] = useState<string | null>(null);
-  const inApp = accountBalanceCents(account, transactions, fields.date);
+  // While the date is being retyped there is no day to show a balance for.
+  const inApp = z.iso.date().safeParse(fields.date).success
+    ? accountBalanceCents(account, transactions, fields.date, timeZone)
+    : null;
   const reported = readReportedCents(fields);
 
   /** Keeps changed fields. */
@@ -49,7 +55,12 @@ export function AdjustmentForm({
   /** Saves when every field is valid, else says what is wrong. */
   function submit(event: FormEvent) {
     event.preventDefault();
-    const reading = readAdjustmentForm(fields, account.opening_date, today);
+    const reading = readAdjustmentForm(
+      fields,
+      account.opening_date,
+      today,
+      effectiveAdjustments([account], transactions, today)[0]?.date,
+    );
     if (reading.ok) onSubmit(reading.reportedCents, fields.date);
     else setProblem(reading.message);
   }
@@ -57,8 +68,13 @@ export function AdjustmentForm({
   return (
     <BottomSheet title={copy.title} onSubmit={submit}>
       <p className="text-muted text-sm">
-        {account.name} · {copy.inApp}:{' '}
-        <span className="font-bold tabular-nums">{formatCents(inApp)}</span>
+        {account.name}
+        {inApp !== null && (
+          <>
+            {' '}
+            · {copy.inApp}: <span className="font-bold tabular-nums">{formatCents(inApp)}</span>
+          </>
+        )}
       </p>
       <label className={LABEL_CLASS}>
         {copy.balance}
@@ -91,7 +107,7 @@ export function AdjustmentForm({
           onChange={(event) => change({ date: event.target.value })}
         />
       </label>
-      {reported !== null && (
+      {reported !== null && inApp !== null && (
         <p data-testid="adjustment-difference" className="text-sm font-semibold">
           {copy.difference}: <span className="tabular-nums">{formatCents(reported - inApp)}</span>
         </p>

@@ -215,6 +215,78 @@ describe('FIN-08: balance adjustment', () => {
     expect(await db.transactions.count()).toBe(0);
   });
 
+  it('refuses a date before an adjustment the account already has, which would change nothing', async () => {
+    await seedAdjustment();
+    renderFinances();
+    const form = await openAdjustment();
+
+    await userEvent.type(within(form).getByLabelText(copy.balance), '50');
+    await setDate(form, '2026-03-05');
+    await userEvent.click(within(form).getByRole('button', { name: copy.save }));
+
+    const [year, month, day] = TODAY.split('-');
+    expect(within(form).getByRole('alert').textContent).toBe(
+      copy.beforeLaterAdjustment(`${day}/${month}/${year}`),
+    );
+    expect(await db.transactions.count()).toBe(1);
+  });
+
+  it('does not show a balance or a difference while the date is empty', async () => {
+    renderFinances();
+    const form = await openAdjustment();
+    await userEvent.type(within(form).getByLabelText(copy.balance), '50');
+
+    await userEvent.clear(within(form).getByLabelText(copy.date));
+
+    expect(within(form).queryByTestId('adjustment-difference')).toBeNull();
+    expect(plain(form)).not.toContain(copy.inApp);
+  });
+
+  it('keeps the adjustment an account counts from on the list, even behind 30 newer rows', async () => {
+    await seedAdjustment();
+    await db.transactions.update(ADJUSTMENT, { date: '2026-03-02' });
+    await db.transactions.bulkPut(
+      Array.from({ length: 31 }, (_, index) => ({
+        id: `0192f0a0-0000-7000-8000-${String(index).padStart(12, '0')}`,
+        kind: 'expense',
+        amount_cents: 100,
+        date: TODAY,
+        account_id: WALLET,
+        to_account_id: null,
+        category_id: MARKET,
+        member_id: 'u1',
+        description: null,
+        status: 'confirmed',
+        created_at: '2026-03-10T10:00:00.000Z',
+        client_updated_at: '2026-03-10T10:00:00.000Z',
+        deleted_at: null,
+      })),
+    );
+    renderFinances();
+
+    expect(
+      await screen.findByRole('button', { name: txCopy.editTransaction(txCopy.kinds.adjustment) }),
+    ).toBeTruthy();
+  });
+
+  it('does not let the opening date of the account move past one of its adjustments', async () => {
+    await seedAdjustment();
+    await db.transactions.update(ADJUSTMENT, { date: '2026-03-10' });
+    renderFinances();
+
+    await userEvent.click(await walletRow());
+    const form = screen.getByRole('dialog', { name: ptBR.finances.editTitle });
+    const field = within(form).getByLabelText(ptBR.finances.openingDate);
+    await userEvent.clear(field);
+    await userEvent.type(field, '2026-03-12');
+    await userEvent.click(within(form).getByRole('button', { name: ptBR.finances.save }));
+
+    expect(within(form).getByRole('alert').textContent).toBe(
+      ptBR.finances.openingAfterAdjustment('10/03/2026'),
+    );
+    expect((await db.accounts.get(WALLET))?.opening_date).toBe(OPENING_DATE);
+  });
+
   it('an expense of today made after the adjustment takes from the reported balance', async () => {
     renderFinances();
     const form = await openAdjustment();

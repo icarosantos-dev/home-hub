@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import type { Account } from './accounts';
-import { accountBalanceCents, adjustmentDifferenceCents, totalBalanceCents } from './balances';
+import {
+  accountBalanceCents as balanceIn,
+  adjustmentDifferenceCents as differenceIn,
+  effectiveAdjustments,
+  totalBalanceCents as totalIn,
+} from './balances';
 import { defaultAccountId, defaultPaymentSource, type Transaction } from './transactions';
 
 const CHECKING: Account = {
@@ -34,6 +39,18 @@ function transaction(overrides: Partial<Transaction>): Transaction {
 }
 
 const TODAY = '2026-03-31';
+const ZONE = 'America/Sao_Paulo';
+
+/** The functions under test, in the household's time zone. */
+const accountBalanceCents = (account: Account, records: readonly Transaction[], asOf: string) =>
+  balanceIn(account, records, asOf, ZONE);
+const totalBalanceCents = (accounts: Account[], records: readonly Transaction[], asOf: string) =>
+  totalIn(accounts, records, asOf, ZONE);
+const adjustmentDifferenceCents = (
+  account: Account,
+  records: readonly Transaction[],
+  of: Transaction,
+) => differenceIn(account, records, of, ZONE);
 
 describe('account balance (FIN-01, FIN-02, FIN-03, FIN-04)', () => {
   it('FIN-01: with no movements it is the opening balance', () => {
@@ -382,5 +399,59 @@ describe('FIN-08: difference of an adjustment', () => {
     });
 
     expect(adjustmentDifferenceCents(CHECKING, [adjustment(), second], second)).toBe(5_000);
+  });
+});
+
+describe('FIN-08: an adjustment of a day that was already over when it was made', () => {
+  /** Made on the 16th, saying what the account held at the end of the 15th. */
+  const ofYesterday = adjustment({ created_at: '2026-03-16T13:00:00.000Z' });
+
+  it('already includes an expense of that day entered afterwards', () => {
+    const forgotten = transaction({ created_at: '2026-03-16T14:00:00.000Z' });
+
+    expect(balanceWith(ofYesterday, forgotten)).toBe(80_000);
+  });
+
+  it('does not include an expense of the next day', () => {
+    const next = transaction({ date: '2026-03-16', created_at: '2026-03-16T14:00:00.000Z' });
+
+    expect(balanceWith(ofYesterday, next)).toBe(79_000);
+  });
+
+  it('measures its difference against the whole of that day', () => {
+    const forgotten = transaction({ created_at: '2026-03-16T14:00:00.000Z' });
+
+    expect(adjustmentDifferenceCents(CHECKING, [ofYesterday, forgotten], ofYesterday)).toBe(
+      -19_000,
+    );
+  });
+
+  it('judges "already over" by the household clock, not by UTC', () => {
+    // 23:30 of the 15th in São Paulo is already the 16th in UTC: the day was not over yet.
+    const lateThatNight = adjustment({ created_at: '2026-03-16T02:30:00.000Z' });
+    const after = transaction({ created_at: '2026-03-16T02:45:00.000Z' });
+
+    expect(balanceWith(lateThatNight, after)).toBe(79_000);
+  });
+});
+
+describe('FIN-08: the adjustment each account is counting from', () => {
+  it('is the last one in play per account, up to the date asked', () => {
+    const newer = adjustment({ id: 'adj2', created_at: AFTER_NOON });
+    const future = adjustment({ id: 'adj3', date: '2026-04-02' });
+    const deleted = adjustment({ id: 'adj4', created_at: AFTER_NOON, deleted_at: AFTER_NOON });
+    const savings = adjustment({ id: 'adj5', account_id: 'a2' });
+
+    const found = effectiveAdjustments(
+      [CHECKING, SAVINGS],
+      [adjustment(), newer, future, deleted, savings, transaction({})],
+      TODAY,
+    );
+
+    expect(found.map((each) => each.id)).toEqual(['adj2', 'adj5']);
+  });
+
+  it('is none for an account without adjustments', () => {
+    expect(effectiveAdjustments([CHECKING], [transaction({})], TODAY)).toEqual([]);
   });
 });

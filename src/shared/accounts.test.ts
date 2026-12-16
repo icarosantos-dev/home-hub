@@ -62,7 +62,7 @@ describe('FIN-01: accounts of the household', () => {
   });
 
   it('adds up only the active accounts', () => {
-    expect(totalBalanceCents(ACCOUNTS, [], '2026-12-10')).toBe(330);
-    expect(totalBalanceCents([], [], '2026-12-10')).toBe(0);
+    expect(totalBalanceCents(ACCOUNTS, [], '2026-12-10', 'America/Sao_Paulo')).toBe(330);
+    expect(totalBalanceCents([], [], '2026-12-10', 'America/Sao_Paulo')).toBe(0);
   });
 });

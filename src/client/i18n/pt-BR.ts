@@ -133,6 +133,8 @@ export const ptBR = {
     invalidName: 'Dê um nome à conta.',
     invalidBalance: 'Informe o saldo como 1.234,56 (até R$ 10 milhões).',
     invalidDate: 'Informe uma data válida.',
+    openingAfterAdjustment: (date: string) =>
+      `Esta conta tem um ajuste de saldo em ${date}, e ele deixaria de contar. Escolha uma data até esse dia, ou exclua o ajuste antes.`,
   },
   adjustments: {
     adjust: 'Ajustar saldo',
@@ -154,6 +156,8 @@ export const ptBR = {
     delete: 'Excluir ajuste',
     invalidBalance: 'Informe o saldo como 1.234,56 (até R$ 10 milhões).',
     invalidDate: 'Informe uma data válida.',
+    beforeLaterAdjustment: (date: string) =>
+      `Esta conta já tem um ajuste em ${date}, que continuaria valendo. Use uma data a partir daí, ou exclua aquele ajuste antes.`,
     futureDate: 'O ajuste é do saldo que o banco já mostra: escolha hoje ou uma data anterior.',
     beforeOpening: (openingDate: string) =>
       `Essa data é anterior à abertura da conta (${openingDate}). Use uma data a partir daí.`,

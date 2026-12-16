@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { activeAccounts, type Account } from '../../../../shared/accounts';
-import { adjustmentDifferenceCents } from '../../../../shared/balances';
+import { adjustmentDifferenceCents, effectiveAdjustments } from '../../../../shared/balances';
 import { cardInvoices } from '../../../../shared/card-invoices';
 import { activeCards, type Card } from '../../../../shared/cards';
 import type { Category } from '../../../../shared/categories';
@@ -123,13 +123,24 @@ function paymentOf(
   };
 }
 
+/**
+ * The rows the screen lists: the latest transactions, plus the adjustment each account is counting from even when it
+ * is older than those, because the list is the only place to delete it (FIN-08).
+ */
+function recentRows({ accounts, transactions, me }: TransactionsSectionProps): Transaction[] {
+  const all = transactionsNewestFirst(transactions);
+  const today = todayInTimeZone(new Date(), me.household.timezone);
+  const counting = new Set(effectiveAdjustments(accounts, all, today).map((each) => each.id));
+  return all.filter((each, index) => index < RECENT_LIMIT || counting.has(each.id));
+}
+
 /** The latest transactions and the form to register, edit and delete them, with the button to add one (FIN-02..05). */
 export function TransactionsSection(props: TransactionsSectionProps) {
   const copy = ptBR.transactions;
   const { accounts, cards, categories, tags, transactions, me } = props;
   const [editing, setEditing] = useState<Editing>(null);
   const undo = useUndo();
-  const recent = transactionsNewestFirst(transactions).slice(0, RECENT_LIMIT);
+  const recent = recentRows(props);
 
   /** Closes the form and runs the local write it asked for. */
   function closeAnd(write: (now: Date) => Promise<unknown>) {
@@ -174,7 +185,7 @@ export function TransactionsSection(props: TransactionsSectionProps) {
     const account = accounts.find((each) => each.id === adjustment.account_id);
     return account === undefined
       ? null
-      : adjustmentDifferenceCents(account, transactions, adjustment);
+      : adjustmentDifferenceCents(account, transactions, adjustment, me.household.timezone);
   }
   const hasAccount = activeAccounts(accounts).length > 0;
   return (
