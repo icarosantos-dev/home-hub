@@ -129,9 +129,10 @@ ON CONFLICT(id) DO UPDATE SET updated_at = excluded.updated_at, server_seq = exc
   category_id = excluded.category_id, tag_ids = excluded.tag_ids, member_id = excluded.member_id,
   description = excluded.description, notes = excluded.notes, status = excluded.status
 WHERE transactions.household_id = ? AND transactions.deleted_at IS NULL
+  AND transactions.kind != 'adjustment' AND excluded.kind != 'adjustment'
   AND excluded.client_updated_at > transactions.client_updated_at`;
 
-/** Soft-deletes a transaction of the household. */
+/** Soft-deletes a transaction of the household. This is also the only change an adjustment accepts (FIN-08). */
 export const DELETE_TRANSACTION_SQL = `
 UPDATE transactions SET deleted_at = ?, updated_at = ?, updated_by = ?, server_seq = ${NEXT_SEQ}
 WHERE id = ? AND household_id = ? AND deleted_at IS NULL`;

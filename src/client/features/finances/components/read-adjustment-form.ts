@@ -23,12 +23,14 @@ export function readReportedCents(fields: AdjustmentFields): number | null {
 
 /**
  * Checks what was typed (FIN-08, SEG-02). A date before the account was opened would be ignored by the balance, and a
- * future one would do nothing until its day came, so both are refused.
+ * future one would do nothing until its day came, so both are refused; so is a date before `lastAdjustmentDate`, since
+ * the later adjustment would go on being the one that counts.
  */
 export function readAdjustmentForm(
   fields: AdjustmentFields,
   openingDate: string,
   today: string,
+  lastAdjustmentDate: string | undefined,
 ): AdjustmentReading {
   const copy = ptBR.adjustments;
   const reportedCents = readReportedCents(fields);
@@ -38,5 +40,11 @@ export function readAdjustmentForm(
     return { ok: false, message: copy.beforeOpening(formatCalendarDate(openingDate)) };
   }
   if (fields.date > today) return { ok: false, message: copy.futureDate };
+  if (lastAdjustmentDate !== undefined && fields.date < lastAdjustmentDate) {
+    return {
+      ok: false,
+      message: copy.beforeLaterAdjustment(formatCalendarDate(lastAdjustmentDate)),
+    };
+  }
   return { ok: true, reportedCents };
 }

@@ -14,6 +14,8 @@ interface AccountFormProps {
   title: string;
   submitLabel: string;
   initial: AccountFields;
+  /** The day of the account's earliest adjustment, which the opening date may not pass (FIN-08). */
+  firstAdjustmentDate?: string;
   onSubmit: (draft: AccountDraft) => void;
   onCancel: () => void;
   /** Present in the edit form: saves what is typed and puts the account away (FIN-01). */
@@ -28,6 +30,7 @@ export function AccountForm({
   title,
   submitLabel,
   initial,
+  firstAdjustmentDate,
   onSubmit,
   onCancel,
   onArchive,
@@ -43,7 +46,7 @@ export function AccountForm({
 
   /** Hands the draft over when every field is valid, else says what is wrong. */
   function withDraft(handle: (draft: AccountDraft) => void) {
-    const reading = readAccountForm(fields);
+    const reading = readAccountForm(fields, firstAdjustmentDate);
     if (reading.ok) handle(reading.draft);
     else setProblem(reading.message);
   }

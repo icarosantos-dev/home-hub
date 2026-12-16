@@ -52,6 +52,22 @@ function adjustmentDraft(
   };
 }
 
+/** The day of the earliest adjustment of an account, which its opening date may not pass; undefined without one. */
+function firstAdjustmentDate(
+  accountId: string,
+  transactions: readonly Transaction[],
+): string | undefined {
+  return transactions
+    .filter(
+      (each) =>
+        each.kind === ADJUSTMENT_KIND &&
+        each.account_id === accountId &&
+        (each.deleted_at ?? null) === null,
+    )
+    .map((each) => each.date)
+    .sort()[0];
+}
+
 /** An empty form, dated today in the household's time zone. */
 function newFields(timeZone: string): AccountFields {
   return {
@@ -96,12 +112,12 @@ export function AccountsSection({ accounts, transactions, me }: AccountsSectionP
           <p data-testid="accounts-total" className="flex items-baseline justify-between gap-3">
             <span className="text-muted font-semibold">{copy.total}</span>
             <span className="font-heading text-2xl font-semibold tabular-nums">
-              {formatCents(totalBalanceCents(active, transactions, today))}
+              {formatCents(totalBalanceCents(active, transactions, today, timeZone))}
             </span>
           </p>
           <AccountList
             accounts={active}
-            balanceOf={(account) => accountBalanceCents(account, transactions, today)}
+            balanceOf={(account) => accountBalanceCents(account, transactions, today, timeZone)}
             onEdit={(account) => setEditing({ kind: 'edit', account })}
             onAdjust={(account) => setEditing({ kind: 'adjust', account })}
           />
@@ -135,6 +151,7 @@ export function AccountsSection({ accounts, transactions, me }: AccountsSectionP
           account={editing.account}
           transactions={transactions}
           today={today}
+          timeZone={timeZone}
           onSubmit={(reportedCents, date) =>
             closeAnd((now) =>
               createTransaction(
@@ -152,6 +169,7 @@ export function AccountsSection({ accounts, transactions, me }: AccountsSectionP
           title={copy.editTitle}
           submitLabel={copy.save}
           initial={fieldsOf(editing.account)}
+          firstAdjustmentDate={firstAdjustmentDate(editing.account.id, transactions)}
           onSubmit={(draft) => closeAnd((now) => editAccount(editing.account.id, draft, now))}
           onCancel={() => setEditing(null)}
           onArchive={(draft) =>
