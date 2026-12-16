@@ -69,6 +69,7 @@ Objetivo: um "olá mundo" em produção com o pipeline funcionando. Sem funciona
 - [x] Extrato do mês com filtros (FIN-09): ocupa o lugar da lista de lançamentos recentes em Finanças, só no app (sem rota nova no servidor e sem migration). Teste no celular (`pnpm dev:phone`) feito pelo dono em 2026-12-16, sem problemas aparentes
 - [x] Painel: resumo do mês e saldos (FIN-10) e tela Início, só no app (sem servidor e sem migration). Teste no celular (`pnpm dev:phone`) ainda a fazer pelo dono
 **Pronto quando:** os dois registram todos os gastos do mês, inclusive no cartão. A conferência "um mês inteiro com saldos batendo com os bancos" corre em paralelo à fase 4.
+- **Verificação (2026-12-16):** testes E2E das finanças a 360 px passam (cartão, etiquetas, ajuste, extrato e resumo do mês); mutação de `src/shared` em 96,2% (meta 80%); Floorplan refeito sem achados altos ou médios. Teste manual do painel e do Início no celular ainda a fazer pelo dono.
 
 ## Fase 4 — Afazeres
 - [ ] Lista de afazeres com data e repetição opcionais (AF-01..04)
