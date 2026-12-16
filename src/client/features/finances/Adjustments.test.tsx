@@ -3,6 +3,8 @@ import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { todayInTimeZone } from '../../../shared/date';
+import { shiftMonth } from '../../../shared/invoice';
+import { monthOf } from '../../../shared/statement';
 import { App } from '../../app/App';
 import { ptBR } from '../../i18n/pt-BR';
 import { db } from '../../lib/db/database';
@@ -242,31 +244,17 @@ describe('FIN-08: balance adjustment', () => {
     expect(plain(form)).not.toContain(copy.inApp);
   });
 
-  it('keeps the adjustment an account counts from on the list, even behind 30 newer rows', async () => {
+  it('FIN-09: an adjustment of an earlier month can still be reached, to delete it, in the statement of its month', async () => {
     await seedAdjustment();
-    await db.transactions.update(ADJUSTMENT, { date: '2026-03-02' });
-    await db.transactions.bulkPut(
-      Array.from({ length: 31 }, (_, index) => ({
-        id: `0192f0a0-0000-7000-8000-${String(index).padStart(12, '0')}`,
-        kind: 'expense',
-        amount_cents: 100,
-        date: TODAY,
-        account_id: WALLET,
-        to_account_id: null,
-        category_id: MARKET,
-        member_id: 'u1',
-        description: null,
-        status: 'confirmed',
-        created_at: '2026-03-10T10:00:00.000Z',
-        client_updated_at: '2026-03-10T10:00:00.000Z',
-        deleted_at: null,
-      })),
-    );
+    await db.transactions.update(ADJUSTMENT, { date: `${shiftMonth(monthOf(TODAY), -1)}-15` });
     renderFinances();
+    const name = txCopy.editTransaction(txCopy.kinds.adjustment);
 
-    expect(
-      await screen.findByRole('button', { name: txCopy.editTransaction(txCopy.kinds.adjustment) }),
-    ).toBeTruthy();
+    await userEvent.click(
+      await screen.findByRole('button', { name: ptBR.statement.previousMonth }),
+    );
+
+    expect(await screen.findByRole('button', { name })).toBeTruthy();
   });
 
   it('does not let the opening date of the account move past one of its adjustments', async () => {

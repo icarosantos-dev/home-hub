@@ -1,18 +1,18 @@
 import { useState } from 'react';
 import { activeAccounts, type Account } from '../../../../shared/accounts';
-import { adjustmentDifferenceCents, effectiveAdjustments } from '../../../../shared/balances';
+import { adjustmentDifferenceCents } from '../../../../shared/balances';
 import { cardInvoices } from '../../../../shared/card-invoices';
 import { activeCards, type Card } from '../../../../shared/cards';
 import type { Category } from '../../../../shared/categories';
 import { parseTagIds, visibleTags, type Tag } from '../../../../shared/tags';
-import { todayInTimeZone } from '../../../../shared/date';
+import { formatCalendarDate, todayInTimeZone } from '../../../../shared/date';
+import { monthOf, NO_FILTERS, statementDays } from '../../../../shared/statement';
 import { invoiceMonthFor } from '../../../../shared/invoice';
 import { formatCentsForInput } from '../../../../shared/money';
 import {
   ADJUSTMENT_KIND,
   defaultAccountId,
   defaultPaymentSource,
-  transactionsNewestFirst,
   type EntryKind,
   type Transaction,
 } from '../../../../shared/transactions';
@@ -30,13 +30,11 @@ import {
 } from '../transactions-data';
 import { AdjustmentDetails } from './AdjustmentDetails';
 import { InvoicePaymentForm } from './InvoicePaymentForm';
+import { StatementControls } from './StatementControls';
 import type { PaymentFields } from './read-payment-form';
 import type { TransactionFields } from './read-transaction-form';
 import { TransactionForm } from './TransactionForm';
 import { TransactionList } from './TransactionList';
-
-/** How many of the latest transactions the screen lists; the full statement is FIN-09. */
-const RECENT_LIMIT = 30;
 
 type Editing = { kind: 'new' } | { kind: 'edit'; transaction: Transaction } | null;
 
@@ -123,24 +121,18 @@ function paymentOf(
   };
 }
 
-/**
- * The rows the screen lists: the latest transactions, plus the adjustment each account is counting from even when it
- * is older than those, because the list is the only place to delete it (FIN-08).
- */
-function recentRows({ accounts, transactions, me }: TransactionsSectionProps): Transaction[] {
-  const all = transactionsNewestFirst(transactions);
-  const today = todayInTimeZone(new Date(), me.household.timezone);
-  const counting = new Set(effectiveAdjustments(accounts, all, today).map((each) => each.id));
-  return all.filter((each, index) => index < RECENT_LIMIT || counting.has(each.id));
-}
-
-/** The latest transactions and the form to register, edit and delete them, with the button to add one (FIN-02..05). */
+/** The statement of a month and the form to register, edit and delete transactions, with the button to add one (FIN-02..05, FIN-09). */
 export function TransactionsSection(props: TransactionsSectionProps) {
   const copy = ptBR.transactions;
   const { accounts, cards, categories, tags, transactions, me } = props;
   const [editing, setEditing] = useState<Editing>(null);
   const undo = useUndo();
-  const recent = recentRows(props);
+  const currentMonth = monthOf(todayInTimeZone(new Date(), me.household.timezone));
+  const [month, setMonth] = useState(currentMonth);
+  const [filters, setFilters] = useState(NO_FILTERS);
+  const days = statementDays(transactions, month, filters);
+  const hasTransactions = transactions.some((each) => (each.deleted_at ?? null) === null);
+  const monthIsEmpty = statementDays(transactions, month, NO_FILTERS).length === 0;
 
   /** Closes the form and runs the local write it asked for. */
   function closeAnd(write: (now: Date) => Promise<unknown>) {
@@ -165,8 +157,13 @@ export function TransactionsSection(props: TransactionsSectionProps) {
     else undo.show({ message: copy.undoTooLate });
   }
 
-  /** Saves a draft as a new transaction or as the edit of the open one. */
+  /**
+   * Saves a draft as a new transaction or as the edit of the open one, and goes to its month, so what was just saved
+   * is on screen. A new one also turns the search and the filters off, since they could hide it.
+   */
   function save(draft: TransactionDraft) {
+    setMonth(monthOf(draft.date));
+    if (editing?.kind !== 'edit') setFilters(NO_FILTERS);
     if (editing?.kind === 'edit') {
       const { id } = editing.transaction;
       closeAnd((now) => editTransaction(id, draft, me.household.id, now));
@@ -191,18 +188,49 @@ export function TransactionsSection(props: TransactionsSectionProps) {
   return (
     <section className="flex flex-col gap-4">
       {!hasAccount && <p className="text-muted">{copy.needAccount}</p>}
-      {hasAccount && recent.length === 0 && <p className="text-muted">{copy.empty}</p>}
-      {recent.length > 0 && <h3 className="font-heading text-xl font-semibold">{copy.title}</h3>}
-      {recent.length > 0 && (
-        <TransactionList
-          transactions={recent}
-          accounts={accounts}
-          cards={cards}
-          categories={categories}
-          tags={tags}
-          differenceOf={differenceOf}
-          onEdit={(transaction) => setEditing({ kind: 'edit', transaction })}
-        />
+      {hasAccount && !hasTransactions && <p className="text-muted">{copy.empty}</p>}
+      {hasTransactions && (
+        <>
+          <h3 className="font-heading text-xl font-semibold">{copy.title}</h3>
+          <StatementControls
+            month={month}
+            currentMonth={currentMonth}
+            onMonth={setMonth}
+            filters={filters}
+            onFilters={setFilters}
+            accounts={accounts}
+            cards={cards}
+            categories={categories}
+            tags={tags}
+            members={me.members}
+          />
+          {days.length === 0 && (
+            <p className="text-muted">
+              {monthIsEmpty ? ptBR.statement.emptyMonth : ptBR.statement.noMatches}
+            </p>
+          )}
+          {days.length > 0 && (
+            <ol aria-label={copy.title} className="flex flex-col gap-5">
+              {days.map((day) => (
+                <li key={day.date} className="flex flex-col gap-2">
+                  <h4 className="text-muted text-sm font-semibold tabular-nums">
+                    {formatCalendarDate(day.date)}
+                  </h4>
+                  <TransactionList
+                    label={formatCalendarDate(day.date)}
+                    transactions={day.transactions}
+                    accounts={accounts}
+                    cards={cards}
+                    categories={categories}
+                    tags={tags}
+                    differenceOf={differenceOf}
+                    onEdit={(transaction) => setEditing({ kind: 'edit', transaction })}
+                  />
+                </li>
+              ))}
+            </ol>
+          )}
+        </>
       )}
       {editing?.kind === 'edit' &&
         editing.transaction.kind === 'card_payment' &&

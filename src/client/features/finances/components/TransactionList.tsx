@@ -2,7 +2,6 @@ import type { Account } from '../../../../shared/accounts';
 import type { Card } from '../../../../shared/cards';
 import type { Category } from '../../../../shared/categories';
 import { parseTagIds, visibleTags, type Tag } from '../../../../shared/tags';
-import { formatCalendarDate } from '../../../../shared/date';
 import { formatCents } from '../../../../shared/money';
 import { formatInvoiceMonth } from '../../../../shared/invoice';
 import { ADJUSTMENT_KIND, type Transaction } from '../../../../shared/transactions';
@@ -10,6 +9,8 @@ import { ptBR } from '../../../i18n/pt-BR';
 import { TagChip } from './TagChip';
 
 interface TransactionListProps {
+  /** Accessible name of the list. */
+  label: string;
   transactions: readonly Transaction[];
   accounts: readonly Account[];
   cards: readonly Card[];
@@ -48,7 +49,7 @@ interface TransactionRowProps {
   onEdit: () => void;
 }
 
-/** One transaction: what it is, when and where, and its amount; a tap opens the edit form. */
+/** One transaction: what it is, where, and its amount (the day is the heading above); a tap opens the edit form. */
 function TransactionRow({
   transaction,
   label,
@@ -67,9 +68,7 @@ function TransactionRow({
       >
         <span className="flex min-w-0 flex-col">
           <span className="font-heading text-lg font-semibold break-words">{label}</span>
-          <span className="text-muted text-sm">
-            {formatCalendarDate(transaction.date)} · {where}
-          </span>
+          <span className="text-muted text-sm">{where}</span>
           {tags.length > 0 && (
             <span className="mt-1 flex flex-wrap gap-1.5">
               {tags.map((tag) => (
@@ -99,8 +98,9 @@ function TransactionRow({
   );
 }
 
-/** The recent transactions, each one a button that opens its edit form (FIN-05). */
+/** The transactions of a day, each one a button that opens its edit form (FIN-05, FIN-09). */
 export function TransactionList({
+  label,
   transactions,
   accounts,
   cards,
@@ -130,7 +130,7 @@ export function TransactionList({
     return nameOf(transaction.account_id);
   }
   return (
-    <ul aria-label={ptBR.transactions.title} className="flex flex-col gap-3">
+    <ul aria-label={label} className="flex flex-col gap-3">
       {transactions.map((transaction) => (
         <TransactionRow
           key={transaction.id}

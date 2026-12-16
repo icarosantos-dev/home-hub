@@ -2,7 +2,8 @@ import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { todayInTimeZone } from '../../../shared/date';
+import { formatCalendarDate, todayInTimeZone } from '../../../shared/date';
+import { monthOf } from '../../../shared/statement';
 import { App } from '../../app/App';
 import { ptBR } from '../../i18n/pt-BR';
 import { db } from '../../lib/db/database';
@@ -19,6 +20,7 @@ const SAVINGS = '0192f0a0-0000-7000-8000-0000000000a2';
 const MARKET = '0192f0a0-0000-7000-8000-0000000000c1';
 const SALARY = '0192f0a0-0000-7000-8000-0000000000c2';
 const TODAY = todayInTimeZone(new Date(), ME_REPLY.household.timezone);
+const THIS_MONTH = monthOf(TODAY);
 const PARTNER = { ...ME_REPLY.user, id: 'u2', displayName: 'Membro B' };
 
 /** Starts the app on Finanças with a phone that has no signal after the session check. */
@@ -369,11 +371,11 @@ describe('transactions screen', () => {
     expect(await screen.findByText(copy.empty)).toBeTruthy();
     await seedTransaction('0192f0a0-0000-7000-8000-000000000f01', {
       description: 'Antiga',
-      date: '2026-03-02',
+      date: `${THIS_MONTH}-02`,
     });
     await seedTransaction('0192f0a0-0000-7000-8000-000000000f02', {
       description: 'Recente',
-      date: '2026-03-20',
+      date: `${THIS_MONTH}-20`,
     });
 
     const list = await screen.findByRole('list', { name: copy.title });
@@ -383,7 +385,9 @@ describe('transactions screen', () => {
       copy.editTransaction('Recente'),
       copy.editTransaction('Antiga'),
     ]);
-    expect(plain(rows[0] as HTMLElement)).toContain('20/03/2026');
+    expect(within(list).getAllByRole('heading')[0]?.textContent).toBe(
+      formatCalendarDate(`${THIS_MONTH}-20`),
+    );
     expect(plain(rows[0] as HTMLElement)).toContain('Carteira');
     expect(plain(rows[0] as HTMLElement)).toContain('R$ 25,90');
   });
