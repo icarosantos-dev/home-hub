@@ -2,7 +2,9 @@ import { z } from 'zod';
 import { CATEGORY_ICONS, CATEGORY_KINDS } from '../categories';
 import { ADJUSTMENT_KIND, CARD_PAYMENT_KIND, STORED_TRANSACTION_KINDS } from '../transactions';
 import { MEMBER_COLORS } from '../member-colors';
+import { completionId } from '../chores';
 import { MAX_AMOUNT_CENTS } from '../money';
+import { RECURRENCES } from '../recurrence';
 import { MAX_TAG_NAME_LENGTH, MAX_TAGS_PER_TRANSACTION, tagKey } from '../tags';
 import { MAX_MUTATIONS_PER_BATCH, MAX_SORT_ORDER } from '../sync-limits';
 
@@ -15,6 +17,8 @@ export const SYNC_TABLES = [
   'credit_cards',
   'tags',
   'transactions',
+  'chores',
+  'chore_completions',
 ] as const;
 
 /**
@@ -94,6 +98,17 @@ export const SYNC_UPSERT_FIELDS = {
     'notes',
     'status',
   ],
+  chores: ['id', 'created_at', 'client_updated_at', 'title', 'due_date', 'recurrence', 'done_at'],
+  chore_completions: [
+    'id',
+    'created_at',
+    'client_updated_at',
+    'chore_id',
+    'completed_by',
+    'completed_at',
+    'due_date',
+    'undone_at',
+  ],
 } as const satisfies Record<(typeof SYNC_TABLES)[number], readonly string[]>;
 
 /** Longest shopping list or item name accepted (SEG-02). */
@@ -115,6 +130,9 @@ export const MAX_DESCRIPTION_LENGTH = 200;
 /** The first and last calendar dates a transaction may have (SEG-02). */
 export const MIN_TRANSACTION_DATE = '2000-01-01';
 export const MAX_TRANSACTION_DATE = '2100-12-31';
+/** The first and last dates a chore may be due (SEG-02). */
+export const MIN_CHORE_DATE = '2000-01-01';
+export const MAX_CHORE_DATE = '2100-12-31';
 /** The first and last invoice months a transaction may point to (SEG-02). */
 export const MIN_INVOICE_MONTH = '2000-01';
 export const MAX_INVOICE_MONTH = '2100-12';
@@ -384,6 +402,35 @@ const transactionRecordSchema = z
   .superRefine(checkTransactionShape)
   .transform(withoutServerFields);
 
+/** The date an occurrence of a chore is due, within the supported years (SEG-02). */
+const choreDateSchema = z.iso
+  .date()
+  .refine((date) => date >= MIN_CHORE_DATE && date <= MAX_CHORE_DATE);
+
+const choreRecordSchema = z
+  .strictObject({
+    ...commonFields,
+    title: nameSchema,
+    due_date: choreDateSchema.nullable().default(null),
+    recurrence: z.enum(RECURRENCES).nullable().default(null),
+    done_at: timestampSchema.nullable().default(null),
+  })
+  .refine((chore) => chore.recurrence === null || chore.due_date !== null)
+  .refine((chore) => chore.recurrence === null || chore.done_at === null)
+  .transform(withoutServerFields);
+
+const choreCompletionRecordSchema = z
+  .strictObject({
+    ...commonFields,
+    chore_id: idSchema,
+    completed_by: z.string().min(1).max(MAX_USER_ID_LENGTH),
+    completed_at: timestampSchema,
+    due_date: choreDateSchema.nullable().default(null),
+    undone_at: timestampSchema.nullable().default(null),
+  })
+  .refine((completion) => completion.id === completionId(completion.chore_id, completion.due_date))
+  .transform(withoutServerFields);
+
 const mutationId = idSchema;
 
 /** One validated mutation of the outbox: an upsert of a whole record or a delete by id (SYNC-01). */
@@ -429,6 +476,18 @@ export const mutationSchema = z.union([
     table: z.literal('transactions'),
     op: z.literal('upsert'),
     record: transactionRecordSchema,
+  }),
+  z.strictObject({
+    id: mutationId,
+    table: z.literal('chores'),
+    op: z.literal('upsert'),
+    record: choreRecordSchema,
+  }),
+  z.strictObject({
+    id: mutationId,
+    table: z.literal('chore_completions'),
+    op: z.literal('upsert'),
+    record: choreCompletionRecordSchema,
   }),
   z.strictObject({
     id: mutationId,

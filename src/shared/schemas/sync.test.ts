@@ -1,3 +1,4 @@
+import { completionId } from '../chores';
 import { describe, expect, it } from 'vitest';
 import { MAX_MUTATIONS_PER_BATCH } from '../sync-limits';
 import {
@@ -49,6 +50,8 @@ describe('SYNC_TABLES', () => {
       'credit_cards',
       'tags',
       'transactions',
+      'chores',
+      'chore_completions',
     ]);
   });
 });
@@ -190,6 +193,13 @@ const OWN_VALUES: Record<string, Record<string, unknown>> = {
     member_id: 'u1',
     description: null,
     status: 'confirmed',
+  },
+  chores: { title: 'Regar as plantas' },
+  chore_completions: {
+    id: completionId(LIST_ID, null),
+    chore_id: LIST_ID,
+    completed_by: 'u1',
+    completed_at: NOW,
   },
 };
 

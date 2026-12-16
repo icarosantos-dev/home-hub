@@ -103,6 +103,8 @@ const COUNT_SQL: Record<(typeof SYNC_TABLES)[number], string> = {
   credit_cards: 'SELECT COUNT(*) AS total FROM credit_cards',
   tags: 'SELECT COUNT(*) AS total FROM tags',
   transactions: 'SELECT COUNT(*) AS total FROM transactions',
+  chores: 'SELECT COUNT(*) AS total FROM chores',
+  chore_completions: 'SELECT COUNT(*) AS total FROM chore_completions',
 };
 
 /** Checks that the restored database holds as many rows as the file says (the runbook's "valida as contagens"). */

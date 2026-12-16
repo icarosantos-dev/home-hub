@@ -116,6 +116,8 @@ describe('export section', () => {
       credit_cards: 0,
       tags: 0,
       transactions: 0,
+      chores: 0,
+      chore_completions: 0,
     });
     expect(await screen.findByText(/Arquivo gerado/)).toBeTruthy();
   });

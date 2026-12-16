@@ -1,4 +1,5 @@
 import { env } from 'cloudflare:test';
+import { completionId } from '../../shared/chores';
 import type { SYNC_TABLES } from '../../shared/schemas/sync';
 
 type SyncTable = (typeof SYNC_TABLES)[number];
@@ -12,6 +13,8 @@ const SELECT_BY_ID: Record<SyncTable, string> = {
   credit_cards: 'SELECT * FROM credit_cards WHERE id = ?',
   tags: 'SELECT * FROM tags WHERE id = ?',
   transactions: 'SELECT * FROM transactions WHERE id = ?',
+  chores: 'SELECT * FROM chores WHERE id = ?',
+  chore_completions: 'SELECT * FROM chore_completions WHERE id = ?',
 };
 
 export const NOW = new Date('2026-01-01T12:00:00.000Z');
@@ -353,4 +356,52 @@ export function countingDatabase(database: D1Database): { db: D1Database; count:
       counted(() => database.batch(statements.map((statement) => statement.inner))),
   } as unknown as D1Database;
   return { db, count: () => queries };
+}
+
+/** An upsert mutation for a chore, as the client sends it. */
+export function choreUpsert(
+  mutationNumber: number,
+  choreNumber: number,
+  overrides: Record<string, unknown> = {},
+): Record<string, unknown> {
+  return {
+    id: id(mutationNumber),
+    table: 'chores',
+    op: 'upsert',
+    record: {
+      id: id(choreNumber),
+      created_at: EARLIER,
+      client_updated_at: LATER,
+      title: 'Regar as plantas',
+      due_date: null,
+      recurrence: null,
+      done_at: null,
+      ...overrides,
+    },
+  };
+}
+
+/** An upsert mutation for the completion of one occurrence of a chore, done by u1, as the client sends it. */
+export function completionUpsert(
+  mutationNumber: number,
+  choreNumber: number,
+  dueDate: string | null,
+  overrides: Record<string, unknown> = {},
+): Record<string, unknown> {
+  return {
+    id: id(mutationNumber),
+    table: 'chore_completions',
+    op: 'upsert',
+    record: {
+      id: completionId(id(choreNumber), dueDate),
+      created_at: EARLIER,
+      client_updated_at: LATER,
+      chore_id: id(choreNumber),
+      completed_by: 'u1',
+      completed_at: LATER,
+      due_date: dueDate,
+      undone_at: null,
+      ...overrides,
+    },
+  };
 }
