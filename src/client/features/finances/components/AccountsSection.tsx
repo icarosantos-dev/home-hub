@@ -1,6 +1,10 @@
 import { useState } from 'react';
 import { activeAccounts, archivedAccounts, type Account } from '../../../../shared/accounts';
-import { accountBalanceCents, totalBalanceCents } from '../../../../shared/balances';
+import {
+  accountBalanceCents,
+  effectiveAdjustments,
+  totalBalanceCents,
+} from '../../../../shared/balances';
 import { todayInTimeZone } from '../../../../shared/date';
 import { formatCents, formatCentsForInput } from '../../../../shared/money';
 import { ADJUSTMENT_KIND, type Transaction } from '../../../../shared/transactions';
@@ -50,22 +54,6 @@ function adjustmentDraft(
     tag_names: [],
     kept_tag_ids: [],
   };
-}
-
-/** The day of the earliest adjustment of an account, which its opening date may not pass; undefined without one. */
-function firstAdjustmentDate(
-  accountId: string,
-  transactions: readonly Transaction[],
-): string | undefined {
-  return transactions
-    .filter(
-      (each) =>
-        each.kind === ADJUSTMENT_KIND &&
-        each.account_id === accountId &&
-        (each.deleted_at ?? null) === null,
-    )
-    .map((each) => each.date)
-    .sort()[0];
 }
 
 /** An empty form, dated today in the household's time zone. */
@@ -169,7 +157,9 @@ export function AccountsSection({ accounts, transactions, me }: AccountsSectionP
           title={copy.editTitle}
           submitLabel={copy.save}
           initial={fieldsOf(editing.account)}
-          firstAdjustmentDate={firstAdjustmentDate(editing.account.id, transactions)}
+          countingAdjustmentDate={
+            effectiveAdjustments([editing.account], transactions, today)[0]?.date
+          }
           onSubmit={(draft) => closeAnd((now) => editAccount(editing.account.id, draft, now))}
           onCancel={() => setEditing(null)}
           onArchive={(draft) =>
