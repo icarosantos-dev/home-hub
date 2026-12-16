@@ -1,3 +1,4 @@
+import { shiftMonth } from './invoice';
 import type { Transaction } from './transactions';
 
 /** What one invoice of a card holds: what was bought on it, what was paid, and what is left (FIN-13, FIN-15). */
@@ -48,4 +49,46 @@ export function cardInvoices(cardId: string, transactions: readonly Transaction[
 /** Whether some invoice of the card still has money to pay: an archived card stays visible while this is true. */
 export function hasInvoiceDue(cardId: string, transactions: readonly Transaction[]): boolean {
   return cardInvoices(cardId, transactions).some((invoice) => invoice.dueCents > 0);
+}
+
+/** Where an invoice stands, as the card screen shows it (FIN-15, docs/04). */
+export type InvoiceStatus = 'open' | 'closed' | 'partly_paid' | 'paid';
+
+/**
+ * The status of an invoice, given the month of the invoice a purchase made today would fall in. That one and the later
+ * ones are open, whatever was already paid on them, because they still take purchases; only after closing do the
+ * payments decide.
+ */
+export function invoiceStatus(invoice: CardInvoice, openMonth: string): InvoiceStatus {
+  if (invoice.month >= openMonth) return 'open';
+  if (invoice.dueCents <= 0) return 'paid';
+  return invoice.paidCents > 0 ? 'partly_paid' : 'closed';
+}
+
+/**
+ * The invoices the card screen shows, newest first (FIN-13): the open one and the next one, even while empty, and every
+ * month that has a purchase or a payment, however far ahead, so no money disappears from view.
+ */
+export function invoiceList(
+  cardId: string,
+  transactions: readonly Transaction[],
+  openMonth: string,
+): CardInvoice[] {
+  const invoices = new Map(cardInvoices(cardId, transactions).map((each) => [each.month, each]));
+  for (const month of [openMonth, shiftMonth(openMonth, 1)]) {
+    if (!invoices.has(month))
+      invoices.set(month, { month, totalCents: 0, paidCents: 0, dueCents: 0 });
+  }
+  return [...invoices.values()].sort((a, b) => (a.month < b.month ? 1 : -1));
+}
+
+/** The purchases and payments of one invoice of a card, most recent first (FIN-13). */
+export function invoiceEntries(
+  cardId: string,
+  month: string,
+  transactions: readonly Transaction[],
+): Transaction[] {
+  return transactions
+    .filter((each) => countsOnInvoice(each, cardId) && each.invoice_month === month)
+    .sort((a, b) => (`${a.date} ${a.id}` < `${b.date} ${b.id}` ? 1 : -1));
 }
