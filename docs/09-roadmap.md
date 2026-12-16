@@ -73,7 +73,7 @@ Objetivo: um "olá mundo" em produção com o pipeline funcionando. Sem funciona
 
 ## Fase 4 — Afazeres (atual)
 - [x] Lista de afazeres com data e repetição opcionais (AF-01..04), com as tabelas `chores` e `chore_completions` (migration 0007, só adiciona). Teste no celular (`pnpm dev:phone`) feito pelo dono em 2026-12-16, sem problemas aparentes
-- [ ] Histórico "Feitos" e avisos dentro do app (AF-05, AF-06), só no app (sem servidor e sem migration). Falta o teste no celular pelo dono
+- [x] Histórico "Feitos" e avisos dentro do app (AF-05, AF-06), só no app (sem servidor e sem migration). Teste no celular (`pnpm dev:phone`) feito pelo dono em 2026-12-16, sem problemas aparentes
 **Pronto quando:** os dois usam a lista para lembrar um ao outro, e os afazeres repetidos reaparecem sozinhos.
 - **Verificação (2026-12-16):** testes E2E dos afazeres com dois aparelhos a 360 px passam; mutação de `src/shared` em 96,0% (meta 80%); Floorplan refeito sem achados altos ou médios.
 
