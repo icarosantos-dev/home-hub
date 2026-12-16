@@ -5,6 +5,7 @@ import { AuthProvider, useAuth } from '../features/auth/AuthProvider';
 import { ChangePasswordPage } from '../features/auth/ChangePasswordPage';
 import { LoginPage } from '../features/auth/LoginPage';
 import { ChoresPage } from '../features/chores/ChoresPage';
+import { DonePage } from '../features/chores/DonePage';
 import { CategoriesPage } from '../features/finances/CategoriesPage';
 import { DefaultCategoriesKeeper } from '../features/finances/DefaultCategoriesKeeper';
 import { FinancesPage } from '../features/finances/FinancesPage';
@@ -80,6 +81,7 @@ function Screens({ appName, defaultThemeId }: AppProps) {
             <Route path="compras" element={<ShoppingPage />} />
             <Route path="compras/:listId" element={<ShoppingListPage />} />
             <Route path="afazeres" element={<ChoresPage />} />
+            <Route path="afazeres/feitos" element={<DonePage />} />
             <Route path="configuracoes" element={<SettingsPage />} />
             <Route path="configuracoes/categorias" element={<CategoriesPage />} />
             <Route path="*" element={<Navigate to="/" replace />} />

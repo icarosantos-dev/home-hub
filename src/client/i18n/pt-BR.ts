@@ -430,6 +430,19 @@ export const ptBR = {
     done: 'Feito.',
     doneNext: (date: string) => `Feito. Volta em ${date}.`,
     deleted: 'Afazer excluído.',
+    attention: (count: number) => {
+      if (count === 0) return 'Nada para hoje';
+      return count === 1 ? '1 atrasado ou para hoje' : `${count} atrasados ou para hoje`;
+    },
+    history: {
+      title: 'Feitos',
+      back: 'Voltar aos afazeres',
+      list: 'Afazeres feitos',
+      empty: 'Nada feito ainda. O que você marcar como feito aparece aqui.',
+      showMore: 'Mostrar mais',
+      unknownChore: 'Afazer',
+      unknownMember: 'Alguém',
+    },
     editTooLate: 'Não foi possível salvar: o afazer já foi feito ou excluído.',
     undoDoneTooLate: 'Não foi possível desfazer: o afazer mudou depois.',
     undoDeleteTooLate: 'Não foi possível desfazer: a exclusão já foi enviada.',
