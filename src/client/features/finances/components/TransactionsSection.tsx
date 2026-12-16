@@ -4,9 +4,16 @@ import { adjustmentDifferenceCents } from '../../../../shared/balances';
 import { cardInvoices } from '../../../../shared/card-invoices';
 import { activeCards, type Card } from '../../../../shared/cards';
 import type { Category } from '../../../../shared/categories';
-import { parseTagIds, visibleTags, type Tag } from '../../../../shared/tags';
+import { cleanName } from '../../../../shared/names';
+import { parseTagIds, tagId, tagKey, visibleTags, type Tag } from '../../../../shared/tags';
 import { formatCalendarDate, todayInTimeZone } from '../../../../shared/date';
-import { monthOf, NO_FILTERS, statementDays } from '../../../../shared/statement';
+import {
+  NO_FILTERS,
+  passesFilters,
+  monthOf,
+  statementDays,
+  usableFilters,
+} from '../../../../shared/statement';
 import { invoiceMonthFor } from '../../../../shared/invoice';
 import { formatCentsForInput } from '../../../../shared/money';
 import {
@@ -28,6 +35,7 @@ import {
   removeTransaction,
   type TransactionDraft,
 } from '../transactions-data';
+import type { StatementView } from '../hooks/useStatementView';
 import { AdjustmentDetails } from './AdjustmentDetails';
 import { InvoicePaymentForm } from './InvoicePaymentForm';
 import { StatementControls } from './StatementControls';
@@ -45,6 +53,7 @@ interface TransactionsSectionProps {
   tags: readonly Tag[];
   transactions: readonly Transaction[];
   me: MeResponse;
+  view: StatementView;
 }
 
 /** An empty form: today, what the last expense was paid with, the signed-in member (FIN-02, FIN-11). */
@@ -121,15 +130,25 @@ function paymentOf(
   };
 }
 
+/** The transaction as an edit will leave it, with the ids its tag names will have. */
+function afterEdit(
+  transaction: Transaction,
+  draft: TransactionDraft,
+  householdId: string,
+): Transaction {
+  const { tag_names: names, kept_tag_ids: kept, ...columns } = draft;
+  const named = names.map((name) => tagId(householdId, tagKey(cleanName(name))));
+  return { ...transaction, ...columns, tag_ids: JSON.stringify([...named, ...kept]) };
+}
+
 /** The statement of a month and the form to register, edit and delete transactions, with the button to add one (FIN-02..05, FIN-09). */
 export function TransactionsSection(props: TransactionsSectionProps) {
   const copy = ptBR.transactions;
-  const { accounts, cards, categories, tags, transactions, me } = props;
+  const { accounts, cards, categories, tags, transactions, me, view } = props;
   const [editing, setEditing] = useState<Editing>(null);
   const undo = useUndo();
-  const currentMonth = monthOf(todayInTimeZone(new Date(), me.household.timezone));
-  const [month, setMonth] = useState(currentMonth);
-  const [filters, setFilters] = useState(NO_FILTERS);
+  const { month, currentMonth, setMonth, setFilters } = view;
+  const filters = usableFilters(view.filters, { accounts, cards, categories, tags });
   const days = statementDays(transactions, month, filters);
   const hasTransactions = transactions.some((each) => (each.deleted_at ?? null) === null);
   const monthIsEmpty = statementDays(transactions, month, NO_FILTERS).length === 0;
@@ -159,15 +178,20 @@ export function TransactionsSection(props: TransactionsSectionProps) {
 
   /**
    * Saves a draft as a new transaction or as the edit of the open one, and goes to its month, so what was just saved
-   * is on screen. A new one also turns the search and the filters off, since they could hide it.
+   * is on screen. The search and the filters are turned off when they would hide it.
    */
   function save(draft: TransactionDraft) {
-    setMonth(monthOf(draft.date));
-    if (editing?.kind !== 'edit') setFilters(NO_FILTERS);
     if (editing?.kind === 'edit') {
-      const { id } = editing.transaction;
-      closeAnd((now) => editTransaction(id, draft, me.household.id, now));
-    } else closeAnd((now) => createTransaction(draft, me.household.id, now));
+      const { transaction } = editing;
+      setMonth(monthOf(draft.date));
+      if (!passesFilters(afterEdit(transaction, draft, me.household.id), filters)) {
+        setFilters(NO_FILTERS);
+      }
+      closeAnd((now) => editTransaction(transaction.id, draft, me.household.id, now));
+    } else {
+      view.showNew(draft.date);
+      closeAnd((now) => createTransaction(draft, me.household.id, now));
+    }
   }
 
   const payment = editing?.kind === 'edit' ? paymentOf(editing.transaction, cards) : null;

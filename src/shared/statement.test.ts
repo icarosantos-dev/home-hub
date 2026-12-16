@@ -4,6 +4,7 @@ import {
   activeFilterCount,
   monthOf,
   statementDays,
+  usableFilters,
   type StatementFilters,
 } from './statement';
 import { todayInTimeZone } from './date';
@@ -190,5 +191,26 @@ describe('FIN-09: how many filters are on', () => {
         search: 'pão',
       }),
     ).toBe(6);
+  });
+});
+
+describe('FIN-09: filters that point at a record that is gone', () => {
+  const alive = [{ id: 'kept' }, { id: 'gone', deleted_at: '2026-03-11T00:00:00.000Z' }];
+  const records = { accounts: alive, cards: alive, categories: alive, tags: alive };
+  const fields = ['accountId', 'cardId', 'categoryId', 'tagId'] as const;
+
+  it.each(fields)('%s stays while its record exists', (field) => {
+    const filters = { ...NO_FILTERS, [field]: 'kept' };
+    expect(usableFilters(filters, records)).toEqual(filters);
+  });
+
+  it.each(fields)('%s is dropped when its record was deleted or is unknown', (field) => {
+    expect(usableFilters({ ...NO_FILTERS, [field]: 'gone' }, records)).toEqual(NO_FILTERS);
+    expect(usableFilters({ ...NO_FILTERS, [field]: 'unknown' }, records)).toEqual(NO_FILTERS);
+  });
+
+  it('leaves the person, the kind and the search alone', () => {
+    const filters = { ...NO_FILTERS, memberId: 'u2', kind: 'income', search: 'pão' } as const;
+    expect(usableFilters(filters, records)).toEqual(filters);
   });
 });

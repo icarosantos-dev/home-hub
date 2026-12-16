@@ -25,6 +25,8 @@ type Editing =
   | null;
 
 interface AccountsSectionProps {
+  /** Told the date of an adjustment that was just made, so the statement can show it (FIN-09). */
+  onCreated: (date: string) => void;
   /** Undefined while the first read of the local database is running. */
   accounts: Account[] | undefined;
   transactions: readonly Transaction[];
@@ -79,7 +81,7 @@ function fieldsOf(account: Account): AccountFields {
 }
 
 /** The accounts with their balances and total, the archived ones, and the forms to create, edit and adjust them (FIN-01, FIN-08). */
-export function AccountsSection({ accounts, transactions, me }: AccountsSectionProps) {
+export function AccountsSection({ accounts, transactions, me, onCreated }: AccountsSectionProps) {
   const timeZone = me.household.timezone;
   const copy = ptBR.finances;
   const [editing, setEditing] = useState<Editing>(null);
@@ -140,15 +142,16 @@ export function AccountsSection({ accounts, transactions, me }: AccountsSectionP
           transactions={transactions}
           today={today}
           timeZone={timeZone}
-          onSubmit={(reportedCents, date) =>
+          onSubmit={(reportedCents, date) => {
+            onCreated(date);
             closeAnd((now) =>
               createTransaction(
                 adjustmentDraft(editing.account.id, me.user.id, reportedCents, date),
                 me.household.id,
                 now,
               ),
-            )
-          }
+            );
+          }}
           onCancel={() => setEditing(null)}
         />
       )}

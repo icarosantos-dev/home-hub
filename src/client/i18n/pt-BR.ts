@@ -4,7 +4,6 @@ function pendingItemsSentence(pending: number): string {
   return pending === 1 ? 'Ela tem 1 item pendente.' : `Ela tem ${pending} itens pendentes.`;
 }
 
-/** UI strings (pt-BR), centralised so no text is hard-coded in components (GER-01). */
 /** The months of the year as the statement names them (FIN-09). */
 const MONTH_NAMES = [
   'Janeiro',
@@ -21,6 +20,7 @@ const MONTH_NAMES = [
   'Dezembro',
 ];
 
+/** UI strings (pt-BR), centralised so no text is hard-coded in components (GER-01). */
 export const ptBR = {
   common: {
     loading: 'Carregando…',
