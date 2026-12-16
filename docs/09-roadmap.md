@@ -72,7 +72,7 @@ Objetivo: um "olá mundo" em produção com o pipeline funcionando. Sem funciona
 - **Verificação (2026-12-16):** testes E2E das finanças a 360 px passam (cartão, etiquetas, ajuste, extrato e resumo do mês); mutação de `src/shared` em 96,2% (meta 80%); Floorplan refeito sem achados altos ou médios. Teste manual do painel e do Início no celular feito pelo dono em 2026-12-16, sem problemas aparentes; fase dada por concluída pelo dono no mesmo dia.
 
 ## Fase 4 — Afazeres (atual)
-- [ ] Lista de afazeres com data e repetição opcionais (AF-01..04)
+- [x] Lista de afazeres com data e repetição opcionais (AF-01..04), com as tabelas `chores` e `chore_completions` (migration 0007, só adiciona). Teste no celular (`pnpm dev:phone`) feito pelo dono em 2026-12-16, sem problemas aparentes
 - [ ] Histórico "Feitos" e avisos dentro do app (AF-05, AF-06)
 **Pronto quando:** os dois usam a lista para lembrar um ao outro, e os afazeres repetidos reaparecem sozinhos.
 
