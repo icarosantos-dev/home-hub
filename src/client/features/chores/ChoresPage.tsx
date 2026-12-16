@@ -1,7 +1,142 @@
-import { EmptyModule } from '../../components/layout/EmptyModule';
+import { useState } from 'react';
+import type { Chore } from '../../../shared/chores';
+import { formatCalendarDate } from '../../../shared/date';
+import type { MeResponse } from '../../../shared/types/me';
+import { Fab } from '../../components/ui/Fab';
+import { UndoToast } from '../../components/ui/UndoToast';
+import { useFirstSyncDone } from '../../hooks/useFirstSyncDone';
+import { useToday } from '../../hooks/useToday';
+import { useUndo } from '../../hooks/useUndo';
 import { ptBR } from '../../i18n/pt-BR';
+import { undoDelete } from '../../lib/db/outbox';
+import { useAuth } from '../auth/AuthProvider';
+import {
+  createChore,
+  markDone,
+  removeChore,
+  undoDone,
+  updateChore,
+  type ChoreDraft,
+  type DoneMark,
+} from './chores-data';
+import { ChoreForm } from './components/ChoreForm';
+import { ChoreRow } from './components/ChoreRow';
+import { useChoresToDo } from './useChores';
 
-/** Afazeres: empty until phase 4. */
+type Editing = { kind: 'new' } | { kind: 'edit'; chore: Chore } | null;
+
+const NEW_CHORE: ChoreDraft = { title: '', due_date: null, recurrence: null };
+
+/** What the toast says after a tap on "done": a chore that repeats also tells when it comes back. */
+function doneMessage(mark: DoneMark): string {
+  const { done_at: doneAt, due_date: next } = mark.after;
+  return doneAt === null && next !== null
+    ? ptBR.chores.doneNext(formatCalendarDate(next))
+    : ptBR.chores.done;
+}
+
+/** What the member can do to the chores of the list, each with its undo (AF-01, AF-04). */
+function useChoreActions(memberId: string) {
+  const copy = ptBR.chores;
+  const undo = useUndo();
+
+  /** Runs an undo and, when it is no longer possible, says so instead of failing silently. */
+  async function runUndo(revert: () => Promise<boolean>, tooLate: string) {
+    undo.close();
+    if (!(await revert())) undo.show({ message: tooLate });
+  }
+
+  return {
+    undo,
+    /** Marks the occurrence on the screen as done. */
+    async complete(chore: Chore) {
+      const mark = await markDone(chore, memberId, new Date());
+      if (mark === null) return;
+      undo.show({
+        message: doneMessage(mark),
+        undo: () => void runUndo(() => undoDone(mark, new Date()), copy.undoDoneTooLate),
+      });
+    },
+    /** Deletes a chore. */
+    async remove(chore: Chore) {
+      const mutationId = await removeChore(chore.id, new Date());
+      if (mutationId === null) return;
+      undo.show({
+        message: copy.deleted,
+        undo: () => void runUndo(() => undoDelete(mutationId, new Date()), copy.undoDeleteTooLate),
+      });
+    },
+  };
+}
+
+/** Afazeres, once the session is known: the chores still to do, in one list (AF-01..04). */
+function ChoresScreen({ me }: { me: MeResponse }) {
+  const copy = ptBR.chores;
+  const chores = useChoresToDo();
+  const today = useToday(me.household.timezone);
+  const synced = useFirstSyncDone();
+  const [editing, setEditing] = useState<Editing>(null);
+  const actions = useChoreActions(me.user.id);
+  /** Closes whichever form is open. */
+  function close() {
+    setEditing(null);
+  }
+
+  return (
+    // The extra bottom space lets the last row scroll clear of the floating button.
+    <main className="flex flex-col gap-4 pb-20">
+      <h2 className="font-heading text-2xl font-semibold">{ptBR.nav.chores}</h2>
+      {chores?.length === 0 && synced && <p className="text-muted">{copy.empty}</p>}
+      {chores !== undefined && chores.length > 0 && (
+        <ul aria-label={copy.list} className="flex flex-col gap-3">
+          {chores.map((chore) => (
+            <ChoreRow
+              key={chore.id}
+              chore={chore}
+              today={today}
+              onDone={() => void actions.complete(chore)}
+              onEdit={() => setEditing({ kind: 'edit', chore })}
+            />
+          ))}
+        </ul>
+      )}
+      {editing?.kind === 'new' && (
+        <ChoreForm
+          heading={copy.newChore}
+          submitLabel={copy.create}
+          initial={NEW_CHORE}
+          onCancel={close}
+          onSubmit={(draft) => {
+            close();
+            void createChore(draft, new Date());
+          }}
+        />
+      )}
+      {editing?.kind === 'edit' && (
+        <ChoreForm
+          heading={copy.editTitle}
+          submitLabel={copy.save}
+          initial={editing.chore}
+          onCancel={close}
+          onSubmit={(draft) => {
+            close();
+            void updateChore(editing.chore.id, draft, new Date());
+          }}
+          onDelete={() => {
+            close();
+            void actions.remove(editing.chore);
+          }}
+        />
+      )}
+      <UndoToast offer={actions.undo.offer} onUndo={() => actions.undo.offer?.undo?.()} />
+      <Fab label={copy.newChore} onClick={() => setEditing({ kind: 'new' })} />
+    </main>
+  );
+}
+
+/** The Afazeres route, shown only to a signed-in member. */
 export function ChoresPage() {
-  return <EmptyModule title={ptBR.nav.chores} />;
+  const { state } = useAuth();
+  if (state.status !== 'authenticated') return null;
+  return <ChoresScreen me={state.me} />;
 }

@@ -23,4 +23,18 @@ describe('UnsentList', () => {
     expect(row).toContain('R$ 87,50');
     expect(row).not.toContain('R$ 0,00');
   });
+
+  it('AF-01: tells a refused chore apart by its title', async () => {
+    await db.unsent.put({
+      id: 'm2',
+      table: 'chores',
+      op: 'upsert',
+      recordId: 'r2',
+      code: 'WRITE_FAILED',
+      record: { id: 'r2', title: 'Regar as plantas' },
+    } as unknown as Parameters<typeof db.unsent.put>[0]);
+    render(<UnsentList />);
+
+    expect((await screen.findByRole('listitem')).textContent).toContain('“Regar as plantas”');
+  });
 });

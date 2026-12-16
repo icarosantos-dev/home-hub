@@ -13,14 +13,16 @@ function reasonOf(code: string): string {
 }
 
 /**
- * What tells the refused record apart, when it has something: its name, or a transaction's description and amount.
+ * What tells the refused record apart, when it has something: its name, a chore's title, or a transaction's
+ * description and amount.
  * It is the member's own text, shown as text (SEG-03).
  */
 function nameOf(entry: UnsentEntry): string | null {
-  const { name, description, kind, amount_cents, reported_balance_cents } = entry.record ?? {};
+  const { name, title, description, kind, amount_cents, reported_balance_cents } =
+    entry.record ?? {};
   // An adjustment keeps 0 as its amount; what was typed is the reported balance (FIN-08).
   const amount = kind === ADJUSTMENT_KIND ? reported_balance_cents : amount_cents;
-  const text = typeof name === 'string' ? name : description;
+  const text = name ?? title ?? description;
   const parts = [
     typeof text === 'string' ? `“${text}”` : null,
     typeof amount === 'number' ? formatCents(amount) : null,
