@@ -71,13 +71,13 @@ Objetivo: um "olá mundo" em produção com o pipeline funcionando. Sem funciona
 **Pronto quando:** os dois registram todos os gastos do mês, inclusive no cartão. A conferência "um mês inteiro com saldos batendo com os bancos" corre em paralelo à fase 4.
 - **Verificação (2026-12-16):** testes E2E das finanças a 360 px passam (cartão, etiquetas, ajuste, extrato e resumo do mês); mutação de `src/shared` em 96,2% (meta 80%); Floorplan refeito sem achados altos ou médios. Teste manual do painel e do Início no celular feito pelo dono em 2026-12-16, sem problemas aparentes; fase dada por concluída pelo dono no mesmo dia.
 
-## Fase 4 — Afazeres (atual)
+## Fase 4 — Afazeres
 - [x] Lista de afazeres com data e repetição opcionais (AF-01..04), com as tabelas `chores` e `chore_completions` (migration 0007, só adiciona). Teste no celular (`pnpm dev:phone`) feito pelo dono em 2026-12-16, sem problemas aparentes
 - [x] Histórico "Feitos" e avisos dentro do app (AF-05, AF-06), só no app (sem servidor e sem migration). Teste no celular (`pnpm dev:phone`) feito pelo dono em 2026-12-16, sem problemas aparentes
 **Pronto quando:** os dois usam a lista para lembrar um ao outro, e os afazeres repetidos reaparecem sozinhos.
-- **Verificação (2026-12-16):** testes E2E dos afazeres com dois aparelhos a 360 px passam; mutação de `src/shared` em 96,0% (meta 80%); Floorplan refeito sem achados altos ou médios.
+- **Verificação (2026-12-16):** testes E2E dos afazeres com dois aparelhos a 360 px passam; mutação de `src/shared` em 96,0% (meta 80%); Floorplan refeito sem achados altos ou médios. Os dois blocos testados no celular pelo dono em 2026-12-16; fase dada por concluída pelo dono no mesmo dia.
 
-## Fase 5 — Faturas e parcelas (F2)
+## Fase 5 — Faturas e parcelas (F2) (atual)
 - [ ] Tela da fatura: atual, próxima e anteriores, com status (FIN-13, FIN-15)
 - [ ] Parcelamento (FIN-14)
 **Pronto quando:** a fatura do app bate com a do banco em pelo menos um ciclo completo.
