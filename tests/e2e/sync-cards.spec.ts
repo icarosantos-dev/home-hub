@@ -37,7 +37,7 @@ test('FIN-11/FIN-12/FIN-15: a card purchase and its invoice payment sync to the 
 }) => {
   await page.setViewportSize(NARROW_PHONE);
   await signIn(page);
-  await page.getByRole('link', { name: 'Finanças' }).click();
+  await page.getByRole('link', { name: 'Finanças', exact: true }).click();
 
   await page.getByRole('button', { name: 'Nova conta' }).click();
   await page.getByLabel('Nome da conta').fill('Conta E2E');
@@ -83,7 +83,7 @@ test('FIN-11/FIN-12/FIN-15: a card purchase and its invoice payment sync to the 
   });
   const other = await context.newPage();
   await signIn(other);
-  await other.getByRole('link', { name: 'Finanças' }).click();
+  await other.getByRole('link', { name: 'Finanças', exact: true }).click();
   await expect(other.getByRole('button', { name: 'Editar o cartão Cartão E2E' })).toBeVisible({
     timeout: 20_000,
   });

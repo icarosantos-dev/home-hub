@@ -37,7 +37,7 @@ test('FIN-08: a balance adjustment and what is spent after it give the same bala
 }) => {
   await page.setViewportSize(NARROW_PHONE);
   await signIn(page);
-  await page.getByRole('link', { name: 'Finanças' }).click();
+  await page.getByRole('link', { name: 'Finanças', exact: true }).click();
 
   await page.getByRole('button', { name: 'Ajustar o saldo da conta Conta E2E' }).click();
   const adjustment = page.getByRole('dialog', { name: 'Ajustar saldo' });
@@ -68,7 +68,7 @@ test('FIN-08: a balance adjustment and what is spent after it give the same bala
   });
   const other = await context.newPage();
   await signIn(other);
-  await other.getByRole('link', { name: 'Finanças' }).click();
+  await other.getByRole('link', { name: 'Finanças', exact: true }).click();
   await expect(other.getByTestId('accounts-total')).toContainText('R$ 890,00', {
     timeout: 20_000,
   });

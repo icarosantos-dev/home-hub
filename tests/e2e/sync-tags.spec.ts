@@ -37,7 +37,7 @@ test('FIN-07: an expense with a new tag reaches the other phone with the tag, at
 }) => {
   await page.setViewportSize(NARROW_PHONE);
   await signIn(page);
-  await page.getByRole('link', { name: 'Finanças' }).click();
+  await page.getByRole('link', { name: 'Finanças', exact: true }).click();
 
   await page.getByRole('button', { name: 'Novo lançamento' }).click();
   const form = page.getByRole('dialog', { name: 'Novo lançamento' });
@@ -64,7 +64,7 @@ test('FIN-07: an expense with a new tag reaches the other phone with the tag, at
   });
   const other = await context.newPage();
   await signIn(other);
-  await other.getByRole('link', { name: 'Finanças' }).click();
+  await other.getByRole('link', { name: 'Finanças', exact: true }).click();
   await expect(
     other.getByRole('button', { name: 'Editar o lançamento Passeio E2E' }),
   ).toContainText('Viagem E2E', { timeout: 20_000 });

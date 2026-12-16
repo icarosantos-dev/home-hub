@@ -23,7 +23,7 @@ async function signIn(page: Page): Promise<void> {
 
 /** Opens the Mercado list once the first sync created it. */
 async function openMarket(page: Page): Promise<void> {
-  await page.getByRole('link', { name: 'Compras' }).click();
+  await page.getByRole('link', { name: 'Compras', exact: true }).click();
   await page.getByRole('link', { name: 'Mercado', exact: true }).click();
   await expect(page.getByRole('button', { name: 'Adicionar item' })).toBeVisible();
 }
@@ -53,7 +53,7 @@ test('COMP-09/COMP-10/SYNC-01: a trip to the market with no signal works start t
   browser,
 }) => {
   await signIn(page);
-  await page.getByRole('link', { name: 'Compras' }).click();
+  await page.getByRole('link', { name: 'Compras', exact: true }).click();
   await expect(page.getByRole('link', { name: 'Farmácia', exact: true })).toBeVisible();
   await openMarket(page);
 
