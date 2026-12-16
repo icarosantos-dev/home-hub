@@ -79,3 +79,51 @@ const COMPLETION_NAMESPACE = 'b7a1d3e2-4c69-4f15-9a8b-2e6d0c5f7a94';
 export function completionId(choreId: string, dueDate: string | null): string {
   return uuidV5(COMPLETION_NAMESPACE, `${choreId}:${dueDate ?? 'once'}`);
 }
+
+/** How many chores are overdue or due today: the number on the tab and on Início (AF-06). */
+export function attentionCount(chores: readonly Chore[], today: string): number {
+  return choresToDo(chores).filter((chore) => {
+    const status = choreStatus(chore, today);
+    return status === 'overdue' || status === 'today';
+  }).length;
+}
+
+/** The record of one occurrence that was done (docs/04 › chore_completions). */
+export interface ChoreCompletion {
+  id: string;
+  chore_id: string;
+  completed_by: string;
+  completed_at: string;
+  /** Set while the completion is taken back; it then does not count. */
+  undone_at: string | null;
+  deleted_at?: string | null;
+}
+
+/** One line of "Feitos". */
+export interface DoneEntry {
+  id: string;
+  /** Null when the chore has not reached this device yet. */
+  title: string | null;
+  completedBy: string;
+  completedAt: string;
+}
+
+/**
+ * What was done, most recent first (AF-05). Undone completions are left out; the ones of a chore deleted afterwards
+ * stay, with the title it had.
+ */
+export function doneHistory(
+  completions: readonly ChoreCompletion[],
+  chores: readonly Chore[],
+): DoneEntry[] {
+  const titles = new Map(chores.map((chore) => [chore.id, chore.title]));
+  return completions
+    .filter((each) => (each.undone_at ?? null) === null && (each.deleted_at ?? null) === null)
+    .sort((a, b) => compareText(b.completed_at, a.completed_at) || compareText(a.id, b.id))
+    .map((each) => ({
+      id: each.id,
+      title: titles.get(each.chore_id) ?? null,
+      completedBy: each.completed_by,
+      completedAt: each.completed_at,
+    }));
+}

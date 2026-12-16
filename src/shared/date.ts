@@ -16,3 +16,15 @@ export function todayInTimeZone(now: Date, timeZone: string): string {
 export function formatCalendarDate(date: string): string {
   return date.split('-').reverse().join('/');
 }
+
+/** A UTC timestamp as "dd/mm/aaaa às hh:mm" on the household's clock, whatever the device's time zone (AF-05, GER-01). */
+export function formatDateTimeInTimeZone(instant: string, timeZone: string): string {
+  const moment = new Date(instant);
+  const time = new Intl.DateTimeFormat('pt-BR', {
+    timeZone,
+    hour: '2-digit',
+    minute: '2-digit',
+    hourCycle: 'h23',
+  }).format(moment);
+  return `${formatCalendarDate(todayInTimeZone(moment, timeZone))} às ${time}`;
+}

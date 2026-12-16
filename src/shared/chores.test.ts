@@ -1,5 +1,14 @@
 import { describe, expect, it } from 'vitest';
-import { afterDone, choreStatus, choresToDo, completionId, type Chore } from './chores';
+import {
+  afterDone,
+  attentionCount,
+  choreStatus,
+  choresToDo,
+  completionId,
+  doneHistory,
+  type Chore,
+  type ChoreCompletion,
+} from './chores';
 
 const TODAY = '2026-03-10';
 const CHORE = '0192f0a0-0000-7000-8000-000000000001';
@@ -151,5 +160,98 @@ describe('AF-04: the id of a completion', () => {
 
   it('never changes between versions of the app, or the history would duplicate', () => {
     expect(completionId(CHORE, null)).toBe('ec22002c-6fdf-5696-a552-0693f96c12d0');
+  });
+});
+
+describe('AF-06: how many chores ask for attention', () => {
+  it('counts the overdue ones and the ones for today', () => {
+    const rows = [
+      chore('overdue', { due_date: '2026-03-09' }),
+      chore('long-overdue', { due_date: '2025-01-01', recurrence: 'yearly' }),
+      chore('today', { due_date: TODAY }),
+      chore('tomorrow', { due_date: '2026-03-11' }),
+      chore('undated'),
+    ];
+    expect(attentionCount(rows, TODAY)).toBe(3);
+  });
+
+  it.each<[string, Partial<Chore>]>([
+    ['done', { done_at: '2026-03-10T10:00:00.000Z' }],
+    ['deleted', { deleted_at: '2026-03-10T10:00:00.000Z' }],
+  ])('leaves out one that was %s', (_how, overrides) => {
+    expect(attentionCount([chore('a', { due_date: TODAY, ...overrides })], TODAY)).toBe(0);
+  });
+
+  it('is zero without chores', () => {
+    expect(attentionCount([], TODAY)).toBe(0);
+  });
+});
+
+describe('AF-05: the history of what was done', () => {
+  /** A completion that counts, with whatever a case changes. */
+  function completion(id: string, overrides: Partial<ChoreCompletion> = {}): ChoreCompletion {
+    return {
+      id,
+      chore_id: 'plants',
+      completed_by: 'u1',
+      completed_at: '2026-03-10T15:00:00.000Z',
+      undone_at: null,
+      ...overrides,
+    };
+  }
+  const plants = [chore('plants', { title: 'Regar as plantas' })];
+  /** The ids of the history, in the order it is shown. */
+  const history = (rows: ChoreCompletion[]) => doneHistory(rows, plants).map((each) => each.id);
+
+  it('says what was done, by whom and when', () => {
+    expect(doneHistory([completion('a')], plants)).toEqual([
+      {
+        id: 'a',
+        title: 'Regar as plantas',
+        completedBy: 'u1',
+        completedAt: '2026-03-10T15:00:00.000Z',
+      },
+    ]);
+  });
+
+  it('puts the most recent first', () => {
+    const rows = [
+      completion('old', { completed_at: '2026-03-01T15:00:00.000Z' }),
+      completion('new', { completed_at: '2026-03-10T15:00:00.000Z' }),
+      completion('middle', { completed_at: '2026-03-05T15:00:00.000Z' }),
+    ];
+    expect(history(rows)).toEqual(['new', 'middle', 'old']);
+  });
+
+  it('breaks a tie by id, whatever the input order', () => {
+    const rows = [completion('b'), completion('c'), completion('a')];
+    expect(history(rows)).toEqual(['a', 'b', 'c']);
+    expect(history([...rows].reverse())).toEqual(['a', 'b', 'c']);
+  });
+
+  it.each<[string, Partial<ChoreCompletion>]>([
+    ['undone', { undone_at: '2026-03-10T15:00:03.000Z' }],
+    ['deleted', { deleted_at: '2026-03-10T15:00:03.000Z' }],
+  ])('leaves out a completion that was %s', (_how, overrides) => {
+    expect(history([completion('a', overrides)])).toEqual([]);
+  });
+
+  it('keeps one that arrived without the optional columns', () => {
+    const bare = {
+      id: 'bare',
+      chore_id: 'plants',
+      completed_by: 'u1',
+      completed_at: '2026-03-10T15:00:00.000Z',
+    } as ChoreCompletion;
+    expect(history([bare])).toEqual(['bare']);
+  });
+
+  it('keeps what was done of a chore that was deleted afterwards', () => {
+    const gone = [chore('plants', { title: 'Regar', deleted_at: '2026-03-11T10:00:00.000Z' })];
+    expect(doneHistory([completion('a')], gone)[0]?.title).toBe('Regar');
+  });
+
+  it('has no title for a completion that reached the device before its chore', () => {
+    expect(doneHistory([completion('a', { chore_id: 'unknown' })], plants)[0]?.title).toBeNull();
   });
 });
