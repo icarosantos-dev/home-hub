@@ -1,5 +1,5 @@
 import { Link } from 'react-router';
-import { activeAccounts } from '../../../shared/accounts';
+import { hasExistingAccounts } from '../finances/has-existing-accounts';
 import { pendingCount } from '../../../shared/shopping';
 import type { MeResponse } from '../../../shared/types/me';
 import { ptBR } from '../../i18n/pt-BR';
@@ -8,14 +8,17 @@ import { MonthSummaryCard } from '../finances/components/MonthSummaryCard';
 import { useAccounts } from '../finances/hooks/useAccounts';
 import { useTransactions } from '../finances/hooks/useTransactions';
 import { useAllItems, useLists } from '../shopping/hooks/useShopping';
+import { useFirstSyncDone } from './useFirstSyncDone';
 
 /** The month summary with the way to Finanças, or the invitation to create the first account. */
 function FinancesBlock({ timeZone }: { timeZone: string }) {
   const accounts = useAccounts();
   const transactions = useTransactions();
+  const synced = useFirstSyncDone();
   // Nothing until the local database answers, so the invitation does not flash at someone who has accounts.
   if (accounts === undefined || transactions === undefined) return null;
-  if (activeAccounts(accounts).length === 0) {
+  if (!hasExistingAccounts(accounts)) {
+    if (!synced) return null;
     return (
       <Link to="/financas" className="text-accent flex min-h-12 items-center font-bold">
         {ptBR.home.firstAccount}
@@ -36,11 +39,13 @@ function FinancesBlock({ timeZone }: { timeZone: string }) {
 function ShoppingBlock() {
   const lists = useLists();
   const items = useAllItems();
+  const synced = useFirstSyncDone();
   if (lists === undefined || items === undefined) return null;
   const waiting = pendingCount(
     items,
     lists.map((list) => list.id),
   );
+  if (waiting === 0 && !synced) return null;
   return (
     <Link
       to="/compras"

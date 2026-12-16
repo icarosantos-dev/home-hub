@@ -1,10 +1,10 @@
 import { Link } from 'react-router';
-import { activeAccounts } from '../../../shared/accounts';
 import type { MeResponse } from '../../../shared/types/me';
 import { ptBR } from '../../i18n/pt-BR';
 import { useAuth } from '../auth/AuthProvider';
 import { AccountsSection } from './components/AccountsSection';
 import { CardsSection } from './components/CardsSection';
+import { hasExistingAccounts } from './has-existing-accounts';
 import { MonthSummaryCard } from './components/MonthSummaryCard';
 import { TransactionsSection } from './components/TransactionsSection';
 import { useAccounts } from './hooks/useAccounts';
@@ -27,7 +27,7 @@ function FinancesScreen({ me }: { me: MeResponse }) {
     // The extra bottom space lets the last row scroll clear of the floating button.
     <main className="flex flex-col gap-6 pb-20">
       <h2 className="font-heading text-2xl font-semibold">{ptBR.nav.finances}</h2>
-      {activeAccounts(accounts ?? []).length > 0 && transactions !== undefined && (
+      {hasExistingAccounts(accounts ?? []) && transactions !== undefined && (
         <MonthSummaryCard transactions={transactions} timeZone={me.household.timezone} />
       )}
       <AccountsSection

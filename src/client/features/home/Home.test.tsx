@@ -1,4 +1,4 @@
-import { render, screen, waitFor, within } from '@testing-library/react';
+import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -7,7 +7,7 @@ import { shiftMonth } from '../../../shared/invoice';
 import { monthOf } from '../../../shared/statement';
 import { App } from '../../app/App';
 import { ptBR } from '../../i18n/pt-BR';
-import { db } from '../../lib/db/database';
+import { db, EPOCH_KEY } from '../../lib/db/database';
 import { ME_REPLY, mockApi } from '../../test/mock-api';
 import { resetLocalDatabase } from '../../test/reset-local-db';
 
@@ -87,6 +87,8 @@ function summaryShows(income: string, expense: string, result: string) {
 beforeEach(async () => {
   localStorage.clear();
   await resetLocalDatabase();
+  // As on a phone whose first sync has finished; the case before that has its own test.
+  await db.meta.put({ key: EPOCH_KEY, value: 'epoch-1' });
 });
 afterEach(() => vi.unstubAllGlobals());
 
@@ -177,12 +179,51 @@ describe('FIN-10: where the summary sits', () => {
     expect(screen.queryByRole('region', { name: copy.title(THIS_MONTH) })).toBeNull();
   });
 
-  it('is not shown when every account was put away', async () => {
-    await seedAccount({ archived_at: STAMPS.created_at });
+  it.each([
+    ['Início', '/'],
+    ['Finanças', '/financas'],
+  ])(
+    'stays on %s when every account was put away, since the month was still spent',
+    async (_screen, path) => {
+      await seedAccount({ archived_at: STAMPS.created_at });
+      await seedTransaction('market');
+      renderAt(path);
+
+      await summaryShows('R$ 0,00', 'R$ 100,00', '-R$ 100,00');
+      expect(screen.queryByRole('link', { name: ptBR.home.firstAccount })).toBeNull();
+    },
+  );
+
+  it('gives way to the invitation when the only account was deleted', async () => {
+    await seedAccount({ deleted_at: STAMPS.created_at });
     renderAt('/');
 
     expect(await screen.findByRole('link', { name: ptBR.home.firstAccount })).toBeTruthy();
   });
+
+  it.each([
+    ['Início', '/'],
+    ['Finanças', '/financas'],
+  ])(
+    'moves to the new month on %s when the app comes back to the screen',
+    async (_screen, path) => {
+      vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-11-30T15:00:00.000Z') });
+      try {
+        await seedAccount();
+        renderAt(path);
+        await screen.findByRole('region', { name: copy.title('2026-11') });
+
+        vi.setSystemTime(new Date('2026-12-01T15:00:00.000Z'));
+        act(() => {
+          document.dispatchEvent(new Event('visibilitychange'));
+        });
+
+        expect(await screen.findByRole('region', { name: copy.title('2026-12') })).toBeTruthy();
+      } finally {
+        vi.useRealTimers();
+      }
+    },
+  );
 });
 
 describe('FIN-10: Início', () => {
@@ -243,6 +284,17 @@ describe('FIN-10: Início', () => {
     expect(
       await screen.findByRole('link', { name: new RegExp(ptBR.home.toBuy(1), 'u') }),
     ).toBeTruthy();
+  });
+
+  it('does not say there is nothing yet on a phone whose first sync has not finished', async () => {
+    await db.meta.delete(EPOCH_KEY);
+    renderAt('/');
+
+    await screen.findByText(`${ptBR.home.greeting} Membro A`);
+    await new Promise((resolve) => setTimeout(resolve, 300));
+
+    expect(screen.queryByRole('link', { name: ptBR.home.firstAccount })).toBeNull();
+    expect(screen.queryByText(ptBR.home.toBuy(0))).toBeNull();
   });
 
   it('says when there is nothing to buy', async () => {

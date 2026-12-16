@@ -1,4 +1,4 @@
-import { useId } from 'react';
+import { useId, useSyncExternalStore } from 'react';
 import { todayInTimeZone } from '../../../../shared/date';
 import { formatCents } from '../../../../shared/money';
 import { monthSummary } from '../../../../shared/month-summary';
@@ -22,6 +22,22 @@ function AmountRow({ label, cents, valueClass = '' }: AmountRowProps) {
   );
 }
 
+/** Calls back when the app leaves or comes back to the screen; returns how to stop. */
+function onVisibilityChange(callback: () => void): () => void {
+  document.addEventListener('visibilitychange', callback);
+  return () => document.removeEventListener('visibilitychange', callback);
+}
+
+/**
+ * The current month on the household's clock, read on every render and when the app comes back to the screen. An
+ * external store and not an effect, because React reads it again on subscribing, so no change falls in between.
+ */
+function useCurrentMonth(timeZone: string): string {
+  return useSyncExternalStore(onVisibilityChange, () =>
+    monthOf(todayInTimeZone(new Date(), timeZone)),
+  );
+}
+
 interface MonthSummaryCardProps {
   transactions: readonly Transaction[];
   timeZone: string;
@@ -29,12 +45,12 @@ interface MonthSummaryCardProps {
 
 /**
  * Income, expenses and result of the current month (FIN-10), on Finanças and on Início. The month is read on every
- * render, so an app left open over the turn of the month shows the new one.
+ * render and when the app comes back to the screen, so one left open over the turn of the month shows the new one.
  */
 export function MonthSummaryCard({ transactions, timeZone }: MonthSummaryCardProps) {
   const copy = ptBR.summary;
   const headingId = useId();
-  const month = monthOf(todayInTimeZone(new Date(), timeZone));
+  const month = useCurrentMonth(timeZone);
   const { incomeCents, expenseCents, resultCents } = monthSummary(transactions, month);
   return (
     <section
