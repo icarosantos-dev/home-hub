@@ -59,7 +59,7 @@ Objetivo: um "olá mundo" em produção com o pipeline funcionando. Sem funciona
 **Pronto quando:** uma ida ao mercado sem sinal funciona do começo ao fim, e o outro celular vê as mudanças depois.
 - **Verificação (2026-12-09):** teste E2E da ida ao mercado offline com dois contextos passa; mutação de `src/shared` em 96,9% (meta 80%); Floorplan refeito sem achados novos. Teste manual no celular real feito pelo dono em 2026-12-10, sem problemas aparentes; erros que surgirem no uso são corrigidos como bug (teste que reproduz primeiro).
 
-## Fase 3 — Finanças básicas com cartão mínimo (F1) (atual)
+## Fase 3 — Finanças básicas com cartão mínimo (F1)
 - [x] Contas com saldo inicial (FIN-01): cadastrar, editar, arquivar e total. Sem lançamentos ainda, o saldo é o inicial; a conta com movimentos (critério de aceite do FIN-01) entra com FIN-02..05 e FIN-08. Teste no celular (`pnpm dev:phone`) feito pelo dono em 2026-12-10, sem problemas aparentes; em produção desde o mesmo dia e conferido no app instalado
 - [x] Despesas, receitas e transferências (FIN-02..05), só com contas: o cartão entra no bloco seguinte. A lista nasceu com os 30 lançamentos mais recentes e depois deu lugar ao extrato (FIN-09). Teste no celular (`pnpm dev:phone`) feito pelo dono em 2026-12-11, sem problemas aparentes
 - [x] Cartões (cadastro) e gasto no cartão pela data da compra, com mês da fatura calculado e corrigível à mão (FIN-11, FIN-12, regra do FIN-13), e pagamento de fatura (FIN-15), para a conta corrente bater com o banco desde já. Compra no dia do fechamento vai para a fatura seguinte (R-03 decidido em 2026-12-11). Fora deste bloco: tela da fatura, parcelas automáticas, estorno e limite disponível. Teste no celular (`pnpm dev:phone`) feito pelo dono em 2026-12-11, sem problemas aparentes
@@ -67,11 +67,11 @@ Objetivo: um "olá mundo" em produção com o pipeline funcionando. Sem funciona
 - [x] Etiquetas (FIN-07): nascem junto com o formulário de lançamento, onde são digitadas, com sugestão das existentes e chips na lista (migration 0006, só adiciona). Ainda sem tela para arquivar ou recolorir etiquetas: o servidor e o app já aceitam, a tela ficou fora do extrato (FIN-09) e entra quando o dono pedir. Teste no celular (`pnpm dev:phone`) feito pelo dono em 2026-12-16, sem problemas aparentes
 - [x] Ajuste rápido de saldo (FIN-08): botão em cada conta, sem migration; o ajuste não é editado, só excluído e refeito. Teste no celular (`pnpm dev:phone`) feito pelo dono em 2026-12-16, sem problemas aparentes
 - [x] Extrato do mês com filtros (FIN-09): ocupa o lugar da lista de lançamentos recentes em Finanças, só no app (sem rota nova no servidor e sem migration). Teste no celular (`pnpm dev:phone`) feito pelo dono em 2026-12-16, sem problemas aparentes
-- [x] Painel: resumo do mês e saldos (FIN-10) e tela Início, só no app (sem servidor e sem migration). Teste no celular (`pnpm dev:phone`) ainda a fazer pelo dono
+- [x] Painel: resumo do mês e saldos (FIN-10) e tela Início, só no app (sem servidor e sem migration). Teste no celular (`pnpm dev:phone`) feito pelo dono em 2026-12-16, sem problemas aparentes
 **Pronto quando:** os dois registram todos os gastos do mês, inclusive no cartão. A conferência "um mês inteiro com saldos batendo com os bancos" corre em paralelo à fase 4.
-- **Verificação (2026-12-16):** testes E2E das finanças a 360 px passam (cartão, etiquetas, ajuste, extrato e resumo do mês); mutação de `src/shared` em 96,2% (meta 80%); Floorplan refeito sem achados altos ou médios. Teste manual do painel e do Início no celular ainda a fazer pelo dono.
+- **Verificação (2026-12-16):** testes E2E das finanças a 360 px passam (cartão, etiquetas, ajuste, extrato e resumo do mês); mutação de `src/shared` em 96,2% (meta 80%); Floorplan refeito sem achados altos ou médios. Teste manual do painel e do Início no celular feito pelo dono em 2026-12-16, sem problemas aparentes; fase dada por concluída pelo dono no mesmo dia.
 
-## Fase 4 — Afazeres
+## Fase 4 — Afazeres (atual)
 - [ ] Lista de afazeres com data e repetição opcionais (AF-01..04)
 - [ ] Histórico "Feitos" e avisos dentro do app (AF-05, AF-06)
 **Pronto quando:** os dois usam a lista para lembrar um ao outro, e os afazeres repetidos reaparecem sozinhos.
