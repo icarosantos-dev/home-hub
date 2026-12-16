@@ -1,24 +1,13 @@
-import { useRef, useState } from 'react';
-import { Link } from 'react-router';
+import { useState } from 'react';
+import { Link, useOutletContext } from 'react-router';
 import type { Chore } from '../../../shared/chores';
-import { formatCalendarDate } from '../../../shared/date';
 import type { MeResponse } from '../../../shared/types/me';
 import { Fab } from '../../components/ui/Fab';
-import { UndoToast } from '../../components/ui/UndoToast';
 import { useToday } from '../../hooks/useToday';
-import { useUndo } from '../../hooks/useUndo';
 import { ptBR } from '../../i18n/pt-BR';
-import { undoDelete } from '../../lib/db/outbox';
 import { useAuth } from '../auth/AuthProvider';
-import {
-  createChore,
-  markDone,
-  removeChore,
-  undoDone,
-  updateChore,
-  type ChoreDraft,
-  type DoneMark,
-} from './chores-data';
+import { createChore, type ChoreDraft } from './chores-data';
+import type { ChoreActions } from './useChoreActions';
 import { ChoreForm } from './components/ChoreForm';
 import { ChoreRow } from './components/ChoreRow';
 import { useChoresDownloaded, useChoresToDo } from './useChores';
@@ -27,65 +16,6 @@ type Editing = { kind: 'new' } | { kind: 'edit'; chore: Chore } | null;
 
 const NEW_CHORE: ChoreDraft = { title: '', due_date: null, recurrence: null };
 
-/**
- * How long after a tap on "done" another one is ignored. The list changes under the finger at once, so the second tap
- * of a double tap would otherwise mark the next occurrence, or the chore that moved up.
- */
-const DOUBLE_TAP_GUARD_MS = 700;
-
-/** What the toast says after a tap on "done": a chore that repeats also tells when it comes back. */
-function doneMessage(mark: DoneMark): string {
-  const { done_at: doneAt, due_date: next } = mark.after;
-  return doneAt === null && next !== null
-    ? ptBR.chores.doneNext(formatCalendarDate(next))
-    : ptBR.chores.done;
-}
-
-/** What the member can do to the chores of the list, each with its undo (AF-01, AF-04). */
-function useChoreActions(memberId: string) {
-  const copy = ptBR.chores;
-  const undo = useUndo();
-  const lastDoneTap = useRef(Number.NEGATIVE_INFINITY);
-
-  /** Runs an undo and, when it is no longer possible, says so instead of failing silently. */
-  async function runUndo(revert: () => Promise<boolean>, tooLate: string) {
-    undo.close();
-    if (!(await revert())) undo.show({ message: tooLate });
-  }
-
-  return {
-    undo,
-    /** Marks the occurrence on the screen as done. */
-    async complete(chore: Chore) {
-      const now = new Date();
-      if (now.getTime() - lastDoneTap.current < DOUBLE_TAP_GUARD_MS) return;
-      lastDoneTap.current = now.getTime();
-      const mark = await markDone(chore, memberId, now);
-      if (mark === null) return;
-      undo.show({
-        message: doneMessage(mark),
-        undo: () => {
-          lastDoneTap.current = Number.NEGATIVE_INFINITY;
-          void runUndo(() => undoDone(mark, new Date()), copy.undoDoneTooLate);
-        },
-      });
-    },
-    /** Saves the edit of a chore, or says that it is too late for it. */
-    async edit(chore: Chore, draft: ChoreDraft) {
-      if (!(await updateChore(chore, draft, new Date()))) undo.show({ message: copy.editTooLate });
-    },
-    /** Deletes a chore. */
-    async remove(chore: Chore) {
-      const mutationId = await removeChore(chore.id, new Date());
-      if (mutationId === null) return;
-      undo.show({
-        message: copy.deleted,
-        undo: () => void runUndo(() => undoDelete(mutationId, new Date()), copy.undoDeleteTooLate),
-      });
-    },
-  };
-}
-
 /** Afazeres, once the session is known: the chores still to do, in one list, with the way to what was done (AF-01..05). */
 function ChoresScreen({ me }: { me: MeResponse }) {
   const copy = ptBR.chores;
@@ -93,7 +23,7 @@ function ChoresScreen({ me }: { me: MeResponse }) {
   const today = useToday(me.household.timezone);
   const synced = useChoresDownloaded();
   const [editing, setEditing] = useState<Editing>(null);
-  const actions = useChoreActions(me.user.id);
+  const actions = useOutletContext<ChoreActions>();
   /** Closes whichever form is open. */
   function close() {
     setEditing(null);
@@ -150,7 +80,6 @@ function ChoresScreen({ me }: { me: MeResponse }) {
           }}
         />
       )}
-      <UndoToast offer={actions.undo.offer} onUndo={() => actions.undo.offer?.undo?.()} />
       <Fab label={copy.newChore} onClick={() => setEditing({ kind: 'new' })} />
     </main>
   );

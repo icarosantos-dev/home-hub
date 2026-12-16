@@ -97,6 +97,20 @@ describe('AF-05: the screen "Feitos"', () => {
     expect(await screen.findByRole('heading', { level: 2, name: ptBR.nav.chores })).toBeTruthy();
   });
 
+  it('AF-04: a chore marked by mistake can still be undone after opening Feitos to check', async () => {
+    await seedChore('Lixo');
+    renderAt('/afazeres');
+    await userEvent.click(await screen.findByRole('button', { name: copy.markDone('Lixo') }));
+    await screen.findByText(copy.done);
+
+    await userEvent.click(screen.getByRole('link', { name: copy.history.title }));
+    await waitFor(() => expect(rows()).toHaveLength(1));
+    await userEvent.click(screen.getByRole('button', { name: ptBR.common.undo }));
+
+    expect(await screen.findByText(copy.history.empty)).toBeTruthy();
+    expect((await db.chores.get('Lixo'))?.done_at).toBeNull();
+  });
+
   it('shows what was done, by whom and when on the household clock, most recent first', async () => {
     await seedChore('Lixo');
     await seedChore('Regar', { deleted_at: NOON.toISOString() });

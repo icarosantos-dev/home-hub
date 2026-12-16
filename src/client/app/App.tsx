@@ -4,6 +4,7 @@ import { AppShell } from '../components/layout/AppShell';
 import { AuthProvider, useAuth } from '../features/auth/AuthProvider';
 import { ChangePasswordPage } from '../features/auth/ChangePasswordPage';
 import { LoginPage } from '../features/auth/LoginPage';
+import { ChoresLayout } from '../features/chores/ChoresLayout';
 import { ChoresPage } from '../features/chores/ChoresPage';
 import { DonePage } from '../features/chores/DonePage';
 import { CategoriesPage } from '../features/finances/CategoriesPage';
@@ -80,8 +81,10 @@ function Screens({ appName, defaultThemeId }: AppProps) {
             <Route path="financas" element={<FinancesPage />} />
             <Route path="compras" element={<ShoppingPage />} />
             <Route path="compras/:listId" element={<ShoppingListPage />} />
-            <Route path="afazeres" element={<ChoresPage />} />
-            <Route path="afazeres/feitos" element={<DonePage />} />
+            <Route path="afazeres" element={<ChoresLayout />}>
+              <Route index element={<ChoresPage />} />
+              <Route path="feitos" element={<DonePage />} />
+            </Route>
             <Route path="configuracoes" element={<SettingsPage />} />
             <Route path="configuracoes/categorias" element={<CategoriesPage />} />
             <Route path="*" element={<Navigate to="/" replace />} />
