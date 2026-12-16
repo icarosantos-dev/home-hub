@@ -5,6 +5,7 @@ import type { MeResponse } from '../../../shared/types/me';
 import { useFirstSyncDone } from '../../hooks/useFirstSyncDone';
 import { ptBR } from '../../i18n/pt-BR';
 import { useAuth } from '../auth/AuthProvider';
+import { useAttentionCount, useChoresDownloaded } from '../chores/useChores';
 import { MonthSummaryCard } from '../finances/components/MonthSummaryCard';
 import { useAccounts } from '../finances/hooks/useAccounts';
 import { useTransactions } from '../finances/hooks/useTransactions';
@@ -57,7 +58,25 @@ function ShoppingBlock() {
   );
 }
 
-/** Início, once the session is known: the month in money and what is waiting to be bought (FIN-10). */
+/** How many chores are overdue or due today, as the way to them (AF-06). */
+function ChoresBlock({ timeZone }: { timeZone: string }) {
+  const waiting = useAttentionCount(timeZone);
+  const downloaded = useChoresDownloaded();
+  if (waiting === undefined || (waiting === 0 && !downloaded)) return null;
+  const summary = ptBR.chores.attention(waiting);
+  return (
+    <Link
+      to="/afazeres"
+      aria-label={`${ptBR.nav.chores} ${summary}`}
+      className="bg-surface shadow-card rounded-card flex min-h-16 flex-col justify-center px-5 py-3"
+    >
+      <span className="font-heading text-lg font-semibold">{ptBR.nav.chores}</span>
+      <span className="text-muted text-sm">{summary}</span>
+    </Link>
+  );
+}
+
+/** Início, once the session is known: the month in money, what is waiting to be bought and what is due (FIN-10, AF-06). */
 function HomeScreen({ me }: { me: MeResponse }) {
   return (
     <main className="flex flex-col gap-4">
@@ -66,6 +85,7 @@ function HomeScreen({ me }: { me: MeResponse }) {
       </h2>
       <FinancesBlock timeZone={me.household.timezone} />
       <ShoppingBlock />
+      <ChoresBlock timeZone={me.household.timezone} />
     </main>
   );
 }

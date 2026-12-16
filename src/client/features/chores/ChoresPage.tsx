@@ -1,4 +1,5 @@
 import { useRef, useState } from 'react';
+import { Link } from 'react-router';
 import type { Chore } from '../../../shared/chores';
 import { formatCalendarDate } from '../../../shared/date';
 import type { MeResponse } from '../../../shared/types/me';
@@ -85,7 +86,7 @@ function useChoreActions(memberId: string) {
   };
 }
 
-/** Afazeres, once the session is known: the chores still to do, in one list (AF-01..04). */
+/** Afazeres, once the session is known: the chores still to do, in one list, with the way to what was done (AF-01..05). */
 function ChoresScreen({ me }: { me: MeResponse }) {
   const copy = ptBR.chores;
   const chores = useChoresToDo();
@@ -101,7 +102,12 @@ function ChoresScreen({ me }: { me: MeResponse }) {
   return (
     // The extra bottom space lets the last row scroll clear of the floating button.
     <main className="flex flex-col gap-4 pb-20">
-      <h2 className="font-heading text-2xl font-semibold">{ptBR.nav.chores}</h2>
+      <div className="flex items-center justify-between gap-3">
+        <h2 className="font-heading text-2xl font-semibold">{ptBR.nav.chores}</h2>
+        <Link to="/afazeres/feitos" className="text-accent flex min-h-12 items-center font-bold">
+          {copy.history.title}
+        </Link>
+      </div>
       {chores?.length === 0 && synced && <p className="text-muted">{copy.empty}</p>}
       {chores !== undefined && chores.length > 0 && (
         <ul aria-label={copy.list} className="flex flex-col gap-3">
