@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { activeAccounts, archivedAccounts, type Account } from './accounts';
+import { activeAccounts, archivedAccounts, type Account, hasExistingAccounts } from './accounts';
 import { totalBalanceCents } from './balances';
 
 /** An account with the given fields replaced. */
@@ -64,5 +64,19 @@ describe('FIN-01: accounts of the household', () => {
   it('adds up only the active accounts', () => {
     expect(totalBalanceCents(ACCOUNTS, [], '2026-12-10', 'America/Sao_Paulo')).toBe(330);
     expect(totalBalanceCents([], [], '2026-12-10', 'America/Sao_Paulo')).toBe(0);
+  });
+});
+
+describe('FIN-10: whether the household has any account', () => {
+  const deleted_at = '2026-03-11T00:00:00.000Z';
+
+  it.each([
+    ['none', [], false],
+    ['one in use', [{ deleted_at: null }], true],
+    ['one without the deleted column', [{}], true],
+    ['only a deleted one', [{ deleted_at }], false],
+    ['a deleted one and one in use', [{ deleted_at }, { deleted_at: null }], true],
+  ])('%s: %s', (_name, accounts, expected) => {
+    expect(hasExistingAccounts(accounts)).toBe(expected);
   });
 });

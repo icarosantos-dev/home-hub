@@ -7,7 +7,7 @@ import { shiftMonth } from '../../../shared/invoice';
 import { monthOf } from '../../../shared/statement';
 import { App } from '../../app/App';
 import { ptBR } from '../../i18n/pt-BR';
-import { db, EPOCH_KEY } from '../../lib/db/database';
+import { db, DOWNLOAD_COMPLETE_KEY, EPOCH_KEY } from '../../lib/db/database';
 import { ME_REPLY, mockApi } from '../../test/mock-api';
 import { resetLocalDatabase } from '../../test/reset-local-db';
 
@@ -88,7 +88,10 @@ beforeEach(async () => {
   localStorage.clear();
   await resetLocalDatabase();
   // As on a phone whose first sync has finished; the case before that has its own test.
-  await db.meta.put({ key: EPOCH_KEY, value: 'epoch-1' });
+  await db.meta.bulkPut([
+    { key: EPOCH_KEY, value: 'epoch-1' },
+    { key: DOWNLOAD_COMPLETE_KEY, value: true },
+  ]);
 });
 afterEach(() => vi.unstubAllGlobals());
 
@@ -306,7 +309,8 @@ describe('FIN-10: Início', () => {
   });
 
   it('does not say there is nothing yet on a phone whose first sync has not finished', async () => {
-    await db.meta.delete(EPOCH_KEY);
+    // The epoch is already there after the first page; only the last one marks the download complete.
+    await db.meta.delete(DOWNLOAD_COMPLETE_KEY);
     renderAt('/');
 
     await screen.findByText(`${ptBR.home.greeting} Membro A`);

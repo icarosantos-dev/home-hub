@@ -34,3 +34,11 @@ export function activeAccounts(accounts: readonly Account[]): Account[] {
 export function archivedAccounts(accounts: readonly Account[]): Account[] {
   return accountsWhere(accounts, true);
 }
+
+/**
+ * Whether the household has any account, put away or not. The month summary depends on this and not on the accounts in
+ * use: archiving them does not undo what was spent (FIN-10).
+ */
+export function hasExistingAccounts(accounts: readonly Pick<Account, 'deleted_at'>[]): boolean {
+  return accounts.some((account) => (account.deleted_at ?? null) === null);
+}

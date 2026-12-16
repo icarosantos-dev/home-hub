@@ -1,10 +1,10 @@
 import { Link } from 'react-router';
+import { hasExistingAccounts } from '../../../shared/accounts';
 import type { MeResponse } from '../../../shared/types/me';
 import { ptBR } from '../../i18n/pt-BR';
 import { useAuth } from '../auth/AuthProvider';
 import { AccountsSection } from './components/AccountsSection';
 import { CardsSection } from './components/CardsSection';
-import { hasExistingAccounts } from './has-existing-accounts';
 import { MonthSummaryCard } from './components/MonthSummaryCard';
 import { TransactionsSection } from './components/TransactionsSection';
 import { useAccounts } from './hooks/useAccounts';

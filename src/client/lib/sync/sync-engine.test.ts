@@ -179,6 +179,30 @@ describe('syncOnce', () => {
     expect(result).toEqual({ kind: 'offline', failedOn: 'pull', status: 503 });
     expect(await device.shopping_lists.count()).toBe(1);
     expect(await readMeta('cursor', device)).toBe(1);
+    expect(await readMeta('downloadComplete', device)).toBeUndefined();
+  });
+
+  it('FIN-10: a download is only marked complete when its last page has arrived', async () => {
+    await sync();
+
+    expect(await readMeta('downloadComplete', device)).toBe(true);
+  });
+
+  it('FIN-10: a restore takes the mark back until everything has been downloaded again', async () => {
+    await sync();
+    server.restore(0);
+    let calls = 0;
+    const cutOff = {
+      ...server.api,
+      getSync: (since: number) =>
+        ++calls === 1
+          ? server.api.getSync(since)
+          : Promise.resolve({ kind: 'offline' as const, status: 503 }),
+    };
+
+    await syncOnce({ database: device, api: cutOff, now: () => clock });
+
+    expect(await readMeta('downloadComplete', device)).toBeUndefined();
   });
 
   it('SYNC-01: a delete waits for the undo window and is then sent', async () => {
