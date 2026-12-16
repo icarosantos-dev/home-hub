@@ -10,3 +10,5 @@ Feature finances: components/, hooks/, pages/ e acesso ao banco local. Requisito
 - Etiquetas (FIN-07): `components/TagsField.tsx` (campo, chips e sugestões no formulário), `TagChip.tsx` (chip da lista), `hooks/useTags.ts`; a etiqueta nova é gravada por `transactions-data.ts` na mesma transação local do lançamento, antes dele na `outbox`. Regras puras em `src/shared/tags.ts`.
 - Ajuste de saldo (FIN-08): `components/AdjustmentForm.tsx` (aberto pelo botão de cada conta) e `AdjustmentDetails.tsx` (ver e excluir); é um lançamento `adjustment`, e a regra de saldo e da diferença está em `src/shared/balances.ts`.
 - Painel (FIN-10): `components/MonthSummaryCard.tsx`, no topo de Finanças e no Início; a conta do mês é a função pura de `src/shared/month-summary.ts`.
+
+As faturas de um cartão (FIN-13, FIN-15) ficam em `InvoicesPage.tsx`; o formulário de editar e excluir um lançamento é o mesmo no extrato e ali, em `hooks/useTransactionEditor.tsx`.

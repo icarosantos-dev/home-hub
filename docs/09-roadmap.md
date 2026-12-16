@@ -78,7 +78,7 @@ Objetivo: um "olá mundo" em produção com o pipeline funcionando. Sem funciona
 - **Verificação (2026-12-16):** testes E2E dos afazeres com dois aparelhos a 360 px passam; mutação de `src/shared` em 96,0% (meta 80%); Floorplan refeito sem achados altos ou médios. Os dois blocos testados no celular pelo dono em 2026-12-16; fase dada por concluída pelo dono no mesmo dia.
 
 ## Fase 5 — Faturas e parcelas (F2) (atual)
-- [ ] Tela da fatura: atual, próxima e anteriores, com status (FIN-13, FIN-15)
+- [ ] Tela da fatura: atual, próxima e anteriores, com status (FIN-13, FIN-15), só no app (sem servidor e sem migration). Falta o teste no celular pelo dono
 - [ ] Parcelamento (FIN-14)
 **Pronto quando:** a fatura do app bate com a do banco em pelo menos um ciclo completo.
 
