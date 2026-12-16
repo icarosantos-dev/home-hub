@@ -163,6 +163,25 @@ describe('FIN-10: where the summary sits', () => {
     await summaryShows('R$ 0,00', 'R$ 100,00', '-R$ 100,00');
   });
 
+  it('moves the statement to the new month together with the summary when the app comes back', async () => {
+    vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-11-30T15:00:00.000Z') });
+    try {
+      await seedAccount();
+      await seedTransaction('market', { date: '2026-11-30' });
+      renderAt('/financas');
+      await screen.findByText(ptBR.statement.monthLabel('2026-11'));
+
+      vi.setSystemTime(new Date('2026-12-01T15:00:00.000Z'));
+      act(() => {
+        document.dispatchEvent(new Event('visibilitychange'));
+      });
+
+      expect(await screen.findByText(ptBR.statement.monthLabel('2026-12'))).toBeTruthy();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it('is not shown on Finanças before there is an account', async () => {
     renderAt('/financas');
 
