@@ -5,6 +5,22 @@ function pendingItemsSentence(pending: number): string {
 }
 
 /** UI strings (pt-BR), centralised so no text is hard-coded in components (GER-01). */
+/** The months of the year as the statement names them (FIN-09). */
+const MONTH_NAMES = [
+  'Janeiro',
+  'Fevereiro',
+  'Março',
+  'Abril',
+  'Maio',
+  'Junho',
+  'Julho',
+  'Agosto',
+  'Setembro',
+  'Outubro',
+  'Novembro',
+  'Dezembro',
+];
+
 export const ptBR = {
   common: {
     loading: 'Carregando…',
@@ -199,7 +215,7 @@ export const ptBR = {
     invalidName: 'Dê um nome à categoria.',
   },
   transactions: {
-    title: 'Lançamentos recentes',
+    title: 'Extrato do mês',
     empty: 'Nenhum lançamento ainda. Toque em + para registrar o primeiro.',
     needAccount: 'Crie uma conta para registrar lançamentos.',
     newTransaction: 'Novo lançamento',
@@ -252,6 +268,30 @@ export const ptBR = {
       invalid: 'A etiqueta tem caracteres que não podem ser salvos.',
       listLabel: 'Etiquetas do lançamento',
     },
+  },
+  statement: {
+    previousMonth: 'Mês anterior',
+    nextMonth: 'Próximo mês',
+    currentMonth: 'Voltar ao mês atual',
+    monthLabel: (month: string) =>
+      `${MONTH_NAMES[Number(month.slice(5, 7)) - 1] ?? ''} de ${month.slice(0, 4)}`,
+    search: 'Buscar na descrição',
+    filters: (count: number) => (count === 0 ? 'Filtros' : `Filtros (${count})`),
+    clear: 'Limpar filtros',
+    account: 'Conta',
+    anyAccount: 'Todas as contas',
+    card: 'Cartão',
+    anyCard: 'Todos os cartões',
+    category: 'Categoria',
+    anyCategory: 'Todas as categorias',
+    tag: 'Etiqueta',
+    anyTag: 'Todas as etiquetas',
+    member: 'Pessoa',
+    anyMember: 'Todas as pessoas',
+    kind: 'Tipo',
+    anyKind: 'Todos os tipos',
+    emptyMonth: 'Nenhum lançamento neste mês.',
+    noMatches: 'Nenhum lançamento deste mês passa pela busca e pelos filtros.',
   },
   cards: {
     title: 'Cartões',

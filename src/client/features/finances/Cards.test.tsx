@@ -76,7 +76,8 @@ function seedTransaction(id: string, overrides: Record<string, unknown> = {}) {
     id,
     kind: 'expense',
     amount_cents: 10_000,
-    date: '2026-03-05',
+    // Today, so the row is in the month the statement opens on (FIN-09).
+    date: TODAY,
     account_id: WALLET,
     to_account_id: null,
     card_id: null,
