@@ -91,8 +91,8 @@ Seed: despesas — Mercado, Moradia, Contas da casa, Transporte, Saúde, Lazer, 
 | Coluna | Tipo | Fase | Nota |
 |---|---|---|---|
 | `kind` | TEXT | 3 | `expense`, `income`, `transfer`, `adjustment`, `card_payment` |
-| `amount_cents` | INTEGER NULL | 3 | > 0; **nulo** em `adjustment` (a diferença é calculada, nunca gravada) |
-| `reported_balance_cents` | INTEGER NULL | 3 | só em `adjustment`: saldo informado pelo usuário (pode ser negativo) |
+| `amount_cents` | INTEGER | 3 | > 0; **0** em `adjustment`, só porque a coluna foi criada `NOT NULL` (nunca é lido; a diferença é calculada, nunca gravada) |
+| `reported_balance_cents` | INTEGER NULL | 3 | só em `adjustment`: saldo informado pelo usuário, de −R$ 10 milhões a +R$ 10 milhões (pode ser 0 ou negativo); nulo nos outros tipos |
 | `date` | TEXT | 3 | `YYYY-MM-DD`; data da compra/movimento |
 | `account_id` | TEXT | 3 | conta de origem (despesa, transferência, pagamento de fatura) ou destino (receita, ajuste). **Na compra no cartão é a conta de pagamento do cartão no momento da compra**, só para a coluna (criada `NOT NULL` na migration 0004) continuar preenchida: a compra **não mexe** nesse saldo |
 | `to_account_id` | TEXT NULL | 3 | destino da transferência |
@@ -112,10 +112,10 @@ Seed: despesas — Mercado, Moradia, Contas da casa, Transporte, Saúde, Lazer, 
 Regras de integridade (validadas por Zod e testadas):
 - `expense`: `account_id` sempre; `card_id` opcional. Com `card_id`, `invoice_month` é obrigatório e a despesa não altera o saldo de nenhuma conta; sem `card_id`, `invoice_month` é nulo e `invoice_corrected` é 0.
 - `income`: `account_id` obrigatório, sem cartão nem mês de fatura.
-- `adjustment`: `account_id` e `reported_balance_cents` obrigatórios; `amount_cents`, categoria e cartão nulos.
+- `adjustment`: `account_id` e `reported_balance_cents` obrigatórios; `amount_cents` = 0, `tag_ids` = `[]`; sem categoria, conta de destino, cartão ou fatura.
 - `transfer`: `account_id` ≠ `to_account_id`, ambos obrigatórios, sem categoria.
 - `card_payment`: `account_id` (de onde sai) + `card_id` + `invoice_month`, sem categoria; reduz o saldo da conta e não é despesa.
-- **Nesta versão** o contrato do sync aceita `expense`, `income`, `transfer` e `card_payment`, `status = 'confirmed'` e `reported_balance_cents` nulo; `tag_ids` aceita etiquetas desde a migration 0006 (ver **tags**). `invoice_month` vai de 2000-01 a 2100-12. O bloco seguinte (ajuste) afrouxa o contrato do seu campo. A coluna `invoice_corrected` e a tabela `credit_cards` vieram na migration 0005, que só adiciona; um backup anterior a ela restaura com `credit_cards` vazia e `invoice_corrected = 0`. `date` vai de 2000-01-01 a 2100-12-31 e `amount_cents` de 1 a `MAX_AMOUNT_CENTS`.
+- **Nesta versão** o contrato do sync aceita `expense`, `income`, `transfer`, `card_payment` e `adjustment` (sem migration: as colunas existem desde a 0004), e `status = 'confirmed'`; `tag_ids` aceita etiquetas desde a migration 0006 (ver **tags**). `invoice_month` vai de 2000-01 a 2100-12. A coluna `invoice_corrected` e a tabela `credit_cards` vieram na migration 0005, que só adiciona; um backup anterior a ela restaura com `credit_cards` vazia e `invoice_corrected = 0`. `date` vai de 2000-01-01 a 2100-12-31 e `amount_cents` de 1 a `MAX_AMOUNT_CENTS`.
 - **Referências conferidas no próprio SQL do upsert (SEG-06):** `account_id` e `to_account_id` são contas do lar, `card_id` é cartão do lar, `category_id` é categoria do lar **do mesmo `kind` do lançamento** e `member_id` é membro do lar. Uma referência fora disso não grava nada e a resposta é `rejected` (`REFERENCE_NOT_FOUND`) sem `current`, para não revelar o que existe em outro lar. Conta, cartão e categoria **arquivados continuam aceitos**: o outro celular pode tê-las arquivado enquanto este estava offline.
 - **Excluir é de verdade** (soft delete, `deleted_at`), com "desfazer" por 5 segundos (a exclusão só sai da `outbox` depois da janela). Uma edição feita offline depois da exclusão volta `ignored` e não ressuscita o lançamento.
 - Totais do painel (receitas/despesas) consideram só `income` e `expense` confirmados; `transfer`, `card_payment` e `adjustment` nunca entram neles.
@@ -129,6 +129,11 @@ Um ajuste é um **ponto de conferência**: "no fim do dia D, o saldo desta conta
 - A "diferença do ajuste" exibida na UI = valor informado − saldo calculado sem esse ajuste. É derivada, nunca armazenada.
 - Dois ajustes no mesmo dia: vale o de `created_at` mais recente.
 - **Risco aceito (relógio):** "criado antes ou depois do ajuste" compara `created_at` de aparelhos diferentes. Se o relógio de um celular estiver alguns minutos atrasado, um gasto lançado logo depois do ajuste do outro membro pode contar como "dentro" do ajuste e não reduzir o saldo. Com Android sincronizando a hora pela rede é raro, e o próximo ajuste corrige. Se incomodar, a solução é ordenar pela chegada ao servidor (ADR novo).
+- Empate de `created_at` (mesmo milissegundo) é decidido pelo `id`, para o resultado não depender da ordem de leitura.
+- A diferença de um ajuste é medida **até ele** (o que vem antes na ordem data, `created_at`, `id`): o que se gasta depois não a muda.
+- **Consequência esperada:** editar o valor de um gasto que já estava dentro de um ajuste não muda o saldo atual (muda a diferença exibida do ajuste). O saldo do banco continua mandando.
+- **Um ajuste não é editado**, só excluído e refeito: a edição manteria o `created_at` antigo, e os gastos feitos entre o ajuste e a edição contariam de novo sobre o valor novo. O formulário recusa data futura e data anterior à abertura da conta.
+- **App instalado antigo** mostra o saldo sem os ajustes até atualizar, mas não consegue gravar um ajuste errado; por isso o FIN-08 não subiu `CLIENT_SCHEMA_VERSION`.
 - Testes obrigatórios para: lançamento atrasado antes do ajuste, depois do ajuste, no mesmo dia criado antes e criado depois do ajuste, ajuste excluído.
 
 Índices extras: `(household_id, date)`, `(household_id, account_id, date)`, `(household_id, card_id, invoice_month)`.
