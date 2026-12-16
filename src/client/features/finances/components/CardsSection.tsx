@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Link } from 'react-router';
 import { activeAccounts, type Account } from '../../../../shared/accounts';
 import { cardInvoices, type CardInvoice } from '../../../../shared/card-invoices';
 import { cardsInUse, cardsPutAway, type Card } from '../../../../shared/cards';
@@ -73,7 +74,7 @@ interface CardRowProps {
   onPay: () => void;
 }
 
-/** One card: its days and what is owed on it; a tap edits it and "Pagar fatura" opens the payment (FIN-11, FIN-15). */
+/** One card: its days and what is owed on it; a tap edits it, "Ver faturas" opens its invoices and "Pagar fatura" the payment (FIN-11, FIN-15). */
 function CardRow({ card, owedCents, onEdit, onPay }: CardRowProps) {
   const copy = ptBR.cards;
   return (
@@ -96,16 +97,25 @@ function CardRow({ card, owedCents, onEdit, onPay }: CardRowProps) {
           </span>
         )}
       </button>
-      {owedCents > 0 && (
-        <button
-          type="button"
-          aria-label={copy.payInvoiceOf(card.name)}
-          className="text-accent min-h-11 self-start px-5 pb-2 font-bold"
-          onClick={onPay}
+      <div className="flex flex-wrap items-center justify-between gap-x-3 px-5 pb-2">
+        <Link
+          to={`/financas/cartoes/${card.id}`}
+          aria-label={copy.seeInvoicesOf(card.name)}
+          className="text-accent flex min-h-11 items-center font-bold"
         >
-          {copy.payInvoice}
-        </button>
-      )}
+          {copy.seeInvoices}
+        </Link>
+        {owedCents > 0 && (
+          <button
+            type="button"
+            aria-label={copy.payInvoiceOf(card.name)}
+            className="text-accent min-h-11 font-bold"
+            onClick={onPay}
+          >
+            {copy.payInvoice}
+          </button>
+        )}
+      </div>
     </li>
   );
 }

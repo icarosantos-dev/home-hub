@@ -1,3 +1,4 @@
+import { formatInvoiceMonth } from '../../shared/invoice';
 /** The sentence that says how many pending items a shopping list has (COMP-01). */
 function pendingItemsSentence(pending: number): string {
   if (pending === 0) return 'Ela não tem itens pendentes.';
@@ -311,7 +312,30 @@ export const ptBR = {
     emptyMonth: 'Nenhum lançamento neste mês.',
     noMatches: 'Nenhum lançamento deste mês passa pela busca e pelos filtros.',
   },
+  invoices: {
+    back: 'Voltar às finanças',
+    cardGone: 'Este cartão não existe mais.',
+    current: (month: string) => `Fatura atual · ${formatInvoiceMonth(month)}`,
+    next: (month: string) => `Próxima fatura · ${formatInvoiceMonth(month)}`,
+    other: (month: string) => `Fatura de ${formatInvoiceMonth(month)}`,
+    older: '‹ Anterior',
+    newer: 'Seguinte ›',
+    backToCurrent: 'Voltar à fatura atual',
+    entries: 'Lançamentos da fatura',
+    empty: 'Nenhum lançamento nesta fatura.',
+    total: 'Total',
+    paid: 'Pago',
+    left: 'Falta pagar',
+    statuses: {
+      open: 'Aberta',
+      closed: 'Fechada',
+      partly_paid: 'Paga em parte',
+      paid: 'Paga',
+    },
+  },
   cards: {
+    seeInvoices: 'Ver faturas',
+    seeInvoicesOf: (name: string) => `Ver as faturas do cartão ${name}`,
     title: 'Cartões',
     empty: 'Nenhum cartão. Toque em "Novo cartão" para cadastrar o primeiro.',
     needAccount: 'Crie uma conta para poder cadastrar um cartão.',
