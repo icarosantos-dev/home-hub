@@ -265,3 +265,14 @@ export function formatAmount(quantity: number | null, unit: string | null): stri
   const number = AMOUNT_FORMAT.format(quantity);
   return unit === null || unit === '' ? number : `${number} ${unit}`;
 }
+
+/** How many items of the given lists are still to buy: not bought, not cleared, not deleted (COMP-01, FIN-10). */
+export function pendingCount(items: readonly ShoppingItem[], listIds: readonly string[]): number {
+  return items.filter(
+    (item) =>
+      listIds.includes(item.list_id) &&
+      item.checked_at === null &&
+      item.cleared_at === null &&
+      (item.deleted_at ?? null) === null,
+  ).length;
+}

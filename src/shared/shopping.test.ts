@@ -10,6 +10,7 @@ import {
   fixedListId,
   frequentItems,
   parseQuantity,
+  pendingCount,
   sortItems,
   sortLists,
   suggestItems,
@@ -463,5 +464,34 @@ describe('formatAmount', () => {
   it('COMP-02: keeps up to three decimals and groups no thousands', () => {
     expect(formatAmount(1.2345, null)).toBe('1,235');
     expect(formatAmount(1500, 'g')).toBe('1500 g');
+  });
+});
+
+describe('FIN-10: how many items are still to buy', () => {
+  /** An item waiting on the market list, with whatever a case changes. */
+  const waiting = (overrides: Partial<ShoppingItem>) =>
+    ({
+      list_id: 'market',
+      checked_at: null,
+      cleared_at: null,
+      deleted_at: null,
+      ...overrides,
+    }) as ShoppingItem;
+  const at = '2026-03-10T10:00:00.000Z';
+
+  it.each<[string, Partial<ShoppingItem>, number]>([
+    ['a waiting item', {}, 1],
+    ['an item without the deleted column', { deleted_at: undefined }, 1],
+    ['a bought item', { checked_at: at }, 0],
+    ['a cleared item', { cleared_at: at }, 0],
+    ['a deleted item', { deleted_at: at }, 0],
+    ['an item of a list that is not asked for', { list_id: 'pharmacy' }, 0],
+  ])('%s counts %i', (_name, overrides, expected) => {
+    expect(pendingCount([waiting(overrides)], ['market'])).toBe(expected);
+  });
+
+  it('adds up the lists asked for', () => {
+    const items = [waiting({}), waiting({ list_id: 'pharmacy' }), waiting({ list_id: 'gone' })];
+    expect(pendingCount(items, ['market', 'pharmacy'])).toBe(2);
   });
 });
