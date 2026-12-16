@@ -1,6 +1,7 @@
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useState } from 'react';
 import { formatCents } from '../../../shared/money';
+import { ADJUSTMENT_KIND } from '../../../shared/transactions';
 import { ptBR } from '../../i18n/pt-BR';
 import { db, type UnsentEntry } from '../../lib/db/database';
 
@@ -16,7 +17,9 @@ function reasonOf(code: string): string {
  * It is the member's own text, shown as text (SEG-03).
  */
 function nameOf(entry: UnsentEntry): string | null {
-  const { name, description, amount_cents: amount } = entry.record ?? {};
+  const { name, description, kind, amount_cents, reported_balance_cents } = entry.record ?? {};
+  // An adjustment keeps 0 as its amount; what was typed is the reported balance (FIN-08).
+  const amount = kind === ADJUSTMENT_KIND ? reported_balance_cents : amount_cents;
   const text = typeof name === 'string' ? name : description;
   const parts = [
     typeof text === 'string' ? `“${text}”` : null,

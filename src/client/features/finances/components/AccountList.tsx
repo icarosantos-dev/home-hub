@@ -8,15 +8,16 @@ interface AccountListProps {
   /** What each account holds now, with its movements. */
   balanceOf: (account: Account) => number;
   onEdit: (account: Account) => void;
+  onAdjust: (account: Account) => void;
 }
 
-/** The accounts in use, each with its balance; a tap opens the edit form (FIN-01). */
-export function AccountList({ accounts, balanceOf, onEdit }: AccountListProps) {
+/** The accounts in use, each with its balance; a tap opens the edit form and "Ajustar saldo" the adjustment (FIN-01, FIN-08). */
+export function AccountList({ accounts, balanceOf, onEdit, onAdjust }: AccountListProps) {
   const copy = ptBR.finances;
   return (
     <ul aria-label={copy.accounts} className="flex flex-col gap-3">
       {accounts.map((account) => (
-        <li key={account.id} className="bg-surface shadow-card rounded-card">
+        <li key={account.id} className="bg-surface shadow-card rounded-card flex flex-col">
           <button
             type="button"
             aria-label={copy.editAccount(account.name)}
@@ -36,6 +37,14 @@ export function AccountList({ accounts, balanceOf, onEdit }: AccountListProps) {
             >
               {formatCents(balanceOf(account))}
             </span>
+          </button>
+          <button
+            type="button"
+            aria-label={ptBR.adjustments.adjustOf(account.name)}
+            className="text-accent min-h-11 self-start px-5 pb-2 font-bold"
+            onClick={() => onAdjust(account)}
+          >
+            {ptBR.adjustments.adjust}
           </button>
         </li>
       ))}

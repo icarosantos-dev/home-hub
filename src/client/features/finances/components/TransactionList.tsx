@@ -5,7 +5,7 @@ import { parseTagIds, visibleTags, type Tag } from '../../../../shared/tags';
 import { formatCalendarDate } from '../../../../shared/date';
 import { formatCents } from '../../../../shared/money';
 import { formatInvoiceMonth } from '../../../../shared/invoice';
-import type { Transaction } from '../../../../shared/transactions';
+import { ADJUSTMENT_KIND, type Transaction } from '../../../../shared/transactions';
 import { ptBR } from '../../../i18n/pt-BR';
 import { TagChip } from './TagChip';
 
@@ -15,6 +15,8 @@ interface TransactionListProps {
   cards: readonly Card[];
   categories: readonly Category[];
   tags: readonly Tag[];
+  /** How far an adjustment moved the balance; null when its account is not on this device (FIN-08). */
+  differenceOf: (adjustment: Transaction) => number | null;
   onEdit: (transaction: Transaction) => void;
 }
 
@@ -39,13 +41,22 @@ interface TransactionRowProps {
   label: string;
   /** The account, or "origin → destination" for a transfer. */
   where: string;
+  /** How far the adjustment moved the balance; null for anything else. */
+  differenceCents: number | null;
   /** The tags to show, already without the archived and unknown ones. */
   tags: readonly Tag[];
   onEdit: () => void;
 }
 
 /** One transaction: what it is, when and where, and its amount; a tap opens the edit form. */
-function TransactionRow({ transaction, label, where, tags, onEdit }: TransactionRowProps) {
+function TransactionRow({
+  transaction,
+  label,
+  where,
+  differenceCents,
+  tags,
+  onEdit,
+}: TransactionRowProps) {
   return (
     <li className="bg-surface shadow-card rounded-card">
       <button
@@ -67,11 +78,22 @@ function TransactionRow({ transaction, label, where, tags, onEdit }: Transaction
             </span>
           )}
         </span>
-        <span
-          className={`shrink-0 font-bold tabular-nums ${transaction.kind === 'expense' || transaction.kind === 'card_payment' ? 'text-attention' : ''}`}
-        >
-          {signedAmount(transaction)}
-        </span>
+        {transaction.kind === ADJUSTMENT_KIND ? (
+          <span className="flex shrink-0 flex-col items-end tabular-nums">
+            <span className="font-bold">
+              {formatCents(transaction.reported_balance_cents ?? 0)}
+            </span>
+            {differenceCents !== null && (
+              <span className="text-muted text-sm">{formatCents(differenceCents)}</span>
+            )}
+          </span>
+        ) : (
+          <span
+            className={`shrink-0 font-bold tabular-nums ${transaction.kind === 'expense' || transaction.kind === 'card_payment' ? 'text-attention' : ''}`}
+          >
+            {signedAmount(transaction)}
+          </span>
+        )}
       </button>
     </li>
   );
@@ -84,6 +106,7 @@ export function TransactionList({
   cards,
   categories,
   tags,
+  differenceOf,
   onEdit,
 }: TransactionListProps) {
   /** The name of an account, empty when the id is not one of this device's accounts. */
@@ -114,6 +137,7 @@ export function TransactionList({
           transaction={transaction}
           label={transactionLabel(transaction, categories)}
           where={whereOf(transaction)}
+          differenceCents={transaction.kind === ADJUSTMENT_KIND ? differenceOf(transaction) : null}
           tags={visibleTags(parseTagIds(transaction.tag_ids ?? '[]'), tags)}
           onEdit={() => onEdit(transaction)}
         />
