@@ -11,9 +11,31 @@ export async function createChore(draft: ChoreDraft, now: Date): Promise<void> {
   await saveRecord('chores', { id: newId(now), ...draft, done_at: null }, now);
 }
 
-/** Saves the edited title, date and repetition of a chore (AF-01). */
-export async function updateChore(id: string, draft: ChoreDraft, now: Date): Promise<void> {
-  await saveRecord('chores', { id, ...draft }, now);
+/** The fields of the form that differ from what it opened with. */
+function changedFields(opened: ChoreDraft, draft: ChoreDraft): Partial<ChoreDraft> {
+  return {
+    ...(draft.title !== opened.title && { title: draft.title }),
+    ...((draft.due_date !== opened.due_date || draft.recurrence !== opened.recurrence) && {
+      due_date: draft.due_date,
+      recurrence: draft.recurrence,
+    }),
+  };
+}
+
+/**
+ * Saves what the member changed in the form, and only that: the rest may have moved on while the form was open, like
+ * the date of a chore the other phone marked as done (AF-01, AF-04). Returns false, and writes nothing, when the chore
+ * was done for good or deleted meanwhile.
+ */
+export function updateChore(opened: Chore, draft: ChoreDraft, now: Date): Promise<boolean> {
+  return db.transaction('rw', [db.chores, db.outbox], async () => {
+    const chore = (await db.chores.get(opened.id)) as Chore | undefined;
+    if (chore === undefined || chore.deleted_at || chore.done_at) return false;
+    const changes = changedFields(opened, draft);
+    if (Object.keys(changes).length > 0)
+      await saveRecord('chores', { id: opened.id, ...changes }, now);
+    return true;
+  });
 }
 
 /** Deletes a chore, held for the undo window. Returns the id to undo it with, or null if it is already gone. */
@@ -27,6 +49,19 @@ export interface DoneMark {
   completionId: string;
   before: ChoreProgress;
   after: ChoreProgress;
+  /** What undoing writes over the completion: it is taken back, or the one that already counted returns. */
+  completionBefore: Record<string, unknown>;
+}
+
+/**
+ * What the completion of an occurrence goes back to if the tap is undone. A date can be done twice (it was edited
+ * back), and then there is an earlier completion that must survive the undo.
+ */
+async function completionToRestore(id: string, now: Date): Promise<Record<string, unknown>> {
+  const existing = await db.chore_completions.get(id);
+  if (existing === undefined || existing.undone_at) return { undone_at: now.toISOString() };
+  const { completed_by, completed_at } = existing;
+  return { completed_by, completed_at, undone_at: null };
 }
 
 /**
@@ -43,11 +78,13 @@ export function markDone(
     if (chore === undefined || chore.deleted_at || chore.done_at) return null;
     if (chore.due_date !== seen.due_date) return null;
     const doneAt = now.toISOString();
+    const id = completionId(chore.id, chore.due_date);
     const mark: DoneMark = {
       choreId: chore.id,
-      completionId: completionId(chore.id, chore.due_date),
-      before: { due_date: chore.due_date, done_at: null },
+      completionId: id,
+      before: { due_date: chore.due_date, recurrence: chore.recurrence, done_at: null },
       after: afterDone(chore, doneAt),
+      completionBefore: await completionToRestore(id, now),
     };
     const completion = {
       id: mark.completionId,
@@ -74,11 +111,7 @@ export function undoDone(mark: DoneMark, now: Date): Promise<boolean> {
     if (chore.due_date !== mark.after.due_date || chore.done_at !== mark.after.done_at) {
       return false;
     }
-    await saveRecord(
-      'chore_completions',
-      { id: mark.completionId, undone_at: now.toISOString() },
-      now,
-    );
+    await saveRecord('chore_completions', { id: mark.completionId, ...mark.completionBefore }, now);
     await saveRecord('chores', { id: mark.choreId, ...mark.before }, now);
     return true;
   });

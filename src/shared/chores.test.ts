@@ -97,14 +97,16 @@ describe('AF-04: what marking a chore as done leaves behind', () => {
   it('a chore that does not repeat is done for good and keeps its date', () => {
     expect(afterDone(chore(CHORE, { due_date: TODAY }), at)).toEqual({
       due_date: TODAY,
+      recurrence: null,
       done_at: at,
     });
-    expect(afterDone(chore(CHORE), at)).toEqual({ due_date: null, done_at: at });
+    expect(afterDone(chore(CHORE), at)).toEqual({ due_date: null, recurrence: null, done_at: at });
   });
 
   it('a chore that repeats moves to its next date and stays open', () => {
     expect(afterDone(chore(CHORE, { due_date: TODAY, recurrence: 'weekly' }), at)).toEqual({
       due_date: '2026-03-17',
+      recurrence: 'weekly',
       done_at: null,
     });
   });
@@ -112,6 +114,20 @@ describe('AF-04: what marking a chore as done leaves behind', () => {
   it('AF-02: the next date counts from the due date, not from the day it was done', () => {
     expect(afterDone(chore(CHORE, { due_date: '2026-03-01', recurrence: 'daily' }), at)).toEqual({
       due_date: '2026-03-02',
+      recurrence: 'daily',
+      done_at: null,
+    });
+  });
+
+  it('SEG-02: the repetition ends when the next date would pass the last one the server accepts', () => {
+    expect(afterDone(chore(CHORE, { due_date: '2100-06-01', recurrence: 'yearly' }), at)).toEqual({
+      due_date: '2100-06-01',
+      recurrence: null,
+      done_at: at,
+    });
+    expect(afterDone(chore(CHORE, { due_date: '2100-12-30', recurrence: 'daily' }), at)).toEqual({
+      due_date: '2100-12-31',
+      recurrence: 'daily',
       done_at: null,
     });
   });

@@ -15,6 +15,10 @@ export interface Chore {
   deleted_at?: string | null;
 }
 
+/** The first and last dates a chore may be due (SEG-02). */
+export const MIN_CHORE_DATE = '2000-01-01';
+export const MAX_CHORE_DATE = '2100-12-31';
+
 /** How a chore stands against today, which decides its highlight (AF-03). */
 export type ChoreStatus = 'overdue' | 'today' | 'future' | 'undated';
 
@@ -49,15 +53,20 @@ export function choresToDo(chores: readonly Chore[]): Chore[] {
     );
 }
 
-/** The two columns of a chore that marking it as done changes, and that undoing puts back. */
-export type ChoreProgress = Pick<Chore, 'due_date' | 'done_at'>;
+/** The columns of a chore that marking it as done may change, and that undoing puts back. */
+export type ChoreProgress = Pick<Chore, 'due_date' | 'recurrence' | 'done_at'>;
 
-/** How a chore is left when its current occurrence is done at `doneAt` (AF-02, AF-04). */
+/**
+ * How a chore is left when its current occurrence is done at `doneAt` (AF-02, AF-04). One whose next date would pass
+ * the last supported one stops repeating: the server would refuse that date.
+ */
 export function afterDone(chore: Chore, doneAt: string): ChoreProgress {
-  if (chore.recurrence === null || chore.due_date === null) {
-    return { due_date: chore.due_date, done_at: doneAt };
+  const { due_date: due, recurrence } = chore;
+  if (recurrence !== null && due !== null) {
+    const next = nextOccurrence(due, recurrence);
+    if (next <= MAX_CHORE_DATE) return { due_date: next, recurrence, done_at: null };
   }
-  return { due_date: nextOccurrence(chore.due_date, chore.recurrence), done_at: null };
+  return { due_date: due, recurrence: null, done_at: doneAt };
 }
 
 /** Fixed namespace of the completion ids; changing it would duplicate the history. */

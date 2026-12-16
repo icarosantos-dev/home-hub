@@ -2,7 +2,7 @@ import { z } from 'zod';
 import { CATEGORY_ICONS, CATEGORY_KINDS } from '../categories';
 import { ADJUSTMENT_KIND, CARD_PAYMENT_KIND, STORED_TRANSACTION_KINDS } from '../transactions';
 import { MEMBER_COLORS } from '../member-colors';
-import { completionId } from '../chores';
+import { completionId, MAX_CHORE_DATE, MIN_CHORE_DATE } from '../chores';
 import { MAX_AMOUNT_CENTS } from '../money';
 import { RECURRENCES } from '../recurrence';
 import { MAX_TAG_NAME_LENGTH, MAX_TAGS_PER_TRANSACTION, tagKey } from '../tags';
@@ -130,9 +130,6 @@ export const MAX_DESCRIPTION_LENGTH = 200;
 /** The first and last calendar dates a transaction may have (SEG-02). */
 export const MIN_TRANSACTION_DATE = '2000-01-01';
 export const MAX_TRANSACTION_DATE = '2100-12-31';
-/** The first and last dates a chore may be due (SEG-02). */
-export const MIN_CHORE_DATE = '2000-01-01';
-export const MAX_CHORE_DATE = '2100-12-31';
 /** The first and last invoice months a transaction may point to (SEG-02). */
 export const MIN_INVOICE_MONTH = '2000-01';
 export const MAX_INVOICE_MONTH = '2100-12';

@@ -430,6 +430,7 @@ export const ptBR = {
     done: 'Feito.',
     doneNext: (date: string) => `Feito. Volta em ${date}.`,
     deleted: 'Afazer excluído.',
+    editTooLate: 'Não foi possível salvar: o afazer já foi feito ou excluído.',
     undoDoneTooLate: 'Não foi possível desfazer: o afazer mudou depois.',
     undoDeleteTooLate: 'Não foi possível desfazer: a exclusão já foi enviada.',
   },
