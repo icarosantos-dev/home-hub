@@ -16,6 +16,8 @@ export interface SeedOptions {
 /** Empties every core table so each test starts from a known state. */
 export async function resetDatabase(): Promise<void> {
   for (const table of [
+    'chore_completions',
+    'chores',
     'transactions',
     'credit_cards',
     'tags',

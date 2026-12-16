@@ -132,6 +132,41 @@ WHERE transactions.household_id = ? AND transactions.deleted_at IS NULL
   AND transactions.kind != 'adjustment' AND excluded.kind != 'adjustment'
   AND excluded.client_updated_at > transactions.client_updated_at`;
 
+/** Upserts a chore, including the date or the `done_at` that marking it as done leaves (AF-01, AF-04). */
+export const UPSERT_CHORE_SQL = `
+INSERT INTO chores (id, household_id, created_by, created_at, updated_at, server_seq,
+  updated_by, client_updated_at, deleted_at, title, due_date, recurrence, done_at)
+VALUES (?, ?, ?, ?, ?, ${NEXT_SEQ}, ?, ?, NULL, ?, ?, ?, ?)
+ON CONFLICT(id) DO UPDATE SET updated_at = excluded.updated_at, server_seq = excluded.server_seq,
+  updated_by = excluded.updated_by, client_updated_at = excluded.client_updated_at,
+  title = excluded.title, due_date = excluded.due_date, recurrence = excluded.recurrence,
+  done_at = excluded.done_at
+WHERE chores.household_id = ? AND chores.deleted_at IS NULL
+  AND excluded.client_updated_at > chores.client_updated_at`;
+
+/**
+ * Upserts the completion of one occurrence. The row is only written when its chore is the household's and not deleted,
+ * and the member who did it belongs to the household (SEG-06). The chore and the occurrence never change: the id is
+ * made of them.
+ */
+export const UPSERT_COMPLETION_SQL = `
+INSERT INTO chore_completions (id, household_id, created_by, created_at, updated_at, server_seq,
+  updated_by, client_updated_at, deleted_at, chore_id, completed_by, completed_at, due_date, undone_at)
+SELECT ?, ?, ?, ?, ?, ${NEXT_SEQ}, ?, ?, NULL, ?, ?, ?, ?, ?
+WHERE EXISTS (SELECT 1 FROM chores WHERE id = ? AND household_id = ? AND deleted_at IS NULL)
+  AND EXISTS (SELECT 1 FROM users WHERE id = ? AND household_id = ?)
+ON CONFLICT(id) DO UPDATE SET updated_at = excluded.updated_at, server_seq = excluded.server_seq,
+  updated_by = excluded.updated_by, client_updated_at = excluded.client_updated_at,
+  completed_by = excluded.completed_by, completed_at = excluded.completed_at,
+  undone_at = excluded.undone_at
+WHERE chore_completions.household_id = ? AND chore_completions.deleted_at IS NULL
+  AND excluded.client_updated_at > chore_completions.client_updated_at`;
+
+/** Soft-deletes a chore. Its completions stay: they are the history (AF-05). */
+export const DELETE_CHORE_SQL = `
+UPDATE chores SET deleted_at = ?, updated_at = ?, updated_by = ?, server_seq = ${NEXT_SEQ}
+WHERE id = ? AND household_id = ? AND deleted_at IS NULL`;
+
 /** Soft-deletes a transaction of the household. This is also the only change an adjustment accepts (FIN-08). */
 export const DELETE_TRANSACTION_SQL = `
 UPDATE transactions SET deleted_at = ?, updated_at = ?, updated_by = ?, server_seq = ${NEXT_SEQ}
@@ -172,6 +207,10 @@ UPDATE sync_counter SET value = value + (
 export const READ_LIST_OWNERS_SQL =
   'SELECT id, household_id, kind, deleted_at FROM shopping_lists WHERE id IN (SELECT value FROM json_each(?))';
 
+/** Reads, for a JSON array of chore ids, who owns each one and whether it is deleted (no household filter on purpose). */
+export const READ_CHORE_OWNERS_SQL =
+  'SELECT id, household_id, deleted_at FROM chores WHERE id IN (SELECT value FROM json_each(?))';
+
 /** Reads which of a JSON array of user ids are members of the household. */
 export const READ_MEMBERS_SQL =
   'SELECT id FROM users WHERE household_id = ? AND id IN (SELECT value FROM json_each(?))';
@@ -194,6 +233,9 @@ export const READ_CURRENT_SQL = {
   tags: 'SELECT * FROM tags WHERE household_id = ? AND id IN (SELECT value FROM json_each(?))',
   transactions:
     'SELECT * FROM transactions WHERE household_id = ? AND id IN (SELECT value FROM json_each(?))',
+  chores: 'SELECT * FROM chores WHERE household_id = ? AND id IN (SELECT value FROM json_each(?))',
+  chore_completions:
+    'SELECT * FROM chore_completions WHERE household_id = ? AND id IN (SELECT value FROM json_each(?))',
 } as const;
 
 /** One page of a table's changes, in sequence order. */
@@ -211,6 +253,10 @@ export const READ_CHANGES_SQL = {
   tags: 'SELECT * FROM tags WHERE household_id = ? AND server_seq > ? ORDER BY server_seq LIMIT ?',
   transactions:
     'SELECT * FROM transactions WHERE household_id = ? AND server_seq > ? ORDER BY server_seq LIMIT ?',
+  chores:
+    'SELECT * FROM chores WHERE household_id = ? AND server_seq > ? ORDER BY server_seq LIMIT ?',
+  chore_completions:
+    'SELECT * FROM chore_completions WHERE household_id = ? AND server_seq > ? ORDER BY server_seq LIMIT ?',
 } as const;
 
 /** The household counter and epoch. */

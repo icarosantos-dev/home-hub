@@ -17,6 +17,8 @@ type SyncTable = (typeof SYNC_TABLES)[number];
 const ALL_TABLES = [
   'sessions',
   'login_attempts',
+  'chore_completions',
+  'chores',
   'transactions',
   'credit_cards',
   'tags',
@@ -37,6 +39,8 @@ const SELECT_ALL: Record<SyncTable, string> = {
   credit_cards: 'SELECT * FROM credit_cards ORDER BY id',
   tags: 'SELECT * FROM tags ORDER BY id',
   transactions: 'SELECT * FROM transactions ORDER BY id',
+  chores: 'SELECT * FROM chores ORDER BY id',
+  chore_completions: 'SELECT * FROM chore_completions ORDER BY id',
 };
 const NOW = new Date('2026-03-01T12:00:00Z');
 const AWKWARD_NAME = 'Pão d\'água "extra"\nlinha 2 — 🍞; DROP TABLE users; --';
@@ -138,7 +142,21 @@ async function seed(): Promise<void> {
        '2026-05', 1, 'c1', '["g1"]', 'u2', NULL, NULL, 'confirmed')`,
   ).run();
   await env.DB.prepare(
-    "INSERT INTO sync_counter (household_id, value, epoch) VALUES ('h1', 11, 'epoca-original')",
+    `INSERT INTO chores (id, household_id, created_by, created_at, updated_at, server_seq,
+       updated_by, client_updated_at, deleted_at, title, due_date, recurrence, done_at)
+     VALUES ('ch1', 'h1', 'u1', '2026-01-01T00:00:00.000Z', '2026-01-01T00:00:00.000Z', 12, 'u1',
+       '2026-01-01T00:00:00.000Z', NULL, ?, '2026-03-17', 'weekly', NULL)`,
+  )
+    .bind(AWKWARD_NAME)
+    .run();
+  await env.DB.prepare(
+    `INSERT INTO chore_completions (id, household_id, created_by, created_at, updated_at, server_seq,
+       updated_by, client_updated_at, deleted_at, chore_id, completed_by, completed_at, due_date, undone_at)
+     VALUES ('cc1', 'h1', 'u2', '2026-01-01T00:00:00.000Z', '2026-01-01T00:00:00.000Z', 13, 'u2',
+       '2026-01-01T00:00:00.000Z', NULL, 'ch1', 'u2', '2026-03-10T15:00:00.000Z', '2026-03-10', NULL)`,
+  ).run();
+  await env.DB.prepare(
+    "INSERT INTO sync_counter (household_id, value, epoch) VALUES ('h1', 13, 'epoca-original')",
   ).run();
 }
 
@@ -266,7 +284,7 @@ describe('backup round trip (GER-05)', () => {
     const counter = await env.DB.prepare(
       "SELECT value, epoch FROM sync_counter WHERE household_id = 'h1'",
     ).first<{ value: number; epoch: string }>();
-    expect(counter?.value).toBe(11);
+    expect(counter?.value).toBe(13);
     expect(counter?.epoch).toMatch(/^[0-9a-f-]{36}$/);
     expect(counter?.epoch).not.toBe('epoca-original');
   });
@@ -304,7 +322,7 @@ describe('backup round trip (GER-05)', () => {
     const counter = await env.DB.prepare(
       "SELECT value, epoch FROM sync_counter WHERE household_id = 'h1'",
     ).first<{ value: number; epoch: string }>();
-    expect(counter).toEqual({ value: 11, epoch: '11111111-2222-3333-4444-555555555555' });
+    expect(counter).toEqual({ value: 13, epoch: '11111111-2222-3333-4444-555555555555' });
   });
 
   it('GER-05: a file exported before the accounts existed still restores', async () => {
@@ -408,6 +426,26 @@ describe('backup round trip (GER-05)', () => {
 
     const after = await readTables();
     expect(after.tags).toEqual([]);
+    expect(after.transactions).toHaveLength(2);
+  });
+
+  it('GER-05: a file exported before the chores still restores, with no chores', async () => {
+    await seed();
+    const old = JSON.parse(await exportFile()) as {
+      tables: Record<string, unknown[]>;
+      counts: Record<string, number>;
+    };
+    for (const table of ['chores', 'chore_completions']) {
+      delete old.tables[table];
+      delete old.counts[table];
+    }
+    await wipe();
+
+    await run((await planRestore(parseBackup(JSON.stringify(old)), NOW)).sql);
+
+    const after = await readTables();
+    expect(after.chores).toEqual([]);
+    expect(after.chore_completions).toEqual([]);
     expect(after.transactions).toHaveLength(2);
   });
 

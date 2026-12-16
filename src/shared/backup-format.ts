@@ -72,6 +72,8 @@ const TABLES_ADDED_LATER: ReadonlySet<SyncTable> = new Set<SyncTable>([
   'credit_cards',
   'tags',
   'transactions',
+  'chores',
+  'chore_completions',
 ]);
 
 /** Columns a table gained after files were already made, with the value an older file's rows get. */

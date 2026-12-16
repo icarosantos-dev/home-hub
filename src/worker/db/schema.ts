@@ -217,3 +217,37 @@ export const transactions = sqliteTable(
     index('transactions_card_idx').on(table.householdId, table.cardId, table.invoiceMonth),
   ],
 );
+
+/** Household chores, with an optional date and repetition (AF-01, AF-02). Only one that does not repeat gets `done_at`. */
+export const chores = sqliteTable(
+  'chores',
+  {
+    ...syncColumns,
+    title: text('title').notNull(),
+    dueDate: text('due_date'),
+    recurrence: text('recurrence'),
+    doneAt: text('done_at'),
+  },
+  (table) => [index('chores_sync_idx').on(table.householdId, table.serverSeq)],
+);
+
+/**
+ * Who did which occurrence of a chore, and when (AF-04). The id comes from the chore and the occurrence; undoing sets
+ * `undone_at`, and a completion is never deleted or the same id could not be marked again.
+ */
+export const choreCompletions = sqliteTable(
+  'chore_completions',
+  {
+    ...syncColumns,
+    choreId: text('chore_id')
+      .notNull()
+      .references(() => chores.id),
+    completedBy: text('completed_by')
+      .notNull()
+      .references(() => users.id),
+    completedAt: text('completed_at').notNull(),
+    dueDate: text('due_date'),
+    undoneAt: text('undone_at'),
+  },
+  (table) => [index('chore_completions_sync_idx').on(table.householdId, table.serverSeq)],
+);

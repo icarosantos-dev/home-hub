@@ -114,6 +114,8 @@ export const ptBR = {
         credit_cards: 'Cartão',
         tags: 'Etiqueta',
         transactions: 'Lançamento',
+        chores: 'Afazer',
+        chore_completions: 'Afazer feito',
       },
       operations: { upsert: 'Criar ou editar', delete: 'Excluir' },
       reasons: {

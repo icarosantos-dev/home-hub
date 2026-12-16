@@ -3,10 +3,12 @@ import type { SyncRow } from './read-changes';
 import {
   BUMP_COUNTER_BY_DELETED_ITEMS_SQL,
   BUMP_COUNTER_SQL,
+  DELETE_CHORE_SQL,
   DELETE_ITEM_SQL,
   DELETE_LIST_ITEMS_SQL,
   DELETE_LIST_SQL,
   DELETE_TRANSACTION_SQL,
+  READ_CHORE_OWNERS_SQL,
   READ_CURRENT_SQL,
   READ_EPOCH_SQL,
   READ_LIST_OWNERS_SQL,
@@ -14,6 +16,8 @@ import {
   UPSERT_ACCOUNT_SQL,
   UPSERT_CARD_SQL,
   UPSERT_CATEGORY_SQL,
+  UPSERT_CHORE_SQL,
+  UPSERT_COMPLETION_SQL,
   UPSERT_TAG_SQL,
   UPSERT_TRANSACTION_SQL,
   UPSERT_ITEM_SQL,
@@ -69,9 +73,15 @@ interface ListState {
   fixed: boolean;
 }
 
+interface ChoreState {
+  ownedByHousehold: boolean;
+  deleted: boolean;
+}
+
 interface References {
   epoch: string;
   lists: Map<string, ListState>;
+  chores: Map<string, ChoreState>;
   members: Set<string>;
 }
 
@@ -115,45 +125,95 @@ function clampToNow(timestamp: string, now: Date): string {
   return new Date(time).toISOString();
 }
 
-/** List ids and member ids a batch points to, so they can be read together in one query each. */
-function referencedIds(parsed: Parsed[]): { listIds: string[]; memberIds: string[] } {
-  const listIds = new Set<string>();
-  const memberIds = new Set<string>();
-  for (const { mutation } of parsed) {
-    if (mutation === null) continue;
-    if (mutation.table === 'shopping_lists') {
-      listIds.add(mutation.op === 'upsert' ? mutation.record.id : mutation.recordId);
-    } else if (mutation.table === 'shopping_items' && mutation.op === 'upsert') {
-      listIds.add(mutation.record.list_id);
-      if (mutation.record.checked_by !== null) memberIds.add(mutation.record.checked_by);
-    }
-  }
-  return { listIds: [...listIds], memberIds: [...memberIds] };
+interface CitedIds {
+  listIds: Set<string>;
+  choreIds: Set<string>;
+  memberIds: Set<string>;
 }
 
-/** Reads the epoch, who owns the lists the batch cites and which cited members belong to the household. */
-async function readReferences(db: D1Database, actor: Actor, parsed: Parsed[]): Promise<References> {
-  const { listIds, memberIds } = referencedIds(parsed);
-  const [epochResult, listsResult, membersResult] = await db.batch([
-    db.prepare(READ_EPOCH_SQL).bind(actor.householdId),
-    db.prepare(READ_LIST_OWNERS_SQL).bind(JSON.stringify(listIds)),
-    db.prepare(READ_MEMBERS_SQL).bind(actor.householdId, JSON.stringify(memberIds)),
-  ]);
-  const lists = new Map<string, ListState>();
-  for (const row of (listsResult?.results ?? []) as {
-    id: string;
-    household_id: string;
-    kind: string;
-    deleted_at: string | null;
-  }[]) {
-    lists.set(row.id, {
-      ownedByHousehold: row.household_id === actor.householdId,
-      deleted: row.deleted_at !== null,
-      fixed: row.kind === 'fixed',
-    });
+/** Adds to `cited` the lists, chores and members one mutation points to. */
+function collectCitedIds(mutation: Mutation, cited: CitedIds): void {
+  if (mutation.op === 'delete') {
+    if (mutation.table === 'shopping_lists') cited.listIds.add(mutation.recordId);
+    if (mutation.table === 'chores') cited.choreIds.add(mutation.recordId);
+    return;
   }
-  const members = new Set((membersResult?.results as { id: string }[]).map((row) => row.id));
-  return { epoch: (epochResult?.results[0] as { epoch: string }).epoch, lists, members };
+  switch (mutation.table) {
+    case 'shopping_lists':
+      cited.listIds.add(mutation.record.id);
+      break;
+    case 'shopping_items':
+      cited.listIds.add(mutation.record.list_id);
+      if (mutation.record.checked_by !== null) cited.memberIds.add(mutation.record.checked_by);
+      break;
+    case 'chores':
+      cited.choreIds.add(mutation.record.id);
+      break;
+    case 'chore_completions':
+      cited.choreIds.add(mutation.record.chore_id);
+      cited.memberIds.add(mutation.record.completed_by);
+      break;
+    default:
+  }
+}
+
+/** The ids a batch points to, so they can be read together in one query per table. */
+function referencedIds(parsed: Parsed[]): CitedIds {
+  const cited: CitedIds = { listIds: new Set(), choreIds: new Set(), memberIds: new Set() };
+  for (const { mutation } of parsed) {
+    if (mutation !== null) collectCitedIds(mutation, cited);
+  }
+  return cited;
+}
+
+interface OwnerRow {
+  id: string;
+  household_id: string;
+  deleted_at: string | null;
+}
+
+/** Who owns each list the batch cites, and whether it is deleted or fixed. */
+function listStates(rows: (OwnerRow & { kind: string })[], actor: Actor): Map<string, ListState> {
+  return new Map(
+    rows.map((row) => [
+      row.id,
+      {
+        ownedByHousehold: row.household_id === actor.householdId,
+        deleted: row.deleted_at !== null,
+        fixed: row.kind === 'fixed',
+      },
+    ]),
+  );
+}
+
+/** Who owns each chore the batch cites, and whether it is deleted. */
+function choreStates(rows: OwnerRow[], actor: Actor): Map<string, ChoreState> {
+  return new Map(
+    rows.map((row) => [
+      row.id,
+      {
+        ownedByHousehold: row.household_id === actor.householdId,
+        deleted: row.deleted_at !== null,
+      },
+    ]),
+  );
+}
+
+/** Reads the epoch, who owns the lists and chores the batch cites and which cited members belong to the household. */
+async function readReferences(db: D1Database, actor: Actor, parsed: Parsed[]): Promise<References> {
+  const { listIds, choreIds, memberIds } = referencedIds(parsed);
+  const [epochResult, listsResult, choresResult, membersResult] = await db.batch([
+    db.prepare(READ_EPOCH_SQL).bind(actor.householdId),
+    db.prepare(READ_LIST_OWNERS_SQL).bind(JSON.stringify([...listIds])),
+    db.prepare(READ_CHORE_OWNERS_SQL).bind(JSON.stringify([...choreIds])),
+    db.prepare(READ_MEMBERS_SQL).bind(actor.householdId, JSON.stringify([...memberIds])),
+  ]);
+  return {
+    epoch: (epochResult?.results[0] as { epoch: string }).epoch,
+    lists: listStates((listsResult?.results ?? []) as (OwnerRow & { kind: string })[], actor),
+    chores: choreStates((choresResult?.results ?? []) as OwnerRow[], actor),
+    members: new Set((membersResult?.results as { id: string }[]).map((row) => row.id)),
+  };
 }
 
 /** The two statements every write starts with: bump the counter, then write with the new number. */
@@ -420,6 +480,73 @@ function transactionUpsertStatements(
   ];
 }
 
+/** Statements of a chore upsert. */
+function choreUpsertStatements(
+  db: D1Database,
+  actor: Actor,
+  mutation: Extract<Mutation, { table: 'chores'; op: 'upsert' }>,
+  now: Date,
+): D1PreparedStatement[] {
+  const { record } = mutation;
+  const { householdId, userId } = actor;
+  return [
+    bump(db, actor),
+    db
+      .prepare(UPSERT_CHORE_SQL)
+      .bind(
+        record.id,
+        householdId,
+        userId,
+        new Date(record.created_at).toISOString(),
+        now.toISOString(),
+        householdId,
+        userId,
+        clampToNow(record.client_updated_at, now),
+        record.title,
+        record.due_date,
+        record.recurrence,
+        record.done_at,
+        householdId,
+      ),
+  ];
+}
+
+/** Statements of a completion upsert; its chore and its member are checked again inside the SQL (SEG-06). */
+function completionUpsertStatements(
+  db: D1Database,
+  actor: Actor,
+  mutation: Extract<Mutation, { table: 'chore_completions'; op: 'upsert' }>,
+  now: Date,
+): D1PreparedStatement[] {
+  const { record } = mutation;
+  const { householdId, userId } = actor;
+  return [
+    bump(db, actor),
+    db
+      .prepare(UPSERT_COMPLETION_SQL)
+      .bind(
+        record.id,
+        householdId,
+        userId,
+        new Date(record.created_at).toISOString(),
+        now.toISOString(),
+        householdId,
+        userId,
+        clampToNow(record.client_updated_at, now),
+        record.chore_id,
+        record.completed_by,
+        record.completed_at,
+        record.due_date,
+        record.undone_at,
+        record.chore_id,
+        householdId,
+        record.completed_by,
+        householdId,
+        householdId,
+      ),
+  ];
+}
+
 /** Statements of a delete: for a list also its items, each with its own sequence number. */
 function deleteStatements(
   db: D1Database,
@@ -441,6 +568,9 @@ function deleteStatements(
   }
   if (mutation.table === 'transactions') {
     return [bump(db, actor), db.prepare(DELETE_TRANSACTION_SQL).bind(...common)];
+  }
+  if (mutation.table === 'chores') {
+    return [bump(db, actor), db.prepare(DELETE_CHORE_SQL).bind(...common)];
   }
   const { householdId } = actor;
   return [
@@ -482,6 +612,34 @@ function trackLists(references: References, mutation: Mutation): void {
   if (state?.ownedByHousehold && !state.fixed) state.deleted = true;
 }
 
+/** Records what a chore upsert or delete does to the chores the later mutations of the batch may cite. */
+function trackChores(references: References, mutation: Mutation): void {
+  if (mutation.table !== 'chores') return;
+  if (mutation.op === 'upsert') {
+    if (!references.chores.has(mutation.record.id)) {
+      references.chores.set(mutation.record.id, { ownedByHousehold: true, deleted: false });
+    }
+    return;
+  }
+  const state = references.chores.get(mutation.recordId);
+  if (state?.ownedByHousehold) state.deleted = true;
+}
+
+/**
+ * Decides what a completion upsert may do given its chore and who did it. One of a chore the other member deleted is
+ * ignored rather than refused: nothing is wrong with it, and a refusal would hold the logout (AF-04).
+ */
+function judgeCompletionUpsert(
+  record: { chore_id: string; completed_by: string },
+  references: References,
+): Verdict {
+  const chore = references.chores.get(record.chore_id);
+  if (!chore?.ownedByHousehold || !references.members.has(record.completed_by)) {
+    return { kind: 'rejected', code: REFERENCE_NOT_FOUND };
+  }
+  return chore.deleted ? { kind: 'ignored' } : { kind: 'write' };
+}
+
 /** Decides what an item upsert may do given its list and the member who checked it. */
 function judgeItemUpsert(
   record: { list_id: string; checked_by: string | null },
@@ -497,16 +655,20 @@ function judgeItemUpsert(
   return list.deleted ? { kind: 'ignored' } : { kind: 'write' };
 }
 
-/** Tables whose records are put away and never deleted (FIN-01, FIN-06, FIN-07, FIN-11). */
-const ARCHIVE_ONLY_TABLES: ReadonlySet<SyncTable> = new Set<SyncTable>([
+/**
+ * Tables whose records are never deleted: accounts, categories, cards and tags are archived instead (FIN-01, FIN-06,
+ * FIN-07, FIN-11), and a completion is undone instead, because a deleted one could never be marked again (AF-04).
+ */
+const NEVER_DELETED_TABLES: ReadonlySet<SyncTable> = new Set<SyncTable>([
   'accounts',
   'categories',
   'credit_cards',
   'tags',
+  'chore_completions',
 ]);
 
 /**
- * Fills a plan for a delete. A record that is only archived is answered as `ignored`: `rejected` would put it in
+ * Fills a plan for a delete. A record that is never deleted is answered as `ignored`: `rejected` would put it in
  * "Não enviadas" and block the logout.
  */
 function planDelete(
@@ -516,7 +678,7 @@ function planDelete(
   plan: Plan,
   now: Date,
 ): void {
-  if (ARCHIVE_ONLY_TABLES.has(mutation.table)) plan.verdict = { kind: 'ignored' };
+  if (NEVER_DELETED_TABLES.has(mutation.table)) plan.verdict = { kind: 'ignored' };
   else plan.statements = deleteStatements(db, actor, mutation, now);
 }
 
@@ -557,6 +719,13 @@ function planOne(
   } else if (mutation.table === 'transactions') {
     plan.statements = transactionUpsertStatements(db, actor, mutation, now);
     plan.checksReferences = true;
+  } else if (mutation.table === 'chores') {
+    plan.statements = choreUpsertStatements(db, actor, mutation, now);
+  } else if (mutation.table === 'chore_completions') {
+    plan.verdict = judgeCompletionUpsert(mutation.record, references);
+    if (plan.verdict.kind === 'write') {
+      plan.statements = completionUpsertStatements(db, actor, mutation, now);
+    }
   } else {
     plan.verdict = judgeItemUpsert(mutation.record, references);
     if (plan.verdict.kind === 'write') {
@@ -564,6 +733,7 @@ function planOne(
     }
   }
   trackLists(references, mutation);
+  trackChores(references, mutation);
   return plan;
 }
 
