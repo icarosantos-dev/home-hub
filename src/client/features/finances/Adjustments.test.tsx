@@ -287,6 +287,44 @@ describe('FIN-08: balance adjustment', () => {
     expect((await db.accounts.get(WALLET))?.opening_date).toBe(OPENING_DATE);
   });
 
+  it('does not stop a rename of an account whose opening date is already past an old adjustment', async () => {
+    await seedAdjustment();
+    await db.transactions.update(ADJUSTMENT, { date: '2026-02-10' });
+    renderFinances();
+
+    await userEvent.click(await walletRow());
+    const form = screen.getByRole('dialog', { name: ptBR.finances.editTitle });
+    const name = within(form).getByLabelText(ptBR.finances.name);
+    await userEvent.clear(name);
+    await userEvent.type(name, 'Bolso');
+    await userEvent.click(within(form).getByRole('button', { name: ptBR.finances.save }));
+
+    await waitFor(async () => expect((await db.accounts.get(WALLET))?.name).toBe('Bolso'));
+  });
+
+  it('lets the opening date pass an adjustment that a later one already replaced', async () => {
+    await seedAdjustment();
+    const seeded = await db.transactions.get(ADJUSTMENT);
+    await db.transactions.update(ADJUSTMENT, { date: '2026-03-10' });
+    await db.transactions.put({
+      ...seeded,
+      id: '0192f0a0-0000-7000-8000-000000000f02',
+      date: '2026-03-20',
+    } as NonNullable<typeof seeded>);
+    renderFinances();
+
+    await userEvent.click(await walletRow());
+    const form = screen.getByRole('dialog', { name: ptBR.finances.editTitle });
+    const field = within(form).getByLabelText(ptBR.finances.openingDate);
+    await userEvent.clear(field);
+    await userEvent.type(field, '2026-03-15');
+    await userEvent.click(within(form).getByRole('button', { name: ptBR.finances.save }));
+
+    await waitFor(async () =>
+      expect((await db.accounts.get(WALLET))?.opening_date).toBe('2026-03-15'),
+    );
+  });
+
   it('an expense of today made after the adjustment takes from the reported balance', async () => {
     renderFinances();
     const form = await openAdjustment();

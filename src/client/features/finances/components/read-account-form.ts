@@ -19,11 +19,11 @@ export type AccountReading = { ok: true; draft: AccountDraft } | { ok: false; me
 
 /**
  * Turns what was typed into a draft the server accepts, or says which field is wrong (FIN-01, SEG-02). The opening date
- * may not pass `firstAdjustmentDate`: the balance ignores what is before it, so the adjustment would stop counting.
+ * may not pass `countingAdjustmentDate`: the balance ignores what is before it, so the adjustment would stop counting.
  */
 export function readAccountForm(
   fields: AccountFields,
-  firstAdjustmentDate?: string,
+  countingAdjustmentDate?: string,
 ): AccountReading {
   const copy = ptBR.finances;
   const name = cleanName(fields.name);
@@ -33,10 +33,10 @@ export function readAccountForm(
   if (!z.iso.date().safeParse(fields.date).success) {
     return { ok: false, message: copy.invalidDate };
   }
-  if (firstAdjustmentDate !== undefined && fields.date > firstAdjustmentDate) {
+  if (countingAdjustmentDate !== undefined && fields.date > countingAdjustmentDate) {
     return {
       ok: false,
-      message: copy.openingAfterAdjustment(formatCalendarDate(firstAdjustmentDate)),
+      message: copy.openingAfterAdjustment(formatCalendarDate(countingAdjustmentDate)),
     };
   }
   const size = Math.abs(cents);
