@@ -9,6 +9,8 @@ import { deleteRecord, saveRecord } from '../../lib/db/outbox';
 export interface TransactionDraft {
   kind: TransactionKind;
   amount_cents: number;
+  /** Only an adjustment has it: the balance read at the bank (FIN-08). */
+  reported_balance_cents?: number;
   date: string;
   account_id: string;
   to_account_id: string | null;

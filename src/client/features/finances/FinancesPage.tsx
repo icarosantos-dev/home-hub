@@ -25,11 +25,7 @@ export function FinancesPage() {
     // The extra bottom space lets the last row scroll clear of the floating button.
     <main className="flex flex-col gap-6 pb-20">
       <h2 className="font-heading text-2xl font-semibold">{ptBR.nav.finances}</h2>
-      <AccountsSection
-        accounts={accounts}
-        transactions={transactions ?? []}
-        timeZone={me.household.timezone}
-      />
+      <AccountsSection accounts={accounts} transactions={transactions ?? []} me={me} />
       <CardsSection
         cards={cards}
         accounts={accounts ?? []}

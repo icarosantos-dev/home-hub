@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { activeAccounts, type Account } from '../../../../shared/accounts';
+import { adjustmentDifferenceCents } from '../../../../shared/balances';
 import { cardInvoices } from '../../../../shared/card-invoices';
 import { activeCards, type Card } from '../../../../shared/cards';
 import type { Category } from '../../../../shared/categories';
@@ -8,6 +9,7 @@ import { todayInTimeZone } from '../../../../shared/date';
 import { invoiceMonthFor } from '../../../../shared/invoice';
 import { formatCentsForInput } from '../../../../shared/money';
 import {
+  ADJUSTMENT_KIND,
   defaultAccountId,
   defaultPaymentSource,
   transactionsNewestFirst,
@@ -26,6 +28,7 @@ import {
   removeTransaction,
   type TransactionDraft,
 } from '../transactions-data';
+import { AdjustmentDetails } from './AdjustmentDetails';
 import { InvoicePaymentForm } from './InvoicePaymentForm';
 import type { PaymentFields } from './read-payment-form';
 import type { TransactionFields } from './read-transaction-form';
@@ -161,6 +164,18 @@ export function TransactionsSection(props: TransactionsSectionProps) {
 
   const payment = editing?.kind === 'edit' ? paymentOf(editing.transaction, cards) : null;
   const isPaymentEdit = editing?.kind === 'edit' && editing.transaction.kind === 'card_payment';
+  const openAdjustment =
+    editing?.kind === 'edit' && editing.transaction.kind === ADJUSTMENT_KIND
+      ? editing.transaction
+      : null;
+
+  /** How far an adjustment moved the balance of its account, or null when the account is not on this device. */
+  function differenceOf(adjustment: Transaction): number | null {
+    const account = accounts.find((each) => each.id === adjustment.account_id);
+    return account === undefined
+      ? null
+      : adjustmentDifferenceCents(account, transactions, adjustment);
+  }
   const hasAccount = activeAccounts(accounts).length > 0;
   return (
     <section className="flex flex-col gap-4">
@@ -174,6 +189,7 @@ export function TransactionsSection(props: TransactionsSectionProps) {
           cards={cards}
           categories={categories}
           tags={tags}
+          differenceOf={differenceOf}
           onEdit={(transaction) => setEditing({ kind: 'edit', transaction })}
         />
       )}
@@ -196,7 +212,16 @@ export function TransactionsSection(props: TransactionsSectionProps) {
             onDelete={() => void remove(editing.transaction)}
           />
         )}
-      {editing !== null && !isPaymentEdit && (
+      {openAdjustment !== null && (
+        <AdjustmentDetails
+          adjustment={openAdjustment}
+          accountName={accounts.find((each) => each.id === openAdjustment.account_id)?.name ?? ''}
+          differenceCents={differenceOf(openAdjustment)}
+          onDelete={() => void remove(openAdjustment)}
+          onClose={() => setEditing(null)}
+        />
+      )}
+      {editing !== null && !isPaymentEdit && openAdjustment === null && (
         <TransactionForm
           title={editing.kind === 'new' ? copy.newTransaction : copy.editTitle}
           initial={
