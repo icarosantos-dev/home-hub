@@ -95,10 +95,12 @@ export function syncedTables(database: HomeHubDatabase = db): Table<LocalRecord,
   return SYNC_TABLES.map((table) => recordsOf(table, database));
 }
 
-/** Meta keys of what the download keeps; signing out removes all three with the synced copy. */
+/** Meta keys of what the download keeps; signing out removes them all with the synced copy. */
 export const CURSOR_KEY = 'cursor';
-/** It exists once a pull finished. */
+/** The server history the copy belongs to. It exists as soon as the first page is saved. */
 export const EPOCH_KEY = 'epoch';
+/** It exists once a download reached its last page: only then does an empty table mean the household has nothing. */
+export const DOWNLOAD_COMPLETE_KEY = 'downloadComplete';
 /** The tables the cursor covers: the ones the server was sending when it was saved. */
 export const CURSOR_TABLES_KEY = 'cursorTables';
 

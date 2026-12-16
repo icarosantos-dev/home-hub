@@ -3,6 +3,7 @@ import {
   CURSOR_KEY,
   CURSOR_TABLES_KEY,
   db,
+  DOWNLOAD_COMPLETE_KEY,
   EPOCH_KEY,
   recordsOf,
   type HomeHubDatabase,
@@ -10,7 +11,7 @@ import {
 import { pendingCount } from './outbox';
 
 const OWNER_KEY = 'ownerUserId';
-const SYNC_META_KEYS = [CURSOR_KEY, EPOCH_KEY, CURSOR_TABLES_KEY];
+const SYNC_META_KEYS = [CURSOR_KEY, EPOCH_KEY, CURSOR_TABLES_KEY, DOWNLOAD_COMPLETE_KEY];
 
 export type ClaimOutcome = { kind: 'ok' } | { kind: 'blocked'; pending: number };
 export type SignOutOutcome = { kind: 'cleared' } | { kind: 'blocked'; pending: number };

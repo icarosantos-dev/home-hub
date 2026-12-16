@@ -1,5 +1,5 @@
 import { Link } from 'react-router';
-import { hasExistingAccounts } from '../finances/has-existing-accounts';
+import { hasExistingAccounts } from '../../../shared/accounts';
 import { pendingCount } from '../../../shared/shopping';
 import type { MeResponse } from '../../../shared/types/me';
 import { ptBR } from '../../i18n/pt-BR';

@@ -18,6 +18,7 @@ import {
   type SyncTableName,
   CURSOR_KEY,
   CURSOR_TABLES_KEY,
+  DOWNLOAD_COMPLETE_KEY,
   EPOCH_KEY,
 } from '../db/database';
 
@@ -194,6 +195,7 @@ async function resetSyncedData(
       await records.bulkDelete(stale);
     }
     await writeMeta(CURSOR_KEY, 0, database);
+    await database.meta.delete(DOWNLOAD_COMPLETE_KEY);
     if (newEpoch === undefined) await database.meta.delete(EPOCH_KEY);
     else await writeMeta(EPOCH_KEY, newEpoch, database);
   });
@@ -248,7 +250,10 @@ async function pullChanges(deps: SyncDeps): Promise<SyncResult> {
     if (outcome.kind === 'resync') return { kind: 'offline', failedOn: 'pull' };
     if (outcome.kind !== 'ok') return failedResult(outcome, 'pull');
     await applyPage(database, outcome.page);
-    if (!outcome.page.hasMore) return { kind: 'done' };
+    if (!outcome.page.hasMore) {
+      await writeMeta(DOWNLOAD_COMPLETE_KEY, true, database);
+      return { kind: 'done' };
+    }
     if (outcome.page.cursor <= cursor) return { kind: 'offline', failedOn: 'pull' };
     cursor = outcome.page.cursor;
   }
