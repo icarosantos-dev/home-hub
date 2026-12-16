@@ -18,6 +18,8 @@ import type { PaymentFields } from './read-payment-form';
 type Editing = { kind: 'new' } | { kind: 'edit'; card: Card } | { kind: 'pay'; card: Card } | null;
 
 interface CardsSectionProps {
+  /** Told the date of a payment that was just registered, so the statement can show it (FIN-09). */
+  onCreated: (date: string) => void;
   /** Undefined while the first read of the local database is running. */
   cards: Card[] | undefined;
   accounts: readonly Account[];
@@ -109,7 +111,7 @@ function CardRow({ card, owedCents, onEdit, onPay }: CardRowProps) {
 }
 
 /** The cards with what is owed on each, the archived ones, and the forms to create, edit and pay them (FIN-11, FIN-15). */
-export function CardsSection({ cards, accounts, transactions, me }: CardsSectionProps) {
+export function CardsSection({ cards, accounts, transactions, me, onCreated }: CardsSectionProps) {
   const copy = ptBR.cards;
   const [editing, setEditing] = useState<Editing>(null);
   const inUse = cardsInUse(cards ?? [], transactions);
@@ -123,6 +125,7 @@ export function CardsSection({ cards, accounts, transactions, me }: CardsSection
 
   /** Saves the payment of an invoice as a transaction. */
   function pay(draft: TransactionDraft) {
+    onCreated(draft.date);
     closeAnd((now) => createTransaction(draft, me.household.id, now));
   }
 

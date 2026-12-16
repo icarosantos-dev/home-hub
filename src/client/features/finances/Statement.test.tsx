@@ -301,4 +301,104 @@ describe('FIN-09: the statement of the month', () => {
     await waitFor(() => expect(screen.getByText(copy.monthLabel(LAST_MONTH))).toBeTruthy());
     await shown('Base');
   });
+
+  it('shows the month of an invoice payment saved with a date in another month, without the filters that would hide it', async () => {
+    await seedTransaction('Roupa', { card_id: CARD, invoice_month: THIS_MONTH });
+    renderFinances();
+    await shown('Roupa');
+    await userEvent.type(screen.getByLabelText(copy.search), 'roupa');
+
+    await userEvent.click(
+      screen.getByRole('button', { name: ptBR.cards.payInvoiceOf('Cartão A') }),
+    );
+    const form = screen.getByRole('dialog', { name: ptBR.cards.payment.title });
+    const date = within(form).getByLabelText(ptBR.cards.payment.date);
+    await userEvent.clear(date);
+    await userEvent.type(date, `${LAST_MONTH}-15`);
+    await userEvent.click(within(form).getByRole('button', { name: ptBR.cards.payment.save }));
+
+    await shown(txCopy.kinds.card_payment);
+    expect(screen.getByText(copy.monthLabel(LAST_MONTH))).toBeTruthy();
+  });
+
+  it('shows the month of a balance adjustment saved with a date in another month', async () => {
+    await seedTransaction('Base');
+    renderFinances();
+    await shown('Base');
+
+    await userEvent.click(
+      screen.getByRole('button', { name: ptBR.adjustments.adjustOf('Carteira') }),
+    );
+    const form = screen.getByRole('dialog', { name: ptBR.adjustments.title });
+    await userEvent.type(within(form).getByLabelText(ptBR.adjustments.balance), '80');
+    const date = within(form).getByLabelText(ptBR.adjustments.date);
+    await userEvent.clear(date);
+    await userEvent.type(date, `${LAST_MONTH}-15`);
+    await userEvent.click(within(form).getByRole('button', { name: ptBR.adjustments.save }));
+
+    await shown(txCopy.kinds.adjustment);
+    expect(screen.getByText(copy.monthLabel(LAST_MONTH))).toBeTruthy();
+  });
+
+  it('turns the filters off when an edit takes the transaction out of them', async () => {
+    await seedTransaction('Base');
+    renderFinances();
+    await openFilters();
+    await userEvent.selectOptions(screen.getByLabelText(copy.category), MARKET);
+
+    await userEvent.click(screen.getByRole('button', { name: txCopy.editTransaction('Base') }));
+    const form = screen.getByRole('dialog', { name: txCopy.editTitle });
+    await userEvent.selectOptions(within(form).getByLabelText(txCopy.category), HOME);
+    await userEvent.click(within(form).getByRole('button', { name: txCopy.save }));
+
+    await screen.findByRole('button', { name: copy.filters(0) });
+    await shown('Base');
+  });
+
+  it('keeps the filters when the edited transaction still passes them', async () => {
+    await seedTransaction('Base', { tag_ids: JSON.stringify([TRIP]) });
+    renderFinances();
+    await openFilters();
+    await userEvent.selectOptions(screen.getByLabelText(copy.category), MARKET);
+
+    await userEvent.click(screen.getByRole('button', { name: txCopy.editTransaction('Base') }));
+    const form = screen.getByRole('dialog', { name: txCopy.editTitle });
+    await userEvent.type(within(form).getByLabelText(txCopy.description), ' nova');
+    await userEvent.click(within(form).getByRole('button', { name: txCopy.save }));
+
+    await shown('Base nova');
+    expect(screen.getByRole('button', { name: copy.filters(1) })).toBeTruthy();
+  });
+
+  it('drops a filter whose account was deleted, instead of hiding everything behind "Todas as contas"', async () => {
+    await seedTransaction('Na antiga', { account_id: OLD_ACCOUNT });
+    await seedTransaction('Base');
+    renderFinances();
+    await openFilters();
+    await userEvent.selectOptions(screen.getByLabelText(copy.account), OLD_ACCOUNT);
+    await shown('Na antiga');
+
+    await db.accounts.update(OLD_ACCOUNT, { deleted_at: STAMPS.created_at });
+
+    await shown('Base', 'Na antiga');
+    expect(screen.getByRole('button', { name: copy.filters(0) })).toBeTruthy();
+  });
+
+  it('follows the calendar when the month turns with the app open, unless a month was chosen', async () => {
+    vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-11-30T15:00:00.000Z') });
+    try {
+      await seedTransaction('De novembro', { date: '2026-11-30' });
+      await seedTransaction('De dezembro', { date: '2026-12-01' });
+      renderFinances();
+      await shown('De novembro');
+
+      vi.setSystemTime(new Date('2026-12-01T15:00:00.000Z'));
+      // Any local change redraws the screen, as a sync from the other phone would.
+      await seedTransaction('Do outro celular', { date: '2026-12-01' });
+
+      await shown('De dezembro', 'Do outro celular');
+    } finally {
+      vi.useRealTimers();
+    }
+  });
 });

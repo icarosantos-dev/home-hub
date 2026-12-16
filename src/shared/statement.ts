@@ -56,8 +56,8 @@ function involvesAccount(transaction: Transaction, accountId: string): boolean {
   return transaction.account_id === accountId || transaction.to_account_id === accountId;
 }
 
-/** Whether a transaction passes every filter that is on. */
-function matches(transaction: Transaction, filters: StatementFilters): boolean {
+/** Whether a transaction passes every filter that is on, whatever its month. */
+export function passesFilters(transaction: Transaction, filters: StatementFilters): boolean {
   const { accountId, cardId, categoryId, tagId, memberId, kind } = filters;
   const search = normalizeName(filters.search);
   return (
@@ -82,10 +82,41 @@ export function statementDays(
 ): StatementDay[] {
   const days: StatementDay[] = [];
   for (const transaction of transactionsNewestFirst(transactions)) {
-    if (monthOf(transaction.date) !== month || !matches(transaction, filters)) continue;
+    if (monthOf(transaction.date) !== month || !passesFilters(transaction, filters)) continue;
     const last = days.at(-1);
     if (last?.date === transaction.date) last.transactions.push(transaction);
     else days.push({ date: transaction.date, transactions: [transaction] });
   }
   return days;
+}
+
+/** A record a filter can point at. */
+interface Filterable {
+  id: string;
+  deleted_at?: string | null;
+}
+
+/**
+ * The filters without the ones that point at a record that is gone: it has no option left in the panel, so it would
+ * hide rows while the panel says "all".
+ */
+export function usableFilters(
+  filters: StatementFilters,
+  records: {
+    accounts: readonly Filterable[];
+    cards: readonly Filterable[];
+    categories: readonly Filterable[];
+    tags: readonly Filterable[];
+  },
+): StatementFilters {
+  /** The id if a record that still exists has it, else "any". */
+  const kept = (id: string, among: readonly Filterable[]) =>
+    among.some((each) => each.id === id && (each.deleted_at ?? null) === null) ? id : '';
+  return {
+    ...filters,
+    accountId: kept(filters.accountId, records.accounts),
+    cardId: kept(filters.cardId, records.cards),
+    categoryId: kept(filters.categoryId, records.categories),
+    tagId: kept(filters.tagId, records.tags),
+  };
 }
