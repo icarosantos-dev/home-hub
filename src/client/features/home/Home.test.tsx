@@ -272,7 +272,7 @@ describe('FIN-10: Início', () => {
     });
   }
 
-  it('greets the member and no longer says the area is coming', async () => {
+  it('greets the member and, with no account yet, invites to create the first one', async () => {
     renderAt('/');
 
     expect(await screen.findByText(`${ptBR.home.greeting} Membro A`)).toBeTruthy();
