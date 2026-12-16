@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { Account } from './accounts';
-import { accountBalanceCents, totalBalanceCents } from './balances';
-import type { Transaction } from './transactions';
+import { accountBalanceCents, adjustmentDifferenceCents, totalBalanceCents } from './balances';
+import { defaultAccountId, defaultPaymentSource, type Transaction } from './transactions';
 
 const CHECKING: Account = {
   id: 'a1',
@@ -214,5 +214,173 @@ describe('card purchases and invoice payments in the balance (FIN-12, FIN-15)', 
     });
 
     expect(accountBalanceCents(CHECKING, [payment], TODAY)).toBe(100_000);
+  });
+});
+
+const NOON = '2026-03-15T12:00:00.000Z';
+const BEFORE_NOON = '2026-03-15T09:00:00.000Z';
+const AFTER_NOON = '2026-03-15T15:00:00.000Z';
+
+/** An adjustment of the checking account, made at noon of the 15th unless overridden. */
+function adjustment(overrides: Partial<Transaction> = {}): Transaction {
+  return transaction({
+    id: 'adj',
+    kind: 'adjustment',
+    amount_cents: 0,
+    reported_balance_cents: 80_000,
+    category_id: null,
+    created_at: NOON,
+    ...overrides,
+  });
+}
+
+/** The balance of the checking account at the end of the month, with these records. */
+const balanceWith = (...records: Transaction[]) => accountBalanceCents(CHECKING, records, TODAY);
+
+describe('FIN-08: balance with adjustments', () => {
+  it('starts again from the reported balance', () => {
+    expect(balanceWith(adjustment())).toBe(80_000);
+  });
+
+  it('accepts zero and a negative reported balance', () => {
+    expect(balanceWith(adjustment({ reported_balance_cents: 0 }))).toBe(0);
+    expect(balanceWith(adjustment({ reported_balance_cents: -2_500 }))).toBe(-2_500);
+  });
+
+  it('counts an expense of the same day made after the adjustment', () => {
+    expect(balanceWith(adjustment(), transaction({ created_at: AFTER_NOON }))).toBe(79_000);
+  });
+
+  it('does not count an expense of the same day made before the adjustment', () => {
+    expect(balanceWith(adjustment(), transaction({ created_at: BEFORE_NOON }))).toBe(80_000);
+  });
+
+  it('does not count an expense of an earlier date that the other phone syncs afterwards', () => {
+    const late = transaction({ date: '2026-03-14', created_at: AFTER_NOON });
+
+    expect(balanceWith(adjustment(), late)).toBe(80_000);
+  });
+
+  it('counts an expense of a later date, even one made before the adjustment', () => {
+    const next = transaction({ date: '2026-03-16', created_at: BEFORE_NOON });
+
+    expect(balanceWith(adjustment(), next)).toBe(79_000);
+  });
+
+  it('settles a movement made at the very same moment by the id', () => {
+    expect(balanceWith(adjustment(), transaction({ id: 'zzz', created_at: NOON }))).toBe(79_000);
+    expect(balanceWith(adjustment(), transaction({ id: 'aaa', created_at: NOON }))).toBe(80_000);
+  });
+
+  it('counts a transfer into the account only when it was made after the adjustment', () => {
+    const transfer = { kind: 'transfer', account_id: 'a2', to_account_id: 'a1' } as const;
+
+    expect(balanceWith(adjustment(), transaction({ ...transfer, created_at: AFTER_NOON }))).toBe(
+      81_000,
+    );
+    expect(balanceWith(adjustment(), transaction({ ...transfer, created_at: BEFORE_NOON }))).toBe(
+      80_000,
+    );
+  });
+
+  it('uses the one made last of two adjustments of the same day, whatever the input order', () => {
+    const second = adjustment({
+      id: 'adj2',
+      reported_balance_cents: 70_000,
+      created_at: AFTER_NOON,
+    });
+
+    expect(balanceWith(adjustment(), second)).toBe(70_000);
+    expect(balanceWith(second, adjustment())).toBe(70_000);
+  });
+
+  it('uses the one of the later date, even if it was made first', () => {
+    const later = adjustment({
+      id: 'adj2',
+      date: '2026-03-20',
+      reported_balance_cents: 60_000,
+      created_at: BEFORE_NOON,
+    });
+
+    expect(balanceWith(later, adjustment())).toBe(60_000);
+  });
+
+  it('goes back to the previous adjustment, or to the opening balance, when one is deleted', () => {
+    const deleted = adjustment({
+      id: 'adj2',
+      reported_balance_cents: 70_000,
+      created_at: AFTER_NOON,
+      deleted_at: AFTER_NOON,
+    });
+
+    expect(balanceWith(adjustment(), deleted)).toBe(80_000);
+    expect(balanceWith(deleted)).toBe(100_000);
+  });
+
+  it('ignores the adjustment of another account', () => {
+    expect(balanceWith(adjustment({ account_id: 'a2' }))).toBe(100_000);
+  });
+
+  it('ignores an adjustment whose date has not arrived, and counts it on its day', () => {
+    const future = adjustment({ date: '2026-04-01' });
+
+    expect(balanceWith(future)).toBe(100_000);
+    expect(accountBalanceCents(CHECKING, [future], '2026-04-01')).toBe(80_000);
+  });
+
+  it('ignores an adjustment dated before the opening of the account', () => {
+    expect(balanceWith(adjustment({ date: '2026-03-09' }))).toBe(100_000);
+  });
+
+  it('ignores an adjustment that is not confirmed', () => {
+    expect(balanceWith(adjustment({ status: 'planned' }))).toBe(100_000);
+  });
+
+  it('keeps the balance when an expense of the same day made before the adjustment is edited', () => {
+    const edited = transaction({ amount_cents: 9_999, created_at: BEFORE_NOON });
+
+    expect(balanceWith(adjustment(), edited)).toBe(80_000);
+  });
+
+  it('enters the total of the accounts', () => {
+    expect(totalBalanceCents([CHECKING, SAVINGS], [adjustment()], TODAY)).toBe(130_000);
+  });
+
+  it('is never what the forms offer first as the account or the payment', () => {
+    const records = [adjustment({ account_id: 'a2' })];
+
+    expect(defaultAccountId(['a1', 'a2'], records)).toBe('a1');
+    expect(defaultPaymentSource(['a1', 'a2'], [], records)).toEqual({ type: 'account', id: 'a1' });
+  });
+});
+
+describe('FIN-08: difference of an adjustment', () => {
+  it('is the reported balance minus what the app had', () => {
+    expect(adjustmentDifferenceCents(CHECKING, [adjustment()], adjustment())).toBe(-20_000);
+  });
+
+  it('counts what the app had then: movements of the day made before it', () => {
+    const before = transaction({ created_at: BEFORE_NOON });
+
+    expect(adjustmentDifferenceCents(CHECKING, [before, adjustment()], adjustment())).toBe(-19_000);
+  });
+
+  it('does not change with what is spent afterwards', () => {
+    const after = transaction({ created_at: AFTER_NOON });
+    const nextDay = transaction({ id: 't2', date: '2026-03-16', created_at: BEFORE_NOON });
+
+    expect(adjustmentDifferenceCents(CHECKING, [adjustment(), after, nextDay], adjustment())).toBe(
+      -20_000,
+    );
+  });
+
+  it('is measured from the previous adjustment when there is one', () => {
+    const second = adjustment({
+      id: 'adj2',
+      reported_balance_cents: 85_000,
+      created_at: AFTER_NOON,
+    });
+
+    expect(adjustmentDifferenceCents(CHECKING, [adjustment(), second], second)).toBe(5_000);
   });
 });

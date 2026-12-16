@@ -5,8 +5,15 @@ export type EntryKind = (typeof TRANSACTION_KINDS)[number];
 /** Paying (part of) a card invoice from an account: it leaves the account and is not an expense (FIN-15). */
 export const CARD_PAYMENT_KIND = 'card_payment';
 
+/** A check against the bank: "at the end of this day the account held this much". It moves no money (FIN-08). */
+export const ADJUSTMENT_KIND = 'adjustment';
+
 /** Every kind a stored transaction can have. */
-export const STORED_TRANSACTION_KINDS = [...TRANSACTION_KINDS, CARD_PAYMENT_KIND] as const;
+export const STORED_TRANSACTION_KINDS = [
+  ...TRANSACTION_KINDS,
+  CARD_PAYMENT_KIND,
+  ADJUSTMENT_KIND,
+] as const;
 export type TransactionKind = (typeof STORED_TRANSACTION_KINDS)[number];
 
 /** Whether a transaction already happened (`confirmed`) or is only expected (`planned`, from phase 6). */
@@ -16,7 +23,10 @@ export type TransactionStatus = 'confirmed' | 'planned';
 export interface Transaction {
   id: string;
   kind: TransactionKind;
+  /** Above zero; an adjustment keeps 0 here, only because the column is required, and it is never read. */
   amount_cents: number;
+  /** The balance a person read at the bank; only an adjustment has it (FIN-08). */
+  reported_balance_cents?: number | null;
   /** Calendar date `YYYY-MM-DD` of the purchase or movement. */
   date: string;
   /**

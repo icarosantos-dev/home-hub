@@ -182,6 +182,7 @@ export const ptBR = {
       income: 'Receita',
       transfer: 'Transferência',
       card_payment: 'Pagamento de fatura',
+      adjustment: 'Ajuste de saldo',
     },
     payWith: 'Pago com',
     accountsGroup: 'Contas',
