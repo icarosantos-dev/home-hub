@@ -1,6 +1,6 @@
 import { useState } from 'react';
-import { todayInTimeZone } from '../../../../shared/date';
 import { monthOf, NO_FILTERS, type StatementFilters } from '../../../../shared/statement';
+import { useCurrentMonth } from './useCurrentMonth';
 
 /** What the statement is showing, and how to change it. */
 export interface StatementView {
@@ -19,7 +19,7 @@ export interface StatementView {
  * so an app left open over the turn of the month does not stay on the old one.
  */
 export function useStatementView(timeZone: string): StatementView {
-  const currentMonth = monthOf(todayInTimeZone(new Date(), timeZone));
+  const currentMonth = useCurrentMonth(timeZone);
   const [chosenMonth, setChosenMonth] = useState<string | null>(null);
   const [filters, setFilters] = useState(NO_FILTERS);
 
