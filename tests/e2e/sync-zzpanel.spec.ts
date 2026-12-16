@@ -1,3 +1,5 @@
+// The specs share one database and run in file-name order: this one spends from the account sync-cards.spec.ts makes,
+// so it must sort after it (hence the zz).
 import { expect, test, type Page } from '@playwright/test';
 import { E2E_MEMBER_EMAIL, E2E_NEW_PHRASE, E2E_TEMP_PHRASE } from '../../scripts/e2e/config.ts';
 
