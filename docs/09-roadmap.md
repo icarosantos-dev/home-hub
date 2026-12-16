@@ -67,7 +67,7 @@ Objetivo: um "olá mundo" em produção com o pipeline funcionando. Sem funciona
 - [x] Etiquetas (FIN-07): nascem junto com o formulário de lançamento, onde são digitadas, com sugestão das existentes e chips na lista (migration 0006, só adiciona). Ainda sem tela para arquivar ou recolorir etiquetas: o servidor e o app já aceitam, a tela ficou fora do extrato (FIN-09) e entra quando o dono pedir. Teste no celular (`pnpm dev:phone`) feito pelo dono em 2026-12-16, sem problemas aparentes
 - [x] Ajuste rápido de saldo (FIN-08): botão em cada conta, sem migration; o ajuste não é editado, só excluído e refeito. Teste no celular (`pnpm dev:phone`) feito pelo dono em 2026-12-16, sem problemas aparentes
 - [x] Extrato do mês com filtros (FIN-09): ocupa o lugar da lista de lançamentos recentes em Finanças, só no app (sem rota nova no servidor e sem migration). Teste no celular (`pnpm dev:phone`) feito pelo dono em 2026-12-16, sem problemas aparentes
-- [ ] Painel: resumo do mês e saldos (FIN-10) e tela Início
+- [x] Painel: resumo do mês e saldos (FIN-10) e tela Início, só no app (sem servidor e sem migration). Teste no celular (`pnpm dev:phone`) ainda a fazer pelo dono
 **Pronto quando:** os dois registram todos os gastos do mês, inclusive no cartão. A conferência "um mês inteiro com saldos batendo com os bancos" corre em paralelo à fase 4.
 
 ## Fase 4 — Afazeres
