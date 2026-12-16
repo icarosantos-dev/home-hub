@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link } from 'react-router';
-import type { ShoppingItem, ShoppingList } from '../../../shared/shopping';
+import { pendingCount, type ShoppingList } from '../../../shared/shopping';
 import { Fab } from '../../components/ui/Fab';
 import { ptBR } from '../../i18n/pt-BR';
 import { undoDelete } from '../../lib/db/outbox';
@@ -16,17 +16,6 @@ type Editing =
   | { kind: 'rename'; list: ShoppingList }
   | { kind: 'delete'; list: ShoppingList }
   | null;
-
-/** How many items of the list are still to buy: not bought, not cleared, not deleted. */
-function pendingCount(items: readonly ShoppingItem[], listId: string): number {
-  return items.filter(
-    (item) =>
-      item.list_id === listId &&
-      item.checked_at === null &&
-      item.cleared_at === null &&
-      (item.deleted_at ?? null) === null,
-  ).length;
-}
 
 /** Compras: the lists, Mercado and Farmácia first, with create, rename and delete for the own ones (COMP-01). */
 export function ShoppingPage() {
@@ -90,12 +79,15 @@ export function ShoppingPage() {
           role="alertdialog"
           aria-label={copy.deleteListQuestion(
             editing.list.name,
-            pendingCount(items ?? [], editing.list.id),
+            pendingCount(items ?? [], [editing.list.id]),
           )}
           className="bg-surface shadow-card rounded-card flex flex-col gap-3 p-4"
         >
           <p className="font-semibold">
-            {copy.deleteListQuestion(editing.list.name, pendingCount(items ?? [], editing.list.id))}
+            {copy.deleteListQuestion(
+              editing.list.name,
+              pendingCount(items ?? [], [editing.list.id]),
+            )}
           </p>
           <div className="flex gap-3">
             <button
@@ -128,7 +120,7 @@ export function ShoppingPage() {
             >
               <span className="font-heading text-lg font-semibold">{list.name}</span>
               <span className="text-muted text-sm">
-                {copy.itemsCount(pendingCount(items ?? [], list.id))}
+                {copy.itemsCount(pendingCount(items ?? [], [list.id]))}
               </span>
             </Link>
             {list.kind === 'custom' && (
