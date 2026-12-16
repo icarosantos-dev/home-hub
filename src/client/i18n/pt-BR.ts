@@ -20,6 +20,11 @@ const MONTH_NAMES = [
   'Dezembro',
 ];
 
+/** A `YYYY-MM` month as people read it: `Dezembro de 2026`. */
+function monthLabel(month: string): string {
+  return `${MONTH_NAMES[Number(month.slice(5, 7)) - 1] ?? ''} de ${month.slice(0, 4)}`;
+}
+
 /** UI strings (pt-BR), centralised so no text is hard-coded in components (GER-01). */
 export const ptBR = {
   common: {
@@ -64,6 +69,19 @@ export const ptBR = {
   },
   home: {
     greeting: 'Olá,',
+    seeFinances: 'Ver finanças',
+    firstAccount: 'Crie uma conta em Finanças para ver o resumo do mês aqui.',
+    shopping: 'Compras',
+    toBuy: (count: number) => {
+      if (count === 0) return 'Nada para comprar';
+      return count === 1 ? '1 item para comprar' : `${count} itens para comprar`;
+    },
+  },
+  summary: {
+    title: (month: string) => `Resumo de ${monthLabel(month).toLowerCase()}`,
+    income: 'Receitas',
+    expense: 'Despesas',
+    result: 'Resultado',
   },
   pwa: {
     updateAvailable: 'Nova versão disponível.',
@@ -273,8 +291,7 @@ export const ptBR = {
     previousMonth: 'Mês anterior',
     nextMonth: 'Próximo mês',
     currentMonth: 'Voltar ao mês atual',
-    monthLabel: (month: string) =>
-      `${MONTH_NAMES[Number(month.slice(5, 7)) - 1] ?? ''} de ${month.slice(0, 4)}`,
+    monthLabel,
     search: 'Buscar na descrição',
     filters: (count: number) => (count === 0 ? 'Filtros' : `Filtros (${count})`),
     clear: 'Limpar filtros',
