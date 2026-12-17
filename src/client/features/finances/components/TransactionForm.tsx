@@ -16,7 +16,8 @@ import { TRANSACTION_KINDS, type EntryKind } from '../../../../shared/transactio
 import type { MemberView } from '../../../../shared/types/me';
 import { BottomSheet } from '../../../components/ui/BottomSheet';
 import { ptBR } from '../../../i18n/pt-BR';
-import type { TransactionDraft } from '../transactions-data';
+import type { InstallmentScope, TransactionDraft } from '../transactions-data';
+import { InstallmentCountField, InstallmentScopeField } from './InstallmentFields';
 import { readTransactionForm, type TransactionFields } from './read-transaction-form';
 import { TagsField } from './TagsField';
 
@@ -30,10 +31,12 @@ interface TransactionFormProps {
   categories: readonly Category[];
   tags: readonly Tag[];
   members: readonly MemberView[];
-  onSubmit: (draft: TransactionDraft) => void;
+  /** Present when the transaction being edited is an installment: it stays on a card (FIN-14). */
+  installment?: { hasFollowing: boolean } | undefined;
+  onSubmit: (draft: TransactionDraft, scope: InstallmentScope) => void;
   onCancel: () => void;
   /** Present when editing: the kind then stays as it was and the transaction can be deleted (FIN-05). */
-  onDelete?: () => void;
+  onDelete?: (scope: InstallmentScope) => void;
 }
 
 const FIELD_CLASS = 'bg-bg border-line min-h-12 w-full rounded-2xl border px-4';
@@ -71,16 +74,18 @@ interface SelectProps {
   value: string;
   onChange: (value: string) => void;
   options: readonly { value: string; text: string }[];
+  disabled?: boolean;
 }
 
 /** A labelled drop-down. */
-function SelectField({ label, value, onChange, options }: SelectProps) {
+function SelectField({ label, value, onChange, options, disabled = false }: SelectProps) {
   return (
     <label className={LABEL_CLASS}>
       {label}
       <select
         className={FIELD_CLASS}
         value={value}
+        disabled={disabled}
         onChange={(event) => onChange(event.target.value)}
       >
         {options.map((option) => (
@@ -126,10 +131,11 @@ interface PaymentSelectProps {
   accounts: readonly { value: string; text: string }[];
   cards: readonly Card[];
   onChange: (value: string) => void;
+  disabled: boolean;
 }
 
 /** The "Pago com" drop-down: the accounts, then the cards, each in its own group. */
-function PaymentSelect({ value, accounts, cards, onChange }: PaymentSelectProps) {
+function PaymentSelect({ value, accounts, cards, onChange, disabled }: PaymentSelectProps) {
   const copy = ptBR.transactions;
   return (
     <label className={LABEL_CLASS}>
@@ -137,15 +143,18 @@ function PaymentSelect({ value, accounts, cards, onChange }: PaymentSelectProps)
       <select
         className={FIELD_CLASS}
         value={value}
+        disabled={disabled}
         onChange={(event) => onChange(event.target.value)}
       >
-        <optgroup label={copy.accountsGroup}>
-          {accounts.map((account) => (
-            <option key={account.value} value={`account:${account.value}`}>
-              {account.text}
-            </option>
-          ))}
-        </optgroup>
+        {accounts.length > 0 && (
+          <optgroup label={copy.accountsGroup}>
+            {accounts.map((account) => (
+              <option key={account.value} value={`account:${account.value}`}>
+                {account.text}
+              </option>
+            ))}
+          </optgroup>
+        )}
         {cards.length > 0 && (
           <optgroup label={copy.cardsGroup}>
             {cards.map((card) => (
@@ -169,6 +178,7 @@ export function TransactionForm({
   categories,
   tags,
   members,
+  installment,
   onSubmit,
   onCancel,
   onDelete,
@@ -176,6 +186,9 @@ export function TransactionForm({
   const copy = ptBR.transactions;
   const [fields, setFields] = useState(initial);
   const [problem, setProblem] = useState<string | null>(null);
+  const [scope, setScope] = useState<InstallmentScope>('this');
+  const locked = scope === 'following';
+  const invoiceDaysOf = Object.fromEntries(cards.map((card) => [card.id, card]));
   const isTransfer = fields.kind === 'transfer';
   const openingDates = Object.fromEntries(
     accounts.map((account) => [account.id, account.opening_date]),
@@ -205,7 +218,16 @@ export function TransactionForm({
       cardId: '',
       invoiceMonth: '',
       invoiceCorrected: false,
+      installments: 1,
     });
+  }
+
+  /** Chooses how far the edit reaches; date, card and invoice belong to one installment, so they go back to as they were. */
+  function pickScope(picked: InstallmentScope) {
+    setScope(picked);
+    if (picked !== 'following') return;
+    const { date, cardId, invoiceMonth, invoiceCorrected } = initial;
+    change({ date, cardId, invoiceMonth, invoiceCorrected });
   }
 
   /** Chooses what the expense is paid with: an account, or a card, whose invoice is then calculated. */
@@ -213,7 +235,13 @@ export function TransactionForm({
     const [type, id = ''] = value.split(':');
     const card = type === 'card' ? (cards.find((each) => each.id === id) ?? null) : null;
     if (card === null) {
-      change({ accountId: id, cardId: '', invoiceMonth: '', invoiceCorrected: false });
+      change({
+        accountId: id,
+        cardId: '',
+        invoiceMonth: '',
+        invoiceCorrected: false,
+        installments: 1,
+      });
       return;
     }
     const month = COMPLETE_DATE.test(fields.date)
@@ -247,8 +275,8 @@ export function TransactionForm({
   /** Saves the form when every field is valid, else says what is wrong. */
   function submit(event: FormEvent) {
     event.preventDefault();
-    const reading = readTransactionForm(fields, { openingDates, paymentAccountOf });
-    if (reading.ok) onSubmit(reading.draft);
+    const reading = readTransactionForm(fields, { openingDates, paymentAccountOf, invoiceDaysOf });
+    if (reading.ok) onSubmit(reading.draft, scope);
     else setProblem(reading.message);
   }
 
@@ -270,8 +298,9 @@ export function TransactionForm({
       {isExpense ? (
         <PaymentSelect
           value={fields.cardId === '' ? `account:${fields.accountId}` : `card:${fields.cardId}`}
-          accounts={accountList}
+          accounts={installment === undefined ? accountList : []}
           cards={cardList}
+          disabled={locked}
           onChange={pickPayment}
         />
       ) : (
@@ -286,11 +315,19 @@ export function TransactionForm({
         <SelectField
           label={copy.invoice}
           value={fields.invoiceMonth}
+          disabled={locked}
           options={invoiceMonthOptions(
             invoiceMonthFor(fields.date, chosenCard.closing_day, chosenCard.due_day),
             fields.invoiceMonth,
           ).map((month) => ({ value: month, text: formatInvoiceMonth(month) }))}
           onChange={pickInvoice}
+        />
+      )}
+      {chosenCard !== null && isExpense && onDelete === undefined && (
+        <InstallmentCountField
+          count={fields.installments}
+          amount={fields.amount}
+          onChange={(installments) => change({ installments })}
         />
       )}
       {isTransfer ? (
@@ -319,6 +356,7 @@ export function TransactionForm({
           type="date"
           className={FIELD_CLASS}
           value={fields.date}
+          disabled={locked}
           onChange={(event) => pickDate(event.target.value)}
         />
       </label>
@@ -349,6 +387,9 @@ export function TransactionForm({
           })
         }
       />
+      {installment?.hasFollowing === true && (
+        <InstallmentScopeField scope={scope} onChange={pickScope} />
+      )}
       {problem !== null && (
         <p role="alert" className="text-attention text-sm font-semibold">
           {problem}
@@ -368,7 +409,7 @@ export function TransactionForm({
           <button
             type="button"
             className="text-attention ml-auto min-h-12 px-4 font-bold"
-            onClick={onDelete}
+            onClick={() => onDelete(scope)}
           >
             {copy.delete}
           </button>

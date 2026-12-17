@@ -114,6 +114,12 @@ export function TransactionList({
     return accounts.find((account) => account.id === accountId)?.name ?? '';
   }
 
+  /** " · 3/10" for an installment, empty for anything else (FIN-14). */
+  function installmentOf(transaction: Transaction): string {
+    const number = transaction.installment_number ?? null;
+    return number === null ? '' : ` · ${number}/${transaction.installment_count ?? ''}`;
+  }
+
   /** Where a transaction happened: the account, the card and its invoice, or "origin → destination". */
   function whereOf(transaction: Transaction): string {
     const cardName = cards.find((card) => card.id === transaction.card_id)?.name ?? '';
@@ -125,7 +131,7 @@ export function TransactionList({
       return `${ptBR.transactions.paymentWhere(nameOf(transaction.account_id), cardName)} · ${ptBR.transactions.onInvoice(month)}`;
     }
     if (transaction.card_id !== null && transaction.card_id !== undefined) {
-      return `${cardName} · ${ptBR.transactions.onInvoice(month)}`;
+      return `${cardName} · ${ptBR.transactions.onInvoice(month)}${installmentOf(transaction)}`;
     }
     return nameOf(transaction.account_id);
   }

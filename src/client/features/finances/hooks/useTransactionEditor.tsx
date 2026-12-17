@@ -5,6 +5,7 @@ import { cardInvoices } from '../../../../shared/card-invoices';
 import { activeCards, type Card } from '../../../../shared/cards';
 import type { Category } from '../../../../shared/categories';
 import { todayInTimeZone } from '../../../../shared/date';
+import { installmentsAfter } from '../../../../shared/installments';
 import { invoiceMonthFor } from '../../../../shared/invoice';
 import { formatCentsForInput } from '../../../../shared/money';
 import { parseTagIds, visibleTags, type Tag } from '../../../../shared/tags';
@@ -19,7 +20,6 @@ import type { MeResponse } from '../../../../shared/types/me';
 import { UndoToast } from '../../../components/ui/UndoToast';
 import { useUndo } from '../../../hooks/useUndo';
 import { ptBR } from '../../../i18n/pt-BR';
-import { undoDelete } from '../../../lib/db/outbox';
 import { AdjustmentDetails } from '../components/AdjustmentDetails';
 import { InvoicePaymentForm } from '../components/InvoicePaymentForm';
 import type { PaymentFields } from '../components/read-payment-form';
@@ -29,6 +29,8 @@ import {
   createTransaction,
   editTransaction,
   removeTransaction,
+  restoreTransactions,
+  type InstallmentScope,
   type TransactionDraft,
 } from '../transactions-data';
 
@@ -64,6 +66,7 @@ function newFields(props: EditorData): TransactionFields {
     cardId: card?.id ?? '',
     invoiceMonth: card ? invoiceMonthFor(date, card.closing_day, card.due_day) : '',
     invoiceCorrected: false,
+    installments: 1,
     toAccountId: accountId ?? '',
     categoryId: '',
     memberId: me.user.id,
@@ -89,6 +92,7 @@ function fieldsOf(
     cardId: transaction.card_id ?? '',
     invoiceMonth: transaction.invoice_month ?? '',
     invoiceCorrected: transaction.invoice_corrected === 1,
+    installments: 1,
     toAccountId: transaction.to_account_id ?? transaction.account_id,
     categoryId: transaction.category_id ?? '',
     memberId: transaction.member_id,
@@ -148,26 +152,28 @@ export function useTransactionEditor(
   }
 
   /** Deletes the transaction and offers to bring it back while the delete is still held. */
-  async function remove(transaction: Transaction) {
+  async function remove(transaction: Transaction, scope: InstallmentScope = 'this') {
     close();
-    const mutationId = await removeTransaction(transaction.id, new Date());
-    if (mutationId === null) return;
-    undo.show({ message: copy.deleted, undo: () => void bringBack(mutationId) });
+    const mutationIds = await removeTransaction(transaction, scope, new Date());
+    if (mutationIds.length === 0) return;
+    const message =
+      mutationIds.length === 1 ? copy.deleted : ptBR.installments.deleted(mutationIds.length);
+    undo.show({ message, undo: () => void bringBack(mutationIds) });
   }
 
   /** Brings the transaction back, or says the window has already ended. */
-  async function bringBack(mutationId: string) {
-    if (await undoDelete(mutationId, new Date())) undo.close();
+  async function bringBack(mutationIds: readonly string[]) {
+    if (await restoreTransactions(mutationIds, new Date())) undo.close();
     else undo.show({ message: copy.undoTooLate });
   }
 
   /** Saves a draft as a new transaction or as the edit of the open one. */
-  function save(draft: TransactionDraft) {
+  function save(draft: TransactionDraft, scope: InstallmentScope = 'this') {
     const edited = editing?.kind === 'edit' ? editing.transaction : null;
     onSaved(draft, edited);
     close();
     if (edited === null) void createTransaction(draft, me.household.id, new Date());
-    else void editTransaction(edited.id, draft, me.household.id, new Date());
+    else void editTransaction(edited, draft, scope, me.household.id, new Date());
   }
 
   /** How far an adjustment moved the balance of its account, or null when the account is not on this device. */
@@ -209,7 +215,7 @@ export function useTransactionEditor(
             invoiceMonth: payment.fields.invoiceMonth,
             amountCents: transaction.amount_cents,
           }}
-          onSubmit={save}
+          onSubmit={(draft) => save(draft)}
           onCancel={close}
           onDelete={() => void remove(transaction)}
         />
@@ -232,9 +238,14 @@ export function useTransactionEditor(
         initial={fieldsOf(transaction as Transaction & { kind: EntryKind }, tags)}
         {...{ accounts, cards, categories, tags }}
         members={me.members}
+        installment={
+          (transaction.installment_group_id ?? null) === null
+            ? undefined
+            : { hasFollowing: installmentsAfter(transaction, transactions).length > 0 }
+        }
         onSubmit={save}
         onCancel={close}
-        onDelete={() => void remove(transaction)}
+        onDelete={(scope) => void remove(transaction, scope)}
       />
     );
   }

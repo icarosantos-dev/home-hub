@@ -312,6 +312,19 @@ export const ptBR = {
     emptyMonth: 'Nenhum lançamento neste mês.',
     noMatches: 'Nenhum lançamento deste mês passa pela busca e pelos filtros.',
   },
+  installments: {
+    field: 'Parcelas',
+    inFull: 'À vista',
+    times: (count: number) => `${count}x`,
+    preview: (first: string, rest: string, count: number) =>
+      first === rest ? `${count} parcelas de ${first}` : `1ª de ${first} e as outras de ${rest}`,
+    tooSmall: 'O valor é pequeno demais para esse número de parcelas.',
+    scope: 'O que alterar ou excluir',
+    onlyThis: 'Só esta parcela',
+    thisAndFollowing: 'Esta e as próximas',
+    lockedHint: 'Data, cartão e fatura só mudam em uma parcela por vez.',
+    deleted: (count: number) => `${count} parcelas excluídas`,
+  },
   invoices: {
     back: 'Voltar às finanças',
     cardGone: 'Este cartão não existe mais.',
