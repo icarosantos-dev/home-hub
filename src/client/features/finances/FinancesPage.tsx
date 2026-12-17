@@ -52,6 +52,9 @@ function FinancesScreen({ me }: { me: MeResponse }) {
         me={me}
         view={view}
       />
+      <Link to="/financas/recorrentes" className="text-accent flex min-h-12 items-center font-bold">
+        {ptBR.recurring.title}
+      </Link>
       <Link
         to="/configuracoes/categorias"
         className="text-accent flex min-h-12 items-center font-bold"
