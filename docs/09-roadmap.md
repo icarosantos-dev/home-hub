@@ -93,7 +93,15 @@ Objetivo: um "olá mundo" em produção com o pipeline funcionando. Sem funciona
 Começada em 2026-12-17 a pedido do dono, em paralelo à conferência da fase 6.
 - [x] Gastos por categoria, evolução mensal, totais por etiqueta (FIN-23..25): só no app, sem servidor e sem migration. Teste no celular pendente
 - [ ] Conferência detalhada com o extrato (FIN-22), por último: pode ser cortada se o ajuste rápido (FIN-08) bastar. **Adiada pelo dono em 2026-12-17**, até um ou dois meses de uso real: se os ajustes de saldo forem raros e de poucos reais, é cortada; se forem frequentes ou grandes e incomodarem, é feita
-- [ ] Revisar a lista de ideias futuras com o dono
+- [x] Revisar a lista de ideias futuras com o dono (2026-12-17): o resultado está em "Depois da fase 7"
+
+## Depois da fase 7 — melhorias aprovadas
+Escolhidas pelo dono em 2026-12-17, na revisão das ideias futuras. Uma por vez, nesta ordem:
+1. [ ] **Gerenciar etiquetas** (renomear, mudar a cor, arquivar): **em andamento desde 2026-12-17**
+2. [ ] **Orçamento por categoria**
+3. [ ] **Notificações no celular** (contas vencendo e afazeres do dia)
+
+Esperam alguém sentir falta: envio com o app fechado, mercado por seção, modo claro/escuro em cada tema. Importar extrato (OFX/CSV) se decide junto com a FIN-22. Não entram por ora: metas de economia, anexar comprovante, prévia do tema.
 
 ## Riscos a validar
 | ID | Risco | Quando validar | Plano B |
