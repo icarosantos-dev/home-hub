@@ -92,7 +92,7 @@ Objetivo: um "olá mundo" em produção com o pipeline funcionando. Sem funciona
 ## Fase 7 — Relatórios e conferência (F4) (atual)
 Começada em 2026-12-17 a pedido do dono, em paralelo à conferência da fase 6.
 - [x] Gastos por categoria, evolução mensal, totais por etiqueta (FIN-23..25): só no app, sem servidor e sem migration. Teste no celular pendente
-- [ ] Conferência detalhada com o extrato (FIN-22), por último: pode ser cortada se o ajuste rápido (FIN-08) bastar
+- [ ] Conferência detalhada com o extrato (FIN-22), por último: pode ser cortada se o ajuste rápido (FIN-08) bastar. **Adiada pelo dono em 2026-12-17**, até um ou dois meses de uso real: se os ajustes de saldo forem raros e de poucos reais, é cortada; se forem frequentes ou grandes e incomodarem, é feita
 - [ ] Revisar a lista de ideias futuras com o dono
 
 ## Riscos a validar
