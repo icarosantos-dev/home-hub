@@ -11,7 +11,7 @@ export function BillsLink({ timeZone }: { timeZone: string }) {
   const downloaded = useBillsDownloaded();
   const overdue = attention?.overdue ?? 0;
   const dueSoon = attention?.dueSoon ?? 0;
-  const known = downloaded || overdue + dueSoon > 0;
+  const known = attention !== undefined && (downloaded || overdue + dueSoon > 0);
   return (
     <Link
       to="/financas/a-pagar"

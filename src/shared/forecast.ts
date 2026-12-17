@@ -1,4 +1,4 @@
-import type { Account } from './accounts';
+import { activeAccounts, type Account } from './accounts';
 import { totalBalanceCents } from './balances';
 import { cardInvoices } from './card-invoices';
 import { payables, type Payable } from './payables';
@@ -72,8 +72,12 @@ function invoicesToPay(
   const planned = waiting
     .map((each) => each.transaction)
     .filter((each) => isCardPurchase(each) && each.invoice_month === month);
+  // A payment dated after the month has not left the account by its end, so the invoice is still owed here.
+  const byTheEndOfTheMonth = transactions.filter(
+    (each) => each.kind !== 'card_payment' || each.date <= endOf(month),
+  );
   const withPlanned = [
-    ...transactions,
+    ...byTheEndOfTheMonth,
     ...planned.map((each) => ({ ...each, status: 'confirmed' as const })),
   ];
   const cardIds = new Set(withPlanned.flatMap((each) => each.card_id ?? []));
@@ -93,11 +97,14 @@ export function monthForecast(input: ForecastInput): MonthForecast {
   const { accounts, transactions, rules, today, timeZone } = input;
   const month = monthOf(today);
   const waiting = payables(transactions, rules, today);
+  // What comes into or leaves an account put away never shows in the balance this starts from.
+  const inUse = new Set(activeAccounts(accounts).map((account) => account.id));
+  const onAccountsInUse = waiting.filter((each) => inUse.has(each.transaction.account_id));
   const balanceCents = totalBalanceCents(accounts, transactions, today, timeZone);
   const scheduledCents =
     totalBalanceCents(accounts, transactions, endOf(month), timeZone) - balanceCents;
-  const incomeCents = incomeToCome(waiting, month);
-  const billsCents = billsToPay(waiting, month);
+  const incomeCents = incomeToCome(onAccountsInUse, month);
+  const billsCents = billsToPay(onAccountsInUse, month);
   const invoicesCents = invoicesToPay(transactions, waiting, month);
   return {
     balanceCents,

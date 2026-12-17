@@ -4,7 +4,7 @@ import { formatCents } from '../../../shared/money';
 import type { Card } from '../../../shared/cards';
 import { invoiceAfterChange } from '../../../shared/invoice';
 import { payables, PAYABLE_STATUSES, type Payable } from '../../../shared/payables';
-import type { EntryKind, Transaction } from '../../../shared/transactions';
+import { isCardPurchase, type EntryKind, type Transaction } from '../../../shared/transactions';
 import type { MeResponse } from '../../../shared/types/me';
 import { UndoToast } from '../../components/ui/UndoToast';
 import { useUndo } from '../../hooks/useUndo';
@@ -144,18 +144,20 @@ function PayablesScreen({ me }: { me: MeResponse }) {
 
   /**
    * The confirmation of the open transaction: the estimated amount, and the date of today, which is when the money
-   * usually moves. Starting on a past due date would hide the payment behind any balance adjustment made since.
+   * usually moves. Starting on a past due date would hide the payment behind any balance adjustment made since. A
+   * charge on a card moves no balance and its date decides its invoice, so one already charged keeps its date.
    */
   function form() {
     if (open === null || !accounts || !cards || !categories || !tags) return null;
     const kind = open.kind as EntryKind;
     const card = cards.find((each) => each.id === open.card_id);
+    const startsOn = isCardPurchase(open) && open.date < today ? open.date : today;
     return (
       <TransactionForm
         key={open.id}
         title={copy.confirmTitle[kind === 'income' ? 'income' : 'expense']}
         labels={{ submit: kind === 'income' ? copy.receive : copy.pay, delete: copy.skip }}
-        initial={fieldsOf({ ...confirmedOn(open, today, card), kind }, tags)}
+        initial={fieldsOf({ ...confirmedOn(open, startsOn, card), kind }, tags)}
         {...{ accounts, cards, categories, tags }}
         members={me.members}
         onSubmit={(draft) => void confirm(open, draft)}
