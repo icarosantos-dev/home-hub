@@ -126,6 +126,27 @@ describe('FIN-07: the tags screen', () => {
     await waitFor(async () => expect((await db.tags.get(TYPO))?.archived_at).not.toBeNull());
   });
 
+  it('does not offer a color while joining, since the tag that is joined keeps its own', async () => {
+    await seedTag(TRIP, 'Viagem', 'viagem');
+    const form = await openTag('Viajem');
+
+    await typeName(form, 'viagem');
+    await userEvent.click(within(form).getByRole('button', { name: copy.save }));
+
+    expect(within(form).queryByRole('radio')).toBeNull();
+  });
+
+  it('keeps the form open and says so when the local save fails', async () => {
+    const form = await openTag('Viajem');
+    await typeName(form, 'Viagem');
+    vi.spyOn(db, 'transaction').mockRejectedValueOnce(new Error('quota'));
+
+    await userEvent.click(within(form).getByRole('button', { name: copy.save }));
+
+    expect((await within(form).findByRole('alert')).textContent).toBe(copy.saveFailed);
+    expect(screen.getByRole('dialog', { name: copy.editTitle })).toBeTruthy();
+  });
+
   it('typing another name after being asked takes the question back', async () => {
     await seedTag(TRIP, 'Viagem', 'viagem');
     const form = await openTag('Viajem');

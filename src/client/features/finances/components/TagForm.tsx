@@ -11,8 +11,9 @@ interface TagFormProps {
   tag: Tag;
   /** The other tags of the household, to tell when a new name is one of theirs. */
   others: readonly Tag[];
-  onSubmit: (draft: TagDraft) => void;
-  onArchive: () => void;
+  /** Resolves when the change is saved on this phone; the form stays open if it rejects. */
+  onSubmit: (draft: TagDraft) => Promise<void>;
+  onArchive: () => Promise<void>;
   onCancel: () => void;
 }
 
@@ -69,6 +70,15 @@ export function TagForm({ tag, others, onSubmit, onArchive, onCancel }: TagFormP
   const [problem, setProblem] = useState<string | null>(null);
   const [joining, setJoining] = useState<Tag | null>(null);
 
+  /** Runs a save, and says so if it fails instead of closing as if it had worked. */
+  async function attempt(save: () => Promise<void>) {
+    try {
+      await save();
+    } catch {
+      setProblem(copy.saveFailed);
+    }
+  }
+
   /** Saves, unless the name is refused or joining has not been agreed to yet. */
   function submit(event: FormEvent) {
     event.preventDefault();
@@ -78,7 +88,7 @@ export function TagForm({ tag, others, onSubmit, onArchive, onCancel }: TagFormP
     if (refused !== null) return;
     const namesake = others.find((other) => other.name_key === tagKey(name));
     if (namesake !== undefined && joining === null) return setJoining(namesake);
-    onSubmit({ name, color });
+    void attempt(() => onSubmit({ name, color }));
   }
 
   return (
@@ -96,7 +106,7 @@ export function TagForm({ tag, others, onSubmit, onArchive, onCancel }: TagFormP
           }}
         />
       </label>
-      <ColorChoices current={color} onChoose={setColor} />
+      {joining === null && <ColorChoices current={color} onChoose={setColor} />}
       {joining !== null && <p className="text-sm font-semibold">{copy.willJoin(joining.name)}</p>}
       {problem !== null && (
         <p role="alert" className="text-attention text-sm font-semibold">
@@ -116,7 +126,7 @@ export function TagForm({ tag, others, onSubmit, onArchive, onCancel }: TagFormP
         <button
           type="button"
           className="text-attention ml-auto min-h-12 px-4 font-bold"
-          onClick={onArchive}
+          onClick={() => void attempt(onArchive)}
         >
           {copy.archive}
         </button>

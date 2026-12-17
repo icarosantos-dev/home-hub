@@ -41,12 +41,6 @@ function TagsContent({ householdId }: { householdId: string }) {
     .sort((a, b) => a.name_key.localeCompare(b.name_key, 'pt-BR'));
   const active = tags.filter((tag) => tag.archived_at === null);
 
-  /** Closes the form and runs the local write it asked for. */
-  function closeAnd(write: (now: Date) => Promise<void>) {
-    setEditing(null);
-    void write(new Date());
-  }
-
   return (
     <main className="flex flex-col gap-4">
       <h2 className="font-heading text-2xl font-semibold">{copy.title}</h2>
@@ -67,8 +61,14 @@ function TagsContent({ householdId }: { householdId: string }) {
         <TagForm
           tag={editing}
           others={tags.filter((tag) => tag.id !== editing.id)}
-          onSubmit={(draft) => closeAnd((now) => editTag(householdId, editing.id, draft, now))}
-          onArchive={() => closeAnd((now) => archiveTag(editing.id, now))}
+          onSubmit={async (draft) => {
+            await editTag(householdId, editing.id, draft, new Date());
+            setEditing(null);
+          }}
+          onArchive={async () => {
+            await archiveTag(editing.id, new Date());
+            setEditing(null);
+          }}
           onCancel={() => setEditing(null)}
         />
       )}

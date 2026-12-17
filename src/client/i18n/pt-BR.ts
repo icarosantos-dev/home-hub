@@ -217,6 +217,7 @@ export const ptBR = {
     reactivate: 'Reativar',
     unarchive: (name: string) => `Reativar ${name}`,
     empty: 'Nenhuma etiqueta. Elas são criadas ao digitar, no formulário de um lançamento.',
+    saveFailed: 'Não deu para salvar neste aparelho. Tente de novo.',
     problems: {
       blank: 'Dê um nome à etiqueta.',
       too_long: 'O nome pode ter até 30 caracteres.',
