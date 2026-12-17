@@ -107,6 +107,7 @@ Seed: despesas — Mercado, Moradia, Contas da casa, Transporte, Saúde, Lazer, 
 | `description`, `notes` | TEXT | 3 | opcionais |
 | `status` | TEXT | 3 | `confirmed` (padrão) ou `planned` (fase 6) |
 | `recurring_rule_id` | TEXT NULL | 6 | origem do previsto (migration 0009); gravado só na criação |
+| `confirmed_at` | TEXT NULL | 6 | quando o previsto foi confirmado como pago ou recebido (migration 0010); nulo em todo o resto |
 | `reconciled_at`, `reconciled_by` | TEXT NULL | 7 | conferência com o extrato |
 
 Regras de integridade (validadas por Zod e testadas):
@@ -176,6 +177,10 @@ Um ajuste é um **ponto de conferência**: "no fim do dia D, o saldo desta conta
 - **Previstos não entram no extrato, nos totais, nos saldos nem nas faturas:** o cliente os tira já na leitura (`useTransactions`).
 - **Pausar** (`active = 0`) e **excluir** a regra param a geração e não apagam ocorrências (exclusão é definitiva: apagá-las impediria gerar o mês de novo). Quem listar previstos (FIN-18) esconde os de regra pausada ou excluída e os que ficaram fora de `start_date`..`end_date` depois de a regra ser encurtada. **Retomar** move `start_date` para hoje, para os meses de pausa não aparecerem todos como atrasados; uma regra cujo fim já passou só retoma depois de ganhar outro `end_date`. O formulário não aceita início de mais de 12 meses atrás (erro de digitação no ano criaria centenas de atrasados).
 - **App anterior a esta tabela** (`X-Client-Schema` < 2) não recebe lançamentos `planned` no GET: ele os mostraria como gastos reais. Ao atualizar, baixa tudo de novo por causa da tabela nova (ver `06-pwa-offline.md`). `MIN_CLIENT_SCHEMA` não sobe.
+- **Contas a pagar (FIN-18, FIN-19):** a lista sai de `payables` em `src/shared/payables.ts` (atrasado: antes de hoje; vencendo: de hoje a hoje + 3 dias; a vencer: depois disso). A previsão (FIN-20) usa a mesma função. Ocorrências de regra em cartão também aparecem: só entram na fatura depois de confirmadas.
+- **Confirmar** grava no mesmo registro `status = 'confirmed'`, o que foi pago e `confirmed_at`. É o mesmo id nos dois celulares, então confirmar nos dois sem sinal dá um lançamento só. Não há "desfazer" para previsto: engano se corrige editando ou excluindo o lançamento. **Pular o mês** é excluir o previsto.
+- **`confirmed_at` ordena o lançamento no dia:** para saber se um movimento veio antes ou depois de um ajuste do mesmo dia, e para ordenar o extrato, vale `confirmed_at` quando existe e `created_at` no resto (`madeAt`). O previsto foi criado semanas antes de ser pago; pelo `created_at`, pagar depois de um ajuste de hoje não baixaria o saldo. Uma edição que não manda a coluna (app antigo) a mantém.
+- **Limites conhecidos (contas a pagar):** um app ainda não atualizado ordena por `created_at` e pode mostrar outro saldo quando pagamento e ajuste caem no mesmo dia; e pular o mês num celular sem sinal depois de o outro o ter pago apaga o pagamento, porque exclusão vence.
 - **Limites conhecidos:** mudar a frequência ou o mês de uma regra anual não remove as ocorrências já geradas nos meses antigos; e um celular offline com a versão antiga da regra pode gerar um mês com o valor antigo, corrigido na geração seguinte se a data ainda não passou.
 
 ## Lista de compras (fase 2)
