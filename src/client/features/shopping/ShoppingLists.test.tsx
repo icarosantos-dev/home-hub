@@ -24,6 +24,8 @@ function listNames(): string[] {
     .map((link) => link.getAttribute('aria-label') ?? '');
 }
 
+const FIRST_RENDER_TIMEOUT_MS = 4_000;
+
 describe('shopping lists screen', () => {
   beforeEach(async () => {
     localStorage.clear();
@@ -36,7 +38,8 @@ describe('shopping lists screen', () => {
     await seedList('Churrasco');
     renderShopping('/compras');
 
-    await screen.findByRole('link', { name: 'Mercado' });
+    // The first render of the file also pays for loading the app, which takes over a second on a busy machine.
+    await screen.findByRole('link', { name: 'Mercado' }, { timeout: FIRST_RENDER_TIMEOUT_MS });
     await screen.findByRole('link', { name: 'Farmácia' });
 
     expect(listNames()).toEqual(['Mercado', 'Farmácia', 'Churrasco', 'Viagem']);

@@ -102,6 +102,9 @@ async function countAttemptRows(): Promise<number> {
   return row?.total ?? 0;
 }
 
+/** Several password hashes in a row take more than the default 5 s on a busy machine. */
+const MANY_HASHES_TIMEOUT_MS = 30_000;
+
 describe('login service', () => {
   beforeAll(applyAllMigrations);
   beforeEach(async () => {
@@ -244,16 +247,20 @@ describe('login service', () => {
       return statements.filter((sql) => sql.trim().startsWith('SELECT'));
     }
 
-    it('SEG-05: all four failures run exactly the same reads before answering', async () => {
-      const seen: string[][] = [];
-      for (const failure of FAILURES) {
-        await resetMember();
-        seen.push(await statementsBeforeAnswer(failure));
-      }
+    it(
+      'SEG-05: all four failures run exactly the same reads before answering',
+      async () => {
+        const seen: string[][] = [];
+        for (const failure of FAILURES) {
+          await resetMember();
+          seen.push(await statementsBeforeAnswer(failure));
+        }
 
-      expect(seen[0]).toHaveLength(2);
-      for (const reads of seen) expect(reads).toEqual(seen[0]);
-    });
+        expect(seen[0]).toHaveLength(2);
+        for (const reads of seen) expect(reads).toEqual(seen[0]);
+      },
+      MANY_HASHES_TIMEOUT_MS,
+    );
 
     it.each(FAILURES)(
       'SEG-05: $name never waits for a database write before answering',
