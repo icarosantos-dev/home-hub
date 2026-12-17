@@ -235,6 +235,15 @@ describe('FIN-13: the invoices of a card', () => {
 });
 
 describe('FIN-15: the status and the payment of an invoice', () => {
+  it('names the four statuses as the requirement does', () => {
+    expect(copy.statuses).toEqual({
+      open: 'Aberta',
+      closed: 'Fechada',
+      partly_paid: 'Paga parcialmente',
+      paid: 'Paga',
+    });
+  });
+
   it.each([
     ['partly paid', 4_000, copy.statuses.partly_paid, 'R$ 40,00', 'R$ 60,00'],
     ['paid', 10_000, copy.statuses.paid, 'R$ 100,00', 'R$ 0,00'],
@@ -337,6 +346,22 @@ describe('FIN-13: fixing what is on an invoice', () => {
       expect(screen.getByRole('button', { name: copy.older })).toHaveProperty('disabled', false),
     );
     expect(screen.getByRole('region', { name: copy.current('2026-03') })).toBeTruthy();
+  });
+
+  it('keeps a purchase on its archived card when something else about it is edited', async () => {
+    await seedPurchase('Padaria', '2026-03');
+    await db.credit_cards.update(CARD, { archived_at: '2026-03-01T00:00:00.000Z' });
+    renderInvoices();
+
+    await userEvent.click(
+      await screen.findByRole('button', { name: tx.editTransaction('Padaria') }),
+    );
+    const form = screen.getByRole('dialog', { name: tx.editTitle });
+    fireEvent.change(within(form).getByLabelText(tx.amount), { target: { value: '80,00' } });
+    await userEvent.click(within(form).getByRole('button', { name: tx.save }));
+
+    await shows(copy.current('2026-03'), copy.statuses.open, 'R$ 80,00', 'R$ 0,00', 'R$ 80,00');
+    expect((await db.transactions.get('Padaria'))?.card_id).toBe(CARD);
   });
 
   it('deletes a payment from the invoice, with an undo', async () => {
