@@ -72,11 +72,12 @@ export async function keepEditedMonths(
 
 /**
  * Saves a change of a rule that says nothing new about its months (pausing, resuming), without letting generation
- * undo the corrections a person made to them (FIN-17).
+ * undo the corrections a person made to them (FIN-17). `fieldsFor` reads the rule inside the same transaction and
+ * returns what to save, or null to save nothing; a rule this device does not have is left alone.
  */
 async function changeRuleKeepingEdits(
   ruleId: string,
-  fields: Record<string, unknown>,
+  fieldsFor: (rule: RecurringRule) => Record<string, unknown> | null,
   now: Date,
   database: HomeHubDatabase,
 ): Promise<void> {
@@ -85,7 +86,10 @@ async function changeRuleKeepingEdits(
     [database.recurring_rules, database.transactions, database.outbox],
     async () => {
       const rule = await database.recurring_rules.get(ruleId);
-      const edited = rule === undefined ? [] : await editedMonthsOf([rule], database);
+      if (rule === undefined) return;
+      const fields = fieldsFor(rule as unknown as RecurringRule);
+      if (fields === null) return;
+      const edited = await editedMonthsOf([rule], database);
       await saveRecord('recurring_rules', { id: ruleId, ...fields }, now, database);
       await keepEditedMonths(edited, now, database);
     },
@@ -98,7 +102,7 @@ export async function pauseRule(
   now: Date,
   database: HomeHubDatabase = db,
 ): Promise<void> {
-  await changeRuleKeepingEdits(ruleId, { active: 0 }, now, database);
+  await changeRuleKeepingEdits(ruleId, () => ({ active: 0 }), now, database);
 }
 
 /**
@@ -111,11 +115,17 @@ export async function resumeRule(
   now: Date,
   database: HomeHubDatabase = db,
 ): Promise<void> {
-  const stored = (await database.recurring_rules.get(ruleId)) as unknown as RecurringRule;
   const today = todayInTimeZone(now, timeZone);
-  const startDate = stored.start_date > today ? stored.start_date : today;
-  if (stored.end_date !== null && stored.end_date < startDate) return;
-  await changeRuleKeepingEdits(ruleId, { active: 1, start_date: startDate }, now, database);
+  await changeRuleKeepingEdits(
+    ruleId,
+    (stored) => {
+      const startDate = stored.start_date > today ? stored.start_date : today;
+      const ended = stored.end_date !== null && stored.end_date < startDate;
+      return ended ? null : { active: 1, start_date: startDate };
+    },
+    now,
+    database,
+  );
 }
 
 /** Deletes a recurring rule. What it already generated stays (FIN-16). */

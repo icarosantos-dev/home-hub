@@ -319,6 +319,48 @@ describe('FIN-17: planned occurrences on the device', () => {
     expect((await phoneA.transactions.get(april))?.amount_cents).toBe(13_742);
   });
 
+  it('pausing a rule alone does not undo a correction either', async () => {
+    const ruleId = await ruleOnPhoneA();
+    const april = occurrenceId(ruleId, '2026-04');
+    await saveRecord('transactions', { id: april, amount_cents: 13_742 }, LATER, phoneA);
+
+    await pauseRule(ruleId, new Date(LATER.getTime() + 60_000), phoneA);
+    await resumeRule(ruleId, TIME_ZONE, NOW, phoneA);
+    await ensure(phoneA, new Date(LATER.getTime() + 120_000));
+
+    expect((await phoneA.transactions.get(april))?.amount_cents).toBe(13_742);
+  });
+
+  it('pausing and resuming does not bring back a month a person deleted', async () => {
+    const ruleId = await ruleOnPhoneA();
+    const april = occurrenceId(ruleId, '2026-04');
+    await deleteRecord('transactions', april, LATER, phoneA);
+    const resumedAt = new Date(LATER.getTime() + 120_000);
+
+    await pauseRule(ruleId, new Date(LATER.getTime() + 60_000), phoneA);
+    await resumeRule(ruleId, TIME_ZONE, resumedAt, phoneA);
+    await ensure(phoneA, resumedAt);
+
+    expect((await phoneA.transactions.get(april))?.deleted_at).toBeTruthy();
+  });
+
+  it('pausing re-saves nothing but what a person had edited', async () => {
+    const ruleId = await ruleOnPhoneA();
+    const april = occurrenceId(ruleId, '2026-04');
+    await saveRecord('transactions', { id: april, amount_cents: 13_742 }, LATER, phoneA);
+    await phoneA.outbox.clear();
+
+    await pauseRule(ruleId, new Date(LATER.getTime() + 60_000), phoneA);
+
+    expect((await phoneA.outbox.toArray()).map((entry) => entry.recordId)).toEqual([ruleId, april]);
+  });
+
+  it('resuming a rule this phone does not have does nothing', async () => {
+    await resumeRule('gone', TIME_ZONE, NOW, phoneA);
+
+    expect(await phoneA.outbox.count()).toBe(0);
+  });
+
   it('a deleted rule generates nothing new', async () => {
     const ruleId = await ruleOnPhoneA();
     await removeRule(ruleId, NOW, phoneA);
