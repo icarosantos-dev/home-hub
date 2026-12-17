@@ -11,3 +11,4 @@ Formato: contexto, decisão, alternativas, consequências. Status: `Proposta` �
 | [0005](0005-api-hono-drizzle.md) | API com Hono + Drizzle + Zod | Aceita |
 | [0006](0006-test-first-e-mutacao.md) | Test first, CI/CD e testes de mutação | Aceita |
 | [0007](0007-floorplan.md) | Floorplan para visualizar integrações | Aceita |
+| [0008](0008-graficos-em-svg-proprio.md) | Gráficos em SVG próprio, sem biblioteca | Aceita |

@@ -83,14 +83,15 @@ Objetivo: um "olá mundo" em produção com o pipeline funcionando. Sem funciona
 **Pronto quando:** a fatura do app bate com a do banco em pelo menos um ciclo completo. A conferência depende de uso real e corre em paralelo à fase 6.
 - **Verificação (2026-12-17):** testes E2E das faturas e do parcelamento com dois aparelhos a 360 px passam; mutação de `src/shared` em 95,9% (meta 80%); Floorplan refeito sem achados altos ou médios. Os dois blocos testados no celular pelo dono em 2026-12-17; fase dada por concluída pelo dono no mesmo dia, com a conferência contra o banco ainda em aberto.
 
-## Fase 6 — Previsão e contas a pagar (F3) (atual)
+## Fase 6 — Previsão e contas a pagar (F3) (código entregue; aguarda conferência com um mês de uso real)
 - [x] Recorrentes previstos com geração idempotente que nunca sobrescreve edição humana (FIN-16, FIN-17): tela de Recorrentes e geração no aparelho (migration 0009, só adiciona); os previstos só aparecem a partir do próximo bloco. Teste no celular pendente
 - [x] Contas a pagar e receitas previstas (FIN-18, FIN-19): lista por status, confirmação com valor e data reais e pular o mês (migration 0010, `confirmed_at`, só adiciona). Teste no celular pendente
 - [x] Previsão do fim do mês e alertas no app (FIN-20, FIN-21): só no app, sem servidor e sem migration. Teste no celular pendente; a fase fecha depois de a previsão ser conferida num mês de uso real
 **Pronto quando:** as contas fixas do mês aparecem sozinhas e a previsão do fim do mês fica a poucos reais do real.
 
-## Fase 7 — Relatórios e conferência (F4)
-- [ ] Gastos por categoria, evolução mensal, totais por etiqueta (FIN-23..25)
+## Fase 7 — Relatórios e conferência (F4) (atual)
+Começada em 2026-12-17 a pedido do dono, em paralelo à conferência da fase 6.
+- [x] Gastos por categoria, evolução mensal, totais por etiqueta (FIN-23..25): só no app, sem servidor e sem migration. Teste no celular pendente
 - [ ] Conferência detalhada com o extrato (FIN-22), por último: pode ser cortada se o ajuste rápido (FIN-08) bastar
 - [ ] Revisar a lista de ideias futuras com o dono
 
@@ -112,6 +113,6 @@ Riscos encerrados na revisão de 2026-12-05: R-01 (Stryker com o pool de Workers
 | ID | Decisão | Prazo | Recomendação atual |
 |---|---|---|---|
 | D-01 | ESLint + Prettier ou Biome | **Decidido** (2026-12-05) | ESLint (flat config) + Prettier: cobre com plugins prontos todas as regras de `10-convencoes.md` (complexidade, imports entre camadas, SQL e `innerHTML` proibidos, `console` só em `logEvent`, comentário obrigatório em funções); o Biome exigiria plugins GritQL escritos à mão |
-| D-02 | Biblioteca de gráficos | Fase 7 (o painel da fase 3 não precisa de gráfico) | SVG próprio para barras/rosca simples; lib < 30 KB só se precisar |
+| D-02 | Biblioteca de gráficos | **Decidido** (2026-12-17) | Nenhuma: barras em SVG próprio (ADR-0008) |
 | D-03 | Visual dos dois temas | **Decidido** (2026-12-05) | `tema-a` Rosa (claro) e `tema-b` Grafite (escuro), mesmo layout; ver `08-temas-e-ui.md` |
 | D-04 | Domínio | **Decidido** | Usar um subdomínio do domínio que o dono já tem na Cloudflare (Workers Custom Domain, HTTPS automático, sem custo extra). Sem ambiente de preview: teste no celular via túnel temporário (`pnpm dev:phone`). Domínio configurado no painel da Cloudflare, fora do repositório e fora dos logs. |

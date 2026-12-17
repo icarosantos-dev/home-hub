@@ -83,7 +83,7 @@ Etapas (ver `09-roadmap.md`): **F1** básico + cartão mínimo e pagamento de fa
 - **FIN-22 Conferência detalhada.** Por conta e período, marcar lançamentos como "conferido com o extrato"; a tela mostra saldo do app, saldo informado do banco e a diferença até zerar.
 - **FIN-23 Gastos por categoria** no mês (gráfico + lista), com toque para ver os lançamentos.
 - **FIN-24 Evolução mensal:** receitas, despesas e resultado dos últimos 12 meses; gasto por categoria ao longo dos meses.
-- **FIN-25 Totais por etiqueta:** quanto foi gasto em cada etiqueta, em qualquer período.
+- **FIN-25 Totais por etiqueta:** quanto foi gasto em cada etiqueta, em qualquer período (um intervalo de meses inteiros, começando nos últimos 12). Um gasto com duas etiquetas conta nas duas.
 
 ### Ideias futuras (finanças)
 Orçamento/limite por categoria; notificações no celular (contas e afazeres vencendo); importar extrato do banco (OFX/CSV) com sugestão de categoria e detecção de duplicados; anexar comprovante; metas de economia; notificações push de vencimento.
