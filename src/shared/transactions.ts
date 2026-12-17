@@ -52,6 +52,8 @@ export interface Transaction {
   installment_number?: number | null;
   /** How many installments the purchase was split in. */
   installment_count?: number | null;
+  /** The recurring rule a transaction was generated from; null or absent on one a person typed (FIN-17). */
+  recurring_rule_id?: string | null;
   description: string | null;
   status: TransactionStatus;
   /** JSON array of tag ids, as stored (FIN-07); read it with `parseTagIds`. */
