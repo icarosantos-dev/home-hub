@@ -1,3 +1,4 @@
+import type { Transaction } from '../../../shared/transactions';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { tagId } from '../../../shared/tags';
 import { HomeHubDatabase } from '../../lib/db/database';
@@ -104,7 +105,14 @@ describe('FIN-07: tags saved with a transaction', () => {
     await createTransaction(draft(['Viagem']), HOUSEHOLD, NOW, database);
     const [created] = await database.transactions.toArray();
 
-    await editTransaction(created?.id ?? '', draft(['Reforma']), HOUSEHOLD, LATER, database);
+    await editTransaction(
+      created as unknown as Transaction,
+      draft(['Reforma']),
+      'this',
+      HOUSEHOLD,
+      LATER,
+      database,
+    );
 
     const [edited] = await database.transactions.toArray();
     expect(edited?.tag_ids).toBe(JSON.stringify([WORKS]));
@@ -115,8 +123,9 @@ describe('FIN-07: tags saved with a transaction', () => {
     const [created] = await database.transactions.toArray();
 
     await editTransaction(
-      created?.id ?? '',
+      created as unknown as Transaction,
       draft(['Reforma'], ['archived-tag', WORKS]),
+      'this',
       HOUSEHOLD,
       LATER,
       database,

@@ -10,6 +10,21 @@ import type {
 
 type Table = (typeof SYNC_TABLES)[number];
 
+/** Columns the Worker writes only when a row is created, so an update keeps what the row had (FIN-14). */
+const WRITE_ONCE_COLUMNS = ['installment_group_id', 'installment_number', 'installment_count'];
+
+/** The write-once columns a stored row has, to lay over an update of it. */
+function writeOnceColumnsOf(existing: ServerRow | undefined): Record<string, unknown> {
+  if (existing === undefined) return {};
+  const stored = existing as unknown as Record<string, unknown>;
+  return Object.fromEntries(
+    WRITE_ONCE_COLUMNS.filter((column) => column in stored).map((column) => [
+      column,
+      stored[column],
+    ]),
+  );
+}
+
 /**
  * A small stand-in for the Worker's /api/sync, with the same rules that matter to the client: a counter, an epoch,
  * "the most recent edit wins", deletes that are final, and pages cut by sequence number. It lets tests play
@@ -129,6 +144,7 @@ export class FakeSyncServer {
       this.counter += 1;
       rows.set(recordId, {
         ...structuredClone(record),
+        ...writeOnceColumnsOf(existing),
         id: recordId,
         household_id: 'h1',
         deleted_at: null,
