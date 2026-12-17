@@ -66,6 +66,7 @@ Etapas (ver `09-roadmap.md`): **F1** básico + cartão mínimo e pagamento de fa
   - Aceite: a regra de fechamento é uma função pura testada nos limites (compra no dia do fechamento, meses de 28–31 dias, virada de ano).
 - **FIN-14 Parcelamento.** Ao lançar uma compra parcelada (N vezes), o app cria N parcelas; **cada parcela conta como despesa no seu mês** e entra na fatura correspondente. Exibição "3/10". Editar/excluir oferece "só esta parcela" ou "esta e as próximas".
   - Aceite: a soma das parcelas é igual ao total; a diferença de centavos vai na primeira parcela.
+  - Vale para compra no cartão, de 2 a 48 vezes. O que "esta e as próximas" altera está em `04-modelo-de-dados.md` › Parcelamento.
 - **FIN-15 Pagamento da fatura (fase 3).** Registrar pagamento (total ou parcial) a partir de uma conta, escolhendo a fatura (a lista mostra as que ainda têm saldo), a conta (a do cartão vem preenchida), o valor (vem o que falta), a data e quem pagou. Valor maior que o que falta é aceito, só com um aviso. É uma movimentação conta → cartão: reduz o saldo da conta, **não** é despesa (as compras já foram contadas). Fatura mostra status: aberta, fechada, paga, paga parcialmente.
 
 ### F3 — Previsão e contas a pagar (fase 6)
