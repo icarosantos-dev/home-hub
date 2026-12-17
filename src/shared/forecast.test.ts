@@ -137,6 +137,25 @@ describe('FIN-20: the forecast for the end of the month', () => {
   });
 });
 
+describe('FIN-20: what is planned for an account put away', () => {
+  const putAway: Account = { ...account, id: 'old', archived_at: '2026-03-01T00:00:00.000Z' };
+
+  it.each([
+    ['an income', income({ account_id: 'old', amount_cents: 500_000 })],
+    ['a bill', bill({ account_id: 'old' })],
+  ])('does not count %s, because that account is not in the balance', (_what, transaction) => {
+    const forecast = monthForecast({
+      accounts: [account, putAway],
+      transactions: [transaction],
+      rules,
+      today: TODAY,
+      timeZone: TIME_ZONE,
+    });
+
+    expect(forecast.totalCents).toBe(100_000);
+  });
+});
+
 describe('FIN-20: the invoices due in the month', () => {
   it.each([
     ['nothing paid yet', [purchase('2026-03', { amount_cents: 30_000 })], 30_000],
@@ -159,6 +178,12 @@ describe('FIN-20: the invoices due in the month', () => {
     ],
   ])('an invoice %s counts %s', (_what, transactions, expected) => {
     expect(forecastOf(transactions).invoicesCents).toBe(expected);
+  });
+
+  it('a payment scheduled for next month takes nothing off what this month still owes', () => {
+    const transactions = [purchase('2026-03'), payment('2026-03', { date: '2026-04-02' })];
+
+    expect(forecastOf(transactions)).toMatchObject({ invoicesCents: 10_000, totalCents: 90_000 });
   });
 
   it('a card paid beyond its total takes nothing off another card', () => {

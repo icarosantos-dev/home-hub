@@ -185,7 +185,7 @@ Um ajuste é um **ponto de conferência**: "no fim do dia D, o saldo desta conta
   2. o que os lançamentos **confirmados com data de amanhã ao fim do mês** farão nesse saldo (sem esta parcela, um pagamento de fatura agendado abateria a fatura sem sair do saldo);
   3. mais as receitas previstas **datadas no mês** (uma receita atrasada de mês anterior não é dada como certa);
   4. menos as despesas previstas pagas por conta até o fim do mês, **com as atrasadas** (as do mês que vem, já geradas, ficam de fora);
-  5. menos o que falta nas faturas com vencimento no mês, cartão a cartão e nunca abaixo de zero, contando as ocorrências previstas em cartão daquele mês de fatura (a tela do cartão continua mostrando só as confirmadas). Fatura de mês anterior sem pagamento não entra.
+  5. menos o que falta nas faturas com vencimento no mês, cartão a cartão e nunca abaixo de zero, contando as ocorrências previstas em cartão daquele mês de fatura (a tela do cartão continua mostrando só as confirmadas). Um pagamento de fatura com data depois do fim do mês não abate. Fatura de mês anterior sem pagamento não entra. Previstos de conta arquivada não entram nas parcelas 3 e 4, porque a conta não está no saldo.
   
   O número só aparece depois do primeiro download completo e com alguma conta ativa.
 - **Alertas (FIN-21):** contam as **despesas** previstas atrasadas ou vencendo (`countAttention`); receitas não. Aparecem no número da aba Finanças e no bloco "Contas a pagar" de Finanças e do Início.

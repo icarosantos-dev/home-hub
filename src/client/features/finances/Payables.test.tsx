@@ -224,6 +224,37 @@ describe('contas a pagar', () => {
     );
   });
 
+  it('FIN-13, FIN-18: a subscription on a card starts with the date it was charged, so it stays on its invoice', async () => {
+    const card = '0192f0a0-0000-7000-8000-0000000000d1';
+    await db.credit_cards.put({
+      ...STAMPS,
+      id: card,
+      name: 'Cartão',
+      closing_day: 8,
+      due_day: 20,
+      payment_account_id: ACCOUNT,
+      limit_cents: null,
+      color: null,
+      sort_order: 0,
+      archived_at: null,
+    });
+    await seedPlanned('subscription', '2026-03-05', { card_id: card, invoice_month: '2026-03' });
+    renderAt();
+    const form = await openBill(copy.confirmItem('Internet', '05/03/2026'));
+
+    expect(within(form).getByLabelText<HTMLInputElement>(ptBR.transactions.date).value).toBe(
+      '2026-03-05',
+    );
+    await userEvent.click(within(form).getByRole('button', { name: copy.pay }));
+
+    await waitFor(async () =>
+      expect(await db.transactions.get('subscription')).toMatchObject({
+        status: 'confirmed',
+        invoice_month: '2026-03',
+      }),
+    );
+  });
+
   it('FIN-19: an income is confirmed as received', async () => {
     await seedRule(PAY_RULE, { kind: 'income', description: 'Salário', category_id: SALARY });
     await seedPlanned('pay', '2026-03-10', {

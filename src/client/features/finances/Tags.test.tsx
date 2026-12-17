@@ -291,7 +291,8 @@ describe('FIN-07: tags on the transaction form', () => {
 
     const row = await screen.findByRole('button', { name: copy.editTransaction('Feira') });
 
-    expect(within(row).getByText('Viagem')).toBeTruthy();
+    // The tags are read apart from the transactions; once one shows, the absence of the other means something.
+    expect(await within(row).findByText('Viagem')).toBeTruthy();
     expect(within(row).queryByText('Antiga')).toBeNull();
   });
 
