@@ -90,7 +90,7 @@ function recordOf(occurrence: PlannedOccurrence) {
  * Whether a person changed this occurrence after the rule was last changed. Such a change is newer than anything the
  * rule says, so generation leaves it alone.
  */
-function editedSinceTheRule(stored: LocalRecord, rule: LocalRecord): boolean {
+export function editedSinceTheRule(stored: LocalRecord, rule: LocalRecord): boolean {
   return (
     stored.client_updated_at !== GENERATED_CLIENT_UPDATED_AT &&
     stored.client_updated_at >= rule.client_updated_at

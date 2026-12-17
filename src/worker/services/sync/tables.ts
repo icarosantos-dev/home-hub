@@ -85,8 +85,9 @@ WHERE credit_cards.household_id = ? AND credit_cards.deleted_at IS NULL
   AND excluded.client_updated_at > credit_cards.client_updated_at`;
 
 /**
- * Upserts a tag. The name and its key are fixed at creation (the id comes from the key), so only the color and the
- * archive date change; typing an archived tag again clears the date (FIN-07).
+ * Upserts a tag. The key is fixed at creation (the id comes from it), so the name only changes to another spelling of
+ * the same key (case or accents); the color and the archive date change freely, and typing an archived tag again
+ * clears the date (FIN-07).
  */
 export const UPSERT_TAG_SQL = `
 INSERT INTO tags (id, household_id, created_by, created_at, updated_at, server_seq,
@@ -94,7 +95,8 @@ INSERT INTO tags (id, household_id, created_by, created_at, updated_at, server_s
 VALUES (?, ?, ?, ?, ?, ${NEXT_SEQ}, ?, ?, NULL, ?, ?, ?, ?)
 ON CONFLICT(id) DO UPDATE SET updated_at = excluded.updated_at, server_seq = excluded.server_seq,
   updated_by = excluded.updated_by, client_updated_at = excluded.client_updated_at,
-  color = excluded.color, archived_at = excluded.archived_at
+  color = excluded.color, archived_at = excluded.archived_at,
+  name = CASE WHEN excluded.name_key = tags.name_key THEN excluded.name ELSE tags.name END
 WHERE tags.household_id = ? AND tags.deleted_at IS NULL
   AND excluded.client_updated_at > tags.client_updated_at`;
 

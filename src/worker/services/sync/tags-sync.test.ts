@@ -83,6 +83,24 @@ describe('tags in the sync', () => {
     });
   });
 
+  it.each(['VIAGEM', 'Viágem'])(
+    'FIN-07: a correction of case or accents, which keeps the key, changes the name to %s',
+    async (name) => {
+      const { results } = await apply([
+        tagUpsert(10, TRIP, { name, client_updated_at: '2026-01-01T11:30:00.000Z' }),
+      ]);
+
+      expect(results[0]?.status).toBe('applied');
+      expect(await rowOf('tags', id(TRIP))).toMatchObject({ name, name_key: 'viagem' });
+    },
+  );
+
+  it("SEG-06: a correction of the name never reaches another household's tag", async () => {
+    await apply([tagUpsert(10, OTHER_HOUSEHOLD_TAG, { name: 'VIAGEM', client_updated_at: LATER })]);
+
+    expect(await rowOf('tags', id(OTHER_HOUSEHOLD_TAG))).toMatchObject({ name: 'Viagem' });
+  });
+
   it('FIN-07: typing an archived tag again brings it back with the same id', async () => {
     await apply([tagUpsert(10, TRIP, { archived_at: LATER, client_updated_at: LATER })]);
 
