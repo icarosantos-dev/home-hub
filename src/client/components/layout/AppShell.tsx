@@ -3,12 +3,10 @@ import { ptBR } from '../../i18n/pt-BR';
 import type { IconName } from '../../theme/contract';
 import { Icon } from '../../theme/Icon';
 import { useAuth } from '../../features/auth/AuthProvider';
-import {
-  CHORES_BADGE_DESCRIPTION_ID,
-  ChoresTabBadge,
-} from '../../features/chores/components/ChoresTabBadge';
 import { useAttentionCount } from '../../features/chores/useChores';
+import { useBillAttention } from '../../features/finances/hooks/useBills';
 import { SyncIndicator } from '../../features/sync/SyncIndicator';
+import { badgeDescriptionId, TabBadge, type TabAttention } from './TabBadge';
 
 interface Tab {
   to: string;
@@ -25,8 +23,8 @@ const TABS: readonly Tab[] = [
 
 interface TabLinkProps {
   tab: Tab;
-  /** How many things behind this tab ask for attention; 0 shows no number. */
-  attention: number;
+  /** What behind this tab asks for attention, if anything. */
+  attention: TabAttention | undefined;
 }
 
 /** One tab of the bottom navigation, with a number over its icon when something is waiting (AF-06). */
@@ -35,7 +33,7 @@ function TabLink({ tab, attention }: TabLinkProps) {
     <NavLink
       to={tab.to}
       end={tab.to === '/'}
-      aria-describedby={attention > 0 ? CHORES_BADGE_DESCRIPTION_ID : undefined}
+      aria-describedby={attention === undefined ? undefined : badgeDescriptionId(attention)}
       className={({ isActive }) =>
         `relative flex min-h-14 min-w-16 flex-col items-center justify-center gap-0.5 rounded-full px-3 text-xs font-bold ${
           isActive ? 'bg-icon-bg text-accent' : 'text-muted'
@@ -44,21 +42,40 @@ function TabLink({ tab, attention }: TabLinkProps) {
     >
       <Icon name={tab.icon} className="size-6" />
       {tab.label}
-      {attention > 0 && <ChoresTabBadge count={attention} />}
+      {attention !== undefined && <TabBadge attention={attention} />}
     </NavLink>
   );
 }
 
-/** The floating bottom navigation; Afazeres carries how many chores are overdue or for today (AF-06). */
+/** What each tab has waiting, by icon; a tab with nothing waiting is left out. */
+function useTabAttention(timeZone: string): Partial<Record<IconName, TabAttention>> {
+  const chores = useAttentionCount(timeZone) ?? 0;
+  const bills = useBillAttention(timeZone) ?? { overdue: 0, dueSoon: 0 };
+  const billCount = bills.overdue + bills.dueSoon;
+  return {
+    ...(chores > 0 && {
+      chores: { name: 'chores', count: chores, description: ptBR.chores.attention(chores) },
+    }),
+    ...(billCount > 0 && {
+      finances: {
+        name: 'finances',
+        count: billCount,
+        description: ptBR.payables.attention(bills.overdue, bills.dueSoon),
+      },
+    }),
+  };
+}
+
+/** The floating bottom navigation; Finanças and Afazeres carry how many bills and chores are waiting (FIN-21, AF-06). */
 function TabBar({ timeZone }: { timeZone: string }) {
-  const choresWaiting = useAttentionCount(timeZone) ?? 0;
+  const attention = useTabAttention(timeZone);
   return (
     <nav
       aria-label={ptBR.nav.label}
       className="bg-surface shadow-card rounded-card fixed inset-x-3 bottom-3 mx-auto flex max-w-md justify-around p-2"
     >
       {TABS.map((tab) => (
-        <TabLink key={tab.to} tab={tab} attention={tab.icon === 'chores' ? choresWaiting : 0} />
+        <TabLink key={tab.to} tab={tab} attention={attention[tab.icon]} />
       ))}
     </nav>
   );

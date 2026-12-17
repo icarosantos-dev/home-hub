@@ -6,6 +6,8 @@ import { useFirstSyncDone } from '../../hooks/useFirstSyncDone';
 import { ptBR } from '../../i18n/pt-BR';
 import { useAuth } from '../auth/AuthProvider';
 import { useAttentionCount, useChoresDownloaded } from '../chores/useChores';
+import { BillsLink } from '../finances/components/BillsLink';
+import { ForecastCard } from '../finances/components/ForecastCard';
 import { MonthSummaryCard } from '../finances/components/MonthSummaryCard';
 import { useAccounts } from '../finances/hooks/useAccounts';
 import { useTransactions } from '../finances/hooks/useTransactions';
@@ -27,8 +29,10 @@ function FinancesBlock({ timeZone }: { timeZone: string }) {
     );
   }
   return (
-    <div className="flex flex-col gap-1">
+    <div className="flex flex-col gap-4">
       <MonthSummaryCard transactions={transactions} timeZone={timeZone} />
+      <ForecastCard timeZone={timeZone} />
+      <BillsLink timeZone={timeZone} />
       <Link to="/financas" className="text-accent flex min-h-12 items-center self-end font-bold">
         {ptBR.home.seeFinances}
       </Link>

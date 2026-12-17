@@ -51,3 +51,18 @@ export function payables(
     .sort((a, b) => (a.date === b.date ? a.id.localeCompare(b.id) : a.date.localeCompare(b.date)))
     .map((transaction) => ({ transaction, status: statusOf(transaction.date, today) }));
 }
+
+/** How many bills ask for attention (FIN-21). */
+export interface BillAttention {
+  overdue: number;
+  dueSoon: number;
+}
+
+/** Counts the expenses that are overdue or due soon; an income that is late is not a bill to pay (FIN-21). */
+export function countAttention(items: readonly Payable[]): BillAttention {
+  const bills = items.filter((item) => item.transaction.kind === 'expense');
+  return {
+    overdue: bills.filter((item) => item.status === 'overdue').length,
+    dueSoon: bills.filter((item) => item.status === 'due_soon').length,
+  };
+}

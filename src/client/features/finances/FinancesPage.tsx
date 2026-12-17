@@ -4,7 +4,9 @@ import type { MeResponse } from '../../../shared/types/me';
 import { ptBR } from '../../i18n/pt-BR';
 import { useAuth } from '../auth/AuthProvider';
 import { AccountsSection } from './components/AccountsSection';
+import { BillsLink } from './components/BillsLink';
 import { CardsSection } from './components/CardsSection';
+import { ForecastCard } from './components/ForecastCard';
 import { MonthSummaryCard } from './components/MonthSummaryCard';
 import { TransactionsSection } from './components/TransactionsSection';
 import { useAccounts } from './hooks/useAccounts';
@@ -30,6 +32,8 @@ function FinancesScreen({ me }: { me: MeResponse }) {
       {hasExistingAccounts(accounts ?? []) && transactions !== undefined && (
         <MonthSummaryCard transactions={transactions} timeZone={me.household.timezone} />
       )}
+      <ForecastCard timeZone={me.household.timezone} />
+      <BillsLink timeZone={me.household.timezone} />
       <AccountsSection
         accounts={accounts}
         transactions={transactions ?? []}
@@ -52,9 +56,6 @@ function FinancesScreen({ me }: { me: MeResponse }) {
         me={me}
         view={view}
       />
-      <Link to="/financas/a-pagar" className="text-accent flex min-h-12 items-center font-bold">
-        {ptBR.payables.title}
-      </Link>
       <Link to="/financas/recorrentes" className="text-accent flex min-h-12 items-center font-bold">
         {ptBR.recurring.title}
       </Link>

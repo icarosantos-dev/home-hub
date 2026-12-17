@@ -199,6 +199,15 @@ export const ptBR = {
     beforeOpening: (openingDate: string) =>
       `Essa data é anterior à abertura da conta (${openingDate}). Use uma data a partir daí.`,
   },
+  forecast: {
+    title: 'Previsão do fim do mês',
+    balance: 'Saldo hoje',
+    scheduled: 'Já lançado até o fim do mês',
+    income: 'A receber',
+    bills: 'Contas a pagar',
+    invoices: 'Faturas do mês',
+    total: 'Deve sobrar',
+  },
   payables: {
     title: 'Contas a pagar',
     empty: 'Nada a pagar nem a receber. As contas fixas cadastradas em Recorrentes aparecem aqui.',
@@ -216,6 +225,13 @@ export const ptBR = {
     receive: 'Recebi',
     skip: 'Pular este mês',
     skipped: 'Mês pulado',
+    attention: (overdue: number, dueSoon: number) => {
+      const parts = [
+        overdue > 0 && `${overdue} ${overdue === 1 ? 'atrasada' : 'atrasadas'}`,
+        dueSoon > 0 && `${dueSoon} vencendo`,
+      ].filter((part) => part !== false);
+      return parts.length === 0 ? 'Nada vencendo nos próximos dias' : parts.join(', ');
+    },
     notSaved: 'Nada foi alterado: esta conta já tinha sido confirmada ou pulada.',
     saveFailed: 'Não foi possível salvar. Tente de novo.',
   },
