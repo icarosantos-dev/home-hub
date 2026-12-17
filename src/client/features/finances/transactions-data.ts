@@ -74,7 +74,7 @@ async function ensureTags(
 }
 
 /** Runs `write` with the ids of the draft's tags, all in one local transaction, so a half-saved one never reaches the outbox. */
-async function withTags(
+export async function withTags(
   draft: TransactionDraft,
   householdId: string,
   now: Date,
@@ -93,7 +93,7 @@ async function withTags(
 }
 
 /** The columns of the transaction table a draft fills, without what only guides the save. */
-function columnsOf(draft: TransactionDraft) {
+export function columnsOf(draft: TransactionDraft) {
   return {
     kind: draft.kind,
     amount_cents: draft.amount_cents,

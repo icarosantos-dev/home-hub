@@ -8,7 +8,7 @@ const DAYS_IN_A_WEEK = 7;
 const MONTHS_IN_A_YEAR = 12;
 
 /** The calendar date `days` after `date`. Counted in UTC, where every day has the same length. */
-function addDays(date: string, days: number): string {
+export function addDays(date: string, days: number): string {
   const moved = new Date(`${date}T00:00:00.000Z`);
   moved.setUTCDate(moved.getUTCDate() + days);
   return moved.toISOString().slice(0, 'YYYY-MM-DD'.length);
