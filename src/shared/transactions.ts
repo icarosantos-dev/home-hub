@@ -59,13 +59,23 @@ export interface Transaction {
   /** JSON array of tag ids, as stored (FIN-07); read it with `parseTagIds`. */
   tag_ids?: string;
   created_at: string;
+  /** When a planned transaction was marked as paid or received; null or absent on anything else (FIN-18). */
+  confirmed_at?: string | null;
   deleted_at?: string | null;
+}
+
+/**
+ * When a transaction became a real movement: a planned one is generated weeks before it is paid, so for it this is the
+ * moment it was confirmed. It is what orders movements of the same day, among themselves and against an adjustment.
+ */
+export function madeAt(transaction: Pick<Transaction, 'created_at' | 'confirmed_at'>): string {
+  return transaction.confirmed_at ?? transaction.created_at;
 }
 
 /** Newest first: by date, then by when it was made, then by id so the order never flickers. */
 function newestFirst(a: Transaction, b: Transaction): number {
   if (a.date !== b.date) return a.date < b.date ? 1 : -1;
-  if (a.created_at !== b.created_at) return a.created_at < b.created_at ? 1 : -1;
+  if (madeAt(a) !== madeAt(b)) return madeAt(a) < madeAt(b) ? 1 : -1;
   return a.id < b.id ? -1 : 1;
 }
 
@@ -76,7 +86,7 @@ export function transactionsNewestFirst(transactions: readonly Transaction[]): T
 
 /** The one made last first; the same moment is settled by the id, so the answer never depends on the input order. */
 function madeLastFirst(a: Transaction, b: Transaction): number {
-  if (a.created_at !== b.created_at) return a.created_at < b.created_at ? 1 : -1;
+  if (madeAt(a) !== madeAt(b)) return madeAt(a) < madeAt(b) ? 1 : -1;
   return a.id < b.id ? -1 : 1;
 }
 

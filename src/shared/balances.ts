@@ -1,6 +1,6 @@
 import { activeAccounts, type Account } from './accounts';
 import { todayInTimeZone } from './date';
-import { ADJUSTMENT_KIND, isCardPurchase, type Transaction } from './transactions';
+import { ADJUSTMENT_KIND, isCardPurchase, madeAt, type Transaction } from './transactions';
 
 /**
  * What a transaction does to one account: negative when money leaves it, positive when it arrives. A card purchase
@@ -20,12 +20,12 @@ function effectOnAccount(transaction: Transaction, accountId: string): number {
 type BalanceAccount = Pick<Account, 'id' | 'opening_balance_cents' | 'opening_date'>;
 
 /** Where a record stands in time: its day, then when it was made, then its id so a tie never depends on input order. */
-type Position = Pick<Transaction, 'date' | 'created_at' | 'id'>;
+type Position = Pick<Transaction, 'date' | 'created_at' | 'confirmed_at' | 'id'>;
 
 /** Whether `a` comes before `b`. A record does not come before itself. */
 function comesBefore(a: Position, b: Position): boolean {
   if (a.date !== b.date) return a.date < b.date;
-  if (a.created_at !== b.created_at) return a.created_at < b.created_at;
+  if (madeAt(a) !== madeAt(b)) return madeAt(a) < madeAt(b);
   return a.id < b.id;
 }
 

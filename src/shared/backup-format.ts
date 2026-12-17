@@ -85,6 +85,7 @@ const COLUMNS_ADDED_LATER: Partial<Record<SyncTable, Record<string, string | num
     installment_number: null,
     installment_count: null,
     recurring_rule_id: null,
+    confirmed_at: null,
   },
 };
 
