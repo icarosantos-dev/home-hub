@@ -216,6 +216,8 @@ export const ptBR = {
     receive: 'Recebi',
     skip: 'Pular este mês',
     skipped: 'Mês pulado',
+    notSaved: 'Nada foi alterado: esta conta já tinha sido confirmada ou pulada.',
+    saveFailed: 'Não foi possível salvar. Tente de novo.',
   },
   recurring: {
     title: 'Recorrentes',

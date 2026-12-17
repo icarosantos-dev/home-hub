@@ -333,6 +333,29 @@ describe('recurring rules in the sync', () => {
       });
     });
 
+    it('is written over the month still planned even when that was rewritten later, by a phone that edited the rule', async () => {
+      await apply([occurrence(12, { amount_cents: 12000, client_updated_at: LATER })]);
+
+      const { results } = await apply([occurrence(13, { ...paid, amount_cents: 10990 })]);
+
+      expect(results[0]?.status).toBe('applied');
+      expect(await rowOf('transactions', MARCH)).toMatchObject({
+        status: 'confirmed',
+        amount_cents: 10990,
+        confirmed_at: PAID_AT,
+      });
+    });
+
+    it('an older edit that does not say when it was paid still loses to the month rewritten later', async () => {
+      await apply([occurrence(12, { amount_cents: 12000, client_updated_at: LATER })]);
+
+      const { results } = await apply([
+        occurrence(13, { status: 'confirmed', client_updated_at: EARLIER }),
+      ]);
+
+      expect(results[0]?.status).toBe('ignored');
+    });
+
     it.each([
       ['on a transaction that is still planned', occurrence(12, { confirmed_at: PAID_AT })],
       ['on a transaction no rule generated', transactionUpsert(12, 50, { confirmed_at: PAID_AT })],

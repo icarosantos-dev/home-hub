@@ -107,7 +107,9 @@ WHERE tags.household_id = ? AND tags.deleted_at IS NULL
  * installment never leaves its card: an edit that would move it to an account writes nothing (FIN-14). The recurring
  * rule is written only on creation too, and a confirmed transaction never goes back to planned: a phone that rewrites
  * an occurrence after its rule changed must not undo a payment the other phone confirmed (FIN-17). When it was
- * confirmed is kept if an edit does not say it, since an app from before the column edits without it (FIN-18).
+ * confirmed is kept if an edit does not say it, since an app from before the column edits without it. A confirmation
+ * is written over the month still planned whatever the clocks say: the planned row may have been rewritten after the
+ * payment by a phone that had not seen it, and a payment must not lose to an estimate (FIN-18).
  */
 export const UPSERT_TRANSACTION_SQL = `
 INSERT INTO transactions (id, household_id, created_by, created_at, updated_at, server_seq,
@@ -140,7 +142,8 @@ WHERE transactions.household_id = ? AND transactions.deleted_at IS NULL
   AND transactions.kind != 'adjustment' AND excluded.kind != 'adjustment'
   AND (transactions.installment_group_id IS NULL OR excluded.card_id IS NOT NULL)
   AND (transactions.status = 'planned' OR excluded.status = 'confirmed')
-  AND excluded.client_updated_at > transactions.client_updated_at`;
+  AND (excluded.client_updated_at > transactions.client_updated_at
+    OR (transactions.status = 'planned' AND excluded.confirmed_at IS NOT NULL))`;
 
 /**
  * Upserts a recurring rule. Its references are checked like a transaction's (SEG-06), and its kind is fixed at

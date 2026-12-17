@@ -6,7 +6,7 @@ import { HomeHubDatabase } from '../../lib/db/database';
 import { deleteRecord } from '../../lib/db/outbox';
 import { syncOnce } from '../../lib/sync/sync-engine';
 import { FakeSyncServer } from '../../test/fake-sync-server';
-import { confirmPlanned } from './payables-data';
+import { confirmPlanned, skipPlanned } from './payables-data';
 import { createRule, editRule, ensureOccurrences, type RuleDraft } from './recurring-data';
 import type { TransactionDraft } from './transactions-data';
 
@@ -127,6 +127,42 @@ describe('FIN-18: paying a planned bill', () => {
     await sync(phoneA);
 
     expect(await phoneA.transactions.get(march)).toMatchObject({ status: 'confirmed' });
+  });
+
+  it('stays paid when the other phone rewrote the month after the payment and synced first', async () => {
+    await pay(phoneA, 10_990, LATER);
+    const [rule] = await phoneB.recurring_rules.toArray();
+    await editRule(rule?.id ?? '', { ...RULE, amount_cents: 12_000 }, LATEST, phoneB);
+    await ensureOccurrences(TIME_ZONE, LATEST, phoneB);
+    await sync(phoneB);
+    await sync(phoneA);
+    await sync(phoneB);
+
+    const payment = { status: 'confirmed', amount_cents: 10_990 };
+    expect(await phoneA.transactions.get(march)).toMatchObject(payment);
+    expect(await phoneB.transactions.get(march)).toMatchObject(payment);
+  });
+
+  it('skipping deletes the month while it is still planned', async () => {
+    expect(await skipPlanned(march, LATER, phoneA)).toHaveLength(1);
+
+    expect((await phoneA.transactions.get(march))?.deleted_at).toBeTruthy();
+  });
+
+  it('skipping does nothing to a month that was paid meanwhile', async () => {
+    await pay(phoneA, 10_990, LATER);
+
+    expect(await skipPlanned(march, LATEST, phoneA)).toEqual([]);
+
+    expect((await phoneA.transactions.get(march))?.deleted_at ?? null).toBeNull();
+  });
+
+  it('FIN-07: a confirmation that saves nothing creates no tag either', async () => {
+    await pay(phoneA, 10_990, LATER);
+
+    await confirmPlanned(march, { ...paid(1), tag_names: ['viagem'] }, 'h1', LATEST, phoneA);
+
+    expect(await phoneA.tags.count()).toBe(0);
   });
 
   it('does nothing when it was already paid, so a form left open does not overwrite the payment', async () => {

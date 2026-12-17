@@ -21,10 +21,14 @@ function statusOf(date: string, today: string): PayableStatus {
   return date <= addDays(today, DUE_SOON_DAYS) ? 'due_soon' : 'upcoming';
 }
 
-/** Whether a rule still stands behind an occurrence on a date: it exists, is not paused and its period has the date. */
+/**
+ * Whether a rule still stands behind an occurrence on a date: it exists, is not paused and has not ended before the
+ * date. The start of the period is not checked, because resuming a rule moves it, and a bill from before the pause is
+ * still owed.
+ */
 function stillExpected(rule: RecurringRule | undefined, date: string): boolean {
   if (rule === undefined || (rule.deleted_at ?? null) !== null || rule.active === 0) return false;
-  return date >= rule.start_date && (rule.end_date === null || date <= rule.end_date);
+  return rule.end_date === null || date <= rule.end_date;
 }
 
 /**

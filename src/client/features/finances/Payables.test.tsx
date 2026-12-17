@@ -4,7 +4,8 @@ import { MemoryRouter } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { App } from '../../app/App';
 import { ptBR } from '../../i18n/pt-BR';
-import { db } from '../../lib/db/database';
+import { SYNC_TABLES } from '../../../shared/schemas/sync';
+import { CURSOR_TABLES_KEY, db } from '../../lib/db/database';
 import { ME_REPLY, mockApi } from '../../test/mock-api';
 import { resetLocalDatabase } from '../../test/reset-local-db';
 
@@ -110,6 +111,7 @@ describe('contas a pagar', () => {
       { ...category, id: HOUSING, name: 'Moradia', kind: 'expense', icon: 'other' },
       { ...category, id: SALARY, name: 'Salário', kind: 'income', icon: 'salary' },
     ]);
+    await db.meta.put({ key: CURSOR_TABLES_KEY, value: [...SYNC_TABLES] });
     await seedRule(RULE);
   });
   afterEach(() => {
@@ -129,6 +131,36 @@ describe('contas a pagar', () => {
     renderAt();
 
     expect(await screen.findByText(copy.empty)).toBeTruthy();
+  });
+
+  it('FIN-18: does not say there is nothing to pay before this phone has downloaded the bills', async () => {
+    await db.meta.delete(CURSOR_TABLES_KEY);
+    renderAt();
+
+    expect(await screen.findByRole('heading', { name: copy.title })).toBeTruthy();
+    await new Promise((resolve) => setTimeout(resolve, 100));
+    expect(screen.queryByText(copy.empty)).toBeNull();
+  });
+
+  it('FIN-18: an overdue bill starts with the date of today, when the money is leaving', async () => {
+    await seedPlanned('bill', '2026-02-10');
+    renderAt();
+    const form = await openBill(copy.confirmItem('Internet', '10/02/2026'));
+
+    expect(within(form).getByLabelText<HTMLInputElement>(ptBR.transactions.date).value).toBe(
+      '2026-03-10',
+    );
+  });
+
+  it('FIN-18: says so when the bill was paid on the other phone while the form was open', async () => {
+    await seedPlanned('bill', '2026-03-10');
+    renderAt();
+    const form = await openBill();
+    await db.transactions.update('bill', { status: 'confirmed' });
+
+    await userEvent.click(within(form).getByRole('button', { name: copy.pay }));
+
+    expect(await screen.findByText(copy.notSaved)).toBeTruthy();
   });
 
   it('FIN-18: groups the bills into overdue, due within three days and later', async () => {
