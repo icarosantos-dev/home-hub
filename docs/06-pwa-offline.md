@@ -36,6 +36,7 @@ O app fica em cache no celular e pode ficar dias sem atualizar, enquanto o servi
 - **Migrations só adicionam**: novas tabelas e novas colunas opcionais (ou com valor padrão). Nunca renomear nem apagar coluna ou tabela; o que ficar sem uso continua lá. Assim um app um pouco antigo continua funcionando.
 - `MIN_CLIENT_SCHEMA` só sobe quando uma mudança realmente quebraria o app antigo (ex.: campo novo obrigatório).
 
+- **Versão 2 (fase 6):** o app passa a conhecer lançamentos previstos. O servidor continua aceitando a versão 1 e só deixa de mandar os `planned` para ela (`04-modelo-de-dados.md` › Previstos), então ninguém é obrigado a atualizar.
 - **Tabela nova num app já em uso:** o app antigo ignora a tabela que não conhece, mas avança o cursor por cima das linhas dela. Por isso o cliente guarda no `meta` quais tabelas o cursor cobre (`cursorTables`, só as que o servidor mandou) e, se faltar alguma das que ele conhece, baixa tudo de novo desde o zero. A `outbox` não é tocada. **Limite aceito:** com o servidor revertido para uma versão que ainda não tem a tabela, o app baixa tudo a cada sync até o próximo deploy (pouco dado, um lar só).
 
 ## Edições simultâneas

@@ -106,7 +106,7 @@ Seed: despesas — Mercado, Moradia, Contas da casa, Transporte, Saúde, Lazer, 
 | `member_id` | TEXT | 3 | quem pagou / recebeu |
 | `description`, `notes` | TEXT | 3 | opcionais |
 | `status` | TEXT | 3 | `confirmed` (padrão) ou `planned` (fase 6) |
-| `recurring_rule_id` | TEXT NULL | 6 | origem do previsto |
+| `recurring_rule_id` | TEXT NULL | 6 | origem do previsto (migration 0009); gravado só na criação |
 | `reconciled_at`, `reconciled_by` | TEXT NULL | 7 | conferência com o extrato |
 
 Regras de integridade (validadas por Zod e testadas):
@@ -115,7 +115,7 @@ Regras de integridade (validadas por Zod e testadas):
 - `adjustment`: `account_id` e `reported_balance_cents` obrigatórios; `amount_cents` = 0, `tag_ids` = `[]`; sem categoria, conta de destino, cartão ou fatura.
 - `transfer`: `account_id` ≠ `to_account_id`, ambos obrigatórios, sem categoria.
 - `card_payment`: `account_id` (de onde sai) + `card_id` + `invoice_month`, sem categoria; reduz o saldo da conta e não é despesa.
-- **Nesta versão** o contrato do sync aceita `expense`, `income`, `transfer`, `card_payment` e `adjustment` (sem migration: as colunas existem desde a 0004), e `status = 'confirmed'`; `tag_ids` aceita etiquetas desde a migration 0006 (ver **tags**). `invoice_month` vai de 2000-01 a 2100-12. A coluna `invoice_corrected` e a tabela `credit_cards` vieram na migration 0005, que só adiciona; um backup anterior a ela restaura com `credit_cards` vazia e `invoice_corrected = 0`. `date` vai de 2000-01-01 a 2100-12-31 e `amount_cents` de 1 a `MAX_AMOUNT_CENTS` (0 em `adjustment`).
+- **Nesta versão** o contrato do sync aceita `expense`, `income`, `transfer`, `card_payment` e `adjustment` (sem migration: as colunas existem desde a 0004), e `status` `confirmed` ou `planned` (ver **Previstos**); `tag_ids` aceita etiquetas desde a migration 0006 (ver **tags**). `invoice_month` vai de 2000-01 a 2100-12. A coluna `invoice_corrected` e a tabela `credit_cards` vieram na migration 0005, que só adiciona; um backup anterior a ela restaura com `credit_cards` vazia e `invoice_corrected = 0`. `date` vai de 2000-01-01 a 2100-12-31 e `amount_cents` de 1 a `MAX_AMOUNT_CENTS` (0 em `adjustment`).
 - **Referências conferidas no próprio SQL do upsert (SEG-06):** `account_id` e `to_account_id` são contas do lar, `card_id` é cartão do lar, `category_id` é categoria do lar **do mesmo `kind` do lançamento** e `member_id` é membro do lar. Uma referência fora disso não grava nada e a resposta é `rejected` (`REFERENCE_NOT_FOUND`) sem `current`, para não revelar o que existe em outro lar. Conta, cartão e categoria **arquivados continuam aceitos**: o outro celular pode tê-las arquivado enquanto este estava offline.
 - **Excluir é de verdade** (soft delete, `deleted_at`), com "desfazer" por 5 segundos (a exclusão só sai da `outbox` depois da janela). Uma edição feita offline depois da exclusão volta `ignored` e não ressuscita o lançamento.
 - Totais do painel (receitas/despesas) consideram só `income` e `expense` confirmados; `transfer`, `card_payment` e `adjustment` nunca entram neles.
@@ -168,8 +168,15 @@ Um ajuste é um **ponto de conferência**: "no fim do dia D, o saldo desta conta
 - Ocorrências viram `transactions` com `status = 'planned'` e `recurring_rule_id`.
 - **Idempotência offline:** o `id` da ocorrência é determinístico (UUID v5 de `rule_id + YYYY-MM`). Se os dois celulares gerarem a mesma ocorrência offline, é o mesmo registro e o sync faz upsert sem duplicar.
 - **A geração nunca vence uma edição humana:** a ocorrência gerada sai com `client_updated_at` fixo (`GENERATED_CLIENT_UPDATED_AT = '1970-01-01T00:00:00Z'`). Assim, se um membro já confirmou ou editou a ocorrência, a versão gerada depois pelo outro celular é `ignored`. O gerador também não cria localmente uma ocorrência que já exista no banco local. Teste obrigatório: A confirma, B (offline) gera depois, os dois sincronizam, a confirmação permanece.
-- Geração no cliente ao sincronizar (até 2 meses à frente). Sem necessidade de Cron Trigger.
-- Editar a regra altera só ocorrências futuras ainda previstas.
+- Geração no cliente ao terminar uma sincronização que já incluiu `recurring_rules` e `transactions`. Sem necessidade de Cron Trigger. Regras puras em `src/shared/recurring.ts`; gravações em `src/client/features/finances/recurring-data.ts`.
+- **Janela:** uma ocorrência por data da regra entre `start_date` e hoje (no fuso do lar) + 2 meses, sem passar de `end_date`. Um celular que ficou meses fechado gera as que faltaram, porque continuam por pagar. Dia que não existe no mês vira o último dia dele, e os meses seguintes voltam ao dia da regra (31/01 → 28/02 → 31/03).
+- **Editar a regra** altera só ocorrências ainda previstas e com data de hoje em diante, na mesma geração: a ocorrência do mês é reescrita com o que a regra diz agora. O mês da fatura só é recalculado se a data ou o cartão mudaram (FIN-13).
+- **Confirmado nunca volta a previsto:** o upsert de `transactions` não grava `planned` por cima de `confirmed`, no próprio SQL. Sem isso, um celular que reescreve a ocorrência depois de uma edição da regra desfaria o pagamento confirmado no outro. `recurring_rule_id` é gravado só na criação.
+- Só despesa e receita com `recurring_rule_id` podem ser `planned`.
+- **Previstos não entram no extrato, nos totais, nos saldos nem nas faturas:** o cliente os tira já na leitura (`useTransactions`).
+- **Pausar** (`active = 0`) e **excluir** a regra param a geração e não apagam ocorrências (exclusão é definitiva: apagá-las impediria gerar o mês de novo). Quem listar previstos (FIN-18) esconde os de regra pausada ou excluída. **Retomar** move `start_date` para hoje, para os meses de pausa não aparecerem todos como atrasados.
+- **App anterior a esta tabela** (`X-Client-Schema` < 2) não recebe lançamentos `planned` no GET: ele os mostraria como gastos reais. Ao atualizar, baixa tudo de novo por causa da tabela nova (ver `06-pwa-offline.md`). `MIN_CLIENT_SCHEMA` não sobe.
+- **Limites conhecidos:** mudar a frequência ou o mês de uma regra anual não remove as ocorrências já geradas nos meses antigos; e um celular offline com a versão antiga da regra pode gerar um mês com o valor antigo, corrigido na geração seguinte se a data ainda não passou.
 
 ## Lista de compras (fase 2)
 **shopping_lists** — comuns + `name`, `kind` (`fixed` | `custom`), `fixed_key` (`market` | `pharmacy` | NULL).

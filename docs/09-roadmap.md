@@ -84,7 +84,7 @@ Objetivo: um "olá mundo" em produção com o pipeline funcionando. Sem funciona
 - **Verificação (2026-12-17):** testes E2E das faturas e do parcelamento com dois aparelhos a 360 px passam; mutação de `src/shared` em 95,9% (meta 80%); Floorplan refeito sem achados altos ou médios. Os dois blocos testados no celular pelo dono em 2026-12-17; fase dada por concluída pelo dono no mesmo dia, com a conferência contra o banco ainda em aberto.
 
 ## Fase 6 — Previsão e contas a pagar (F3) (atual)
-- [ ] Recorrentes previstos com geração idempotente que nunca sobrescreve edição humana (FIN-16, FIN-17)
+- [x] Recorrentes previstos com geração idempotente que nunca sobrescreve edição humana (FIN-16, FIN-17): tela de Recorrentes e geração no aparelho (migration 0009, só adiciona); os previstos só aparecem a partir do próximo bloco. Teste no celular pendente
 - [ ] Contas a pagar e receitas previstas (FIN-18, FIN-19)
 - [ ] Previsão do fim do mês e alertas no app (FIN-20, FIN-21)
 **Pronto quando:** as contas fixas do mês aparecem sozinhas e a previsão do fim do mês fica a poucos reais do real.
