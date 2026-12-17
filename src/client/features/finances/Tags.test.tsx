@@ -301,7 +301,9 @@ describe('FIN-07: tags on the transaction form', () => {
     await seedTransaction([TRIP]);
     renderFinances();
 
-    const row = await screen.findByRole('button', { name: copy.editTransaction('Feira') });
+    // The transaction and the tags load in separate reads, so wait for the tag itself.
+    await screen.findByText('<img src=x onerror=alert(1)>');
+    const row = screen.getByRole('button', { name: copy.editTransaction('Feira') });
 
     expect(row.querySelector('img')).toBeNull();
     expect(row.textContent).toContain('<img src=x onerror=alert(1)>');
