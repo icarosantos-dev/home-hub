@@ -305,6 +305,20 @@ describe('FIN-17: planned occurrences on the device', () => {
     expect((await phoneA.transactions.get(april))?.amount_cents).toBe(12_000);
   });
 
+  it('pausing and resuming a rule does not undo a correction a person made to a month', async () => {
+    const ruleId = await ruleOnPhoneA();
+    const april = occurrenceId(ruleId, '2026-04');
+    await saveRecord('transactions', { id: april, amount_cents: 13_742 }, LATER, phoneA);
+    const pausedAt = new Date(LATER.getTime() + 60_000);
+    const resumedAt = new Date(LATER.getTime() + 120_000);
+
+    await pauseRule(ruleId, pausedAt, phoneA);
+    await resumeRule(ruleId, TIME_ZONE, resumedAt, phoneA);
+    await ensure(phoneA, resumedAt);
+
+    expect((await phoneA.transactions.get(april))?.amount_cents).toBe(13_742);
+  });
+
   it('a deleted rule generates nothing new', async () => {
     const ruleId = await ruleOnPhoneA();
     await removeRule(ruleId, NOW, phoneA);
