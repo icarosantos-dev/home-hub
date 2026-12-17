@@ -1,3 +1,4 @@
+import { useEffect, useRef } from 'react';
 import { activeAccounts } from '../../../../shared/accounts';
 import { cleanName } from '../../../../shared/names';
 import { tagId, tagKey } from '../../../../shared/tags';
@@ -33,6 +34,18 @@ function afterEdit(
   return { ...transaction, ...columns, tag_ids: JSON.stringify([...named, ...kept]) };
 }
 
+/** Scrolls to the statement once it has rows, when a link brought the person here to read it (FIN-23). */
+function useScrollToStatement(wanted: boolean) {
+  const section = useRef<HTMLElement>(null);
+  useEffect(() => {
+    const element = section.current;
+    // jsdom has no layout and no `scrollIntoView`.
+    if (!wanted || element === null || !('scrollIntoView' in element)) return;
+    element.scrollIntoView();
+  }, [wanted]);
+  return section;
+}
+
 /** The statement of a month and the form to register, edit and delete transactions, with the button to add one (FIN-02..05, FIN-09). */
 export function TransactionsSection(props: TransactionsSectionProps) {
   const copy = ptBR.transactions;
@@ -42,6 +55,7 @@ export function TransactionsSection(props: TransactionsSectionProps) {
   const editor = useTransactionEditor(props, showSaved);
   const days = statementDays(transactions, month, filters);
   const hasTransactions = transactions.some((each) => (each.deleted_at ?? null) === null);
+  const section = useScrollToStatement(view.openedFromLink && hasTransactions);
   const monthIsEmpty = statementDays(transactions, month, NO_FILTERS).length === 0;
 
   /**
@@ -61,7 +75,7 @@ export function TransactionsSection(props: TransactionsSectionProps) {
 
   const hasAccount = activeAccounts(accounts).length > 0;
   return (
-    <section className="flex flex-col gap-4">
+    <section ref={section} className="flex flex-col gap-4">
       {!hasAccount && <p className="text-muted">{copy.needAccount}</p>}
       {hasAccount && !hasTransactions && <p className="text-muted">{copy.empty}</p>}
       {hasTransactions && (

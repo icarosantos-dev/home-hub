@@ -12,6 +12,12 @@ import { DefaultCategoriesKeeper } from '../features/finances/DefaultCategoriesK
 import { PlannedKeeper } from '../features/finances/PlannedKeeper';
 import { PayablesPage } from '../features/finances/PayablesPage';
 import { RecurringPage } from '../features/finances/RecurringPage';
+import {
+  CategoriesReportPage,
+  EvolutionReportPage,
+  ReportsLayout,
+  TagsReportPage,
+} from '../features/finances/insights/ReportsLayout';
 import { FinancesPage } from '../features/finances/FinancesPage';
 import { InvoicesPage } from '../features/finances/InvoicesPage';
 import { HomePage } from '../features/home/HomePage';
@@ -86,6 +92,11 @@ function Screens({ appName, defaultThemeId }: AppProps) {
             <Route path="financas" element={<FinancesPage />} />
             <Route path="financas/a-pagar" element={<PayablesPage />} />
             <Route path="financas/recorrentes" element={<RecurringPage />} />
+            <Route path="financas/relatorios" element={<ReportsLayout />}>
+              <Route index element={<CategoriesReportPage />} />
+              <Route path="evolucao" element={<EvolutionReportPage />} />
+              <Route path="etiquetas" element={<TagsReportPage />} />
+            </Route>
             <Route path="financas/cartoes/:cardId" element={<InvoicesPage />} />
             <Route path="compras" element={<ShoppingPage />} />
             <Route path="compras/:listId" element={<ShoppingListPage />} />
