@@ -180,6 +180,15 @@ Um ajuste é um **ponto de conferência**: "no fim do dia D, o saldo desta conta
 - **Contas a pagar (FIN-18, FIN-19):** a lista sai de `payables` em `src/shared/payables.ts` (atrasado: antes de hoje; vencendo: de hoje a hoje + 3 dias; a vencer: depois disso). A previsão (FIN-20) usa a mesma função. Ocorrências de regra em cartão também aparecem: só entram na fatura depois de confirmadas.
 - **Confirmar** grava no mesmo registro `status = 'confirmed'`, o que foi pago e `confirmed_at`. É o mesmo id nos dois celulares, então confirmar nos dois sem sinal dá um lançamento só. **A confirmação vale sobre o previsto qualquer que seja o `client_updated_at`** (exceção ao "vence a edição mais recente", no SQL do upsert): o previsto pode ter sido reescrito depois do pagamento por um celular que ainda não o tinha visto. Não há "desfazer" para previsto: engano se corrige editando ou excluindo o lançamento. **Pular o mês** é excluir o previsto.
 - **`confirmed_at` ordena o lançamento no dia:** para saber se um movimento veio antes ou depois de um ajuste do mesmo dia, e para ordenar o extrato, vale `confirmed_at` quando existe e `created_at` no resto (`madeAt`). O previsto foi criado semanas antes de ser pago; pelo `created_at`, pagar depois de um ajuste de hoje não baixaria o saldo. Uma edição que não manda a coluna (app antigo) a mantém.
+- **Previsão do fim do mês (FIN-20):** `monthForecast` em `src/shared/forecast.ts`, só no app, sem servidor. São cinco parcelas, e a tela mostra as que não são zero:
+  1. saldo de hoje das contas ativas (o mesmo da seção de contas);
+  2. o que os lançamentos **confirmados com data de amanhã ao fim do mês** farão nesse saldo (sem esta parcela, um pagamento de fatura agendado abateria a fatura sem sair do saldo);
+  3. mais as receitas previstas **datadas no mês** (uma receita atrasada de mês anterior não é dada como certa);
+  4. menos as despesas previstas pagas por conta até o fim do mês, **com as atrasadas** (as do mês que vem, já geradas, ficam de fora);
+  5. menos o que falta nas faturas com vencimento no mês, cartão a cartão e nunca abaixo de zero, contando as ocorrências previstas em cartão daquele mês de fatura (a tela do cartão continua mostrando só as confirmadas). Fatura de mês anterior sem pagamento não entra.
+  
+  O número só aparece depois do primeiro download completo e com alguma conta ativa.
+- **Alertas (FIN-21):** contam as **despesas** previstas atrasadas ou vencendo (`countAttention`); receitas não. Aparecem no número da aba Finanças e no bloco "Contas a pagar" de Finanças e do Início.
 - **Limites conhecidos (contas a pagar):** um app ainda não atualizado ordena por `created_at` e pode mostrar outro saldo quando pagamento e ajuste caem no mesmo dia; e pular o mês num celular sem sinal depois de o outro o ter pago apaga o pagamento, porque exclusão vence.
 - **Limites conhecidos:** mudar a frequência ou o mês de uma regra anual não remove as ocorrências já geradas nos meses antigos; e um celular offline com a versão antiga da regra pode gerar um mês com o valor antigo, corrigido na geração seguinte se a data ainda não passou.
 
