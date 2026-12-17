@@ -77,12 +77,13 @@ Objetivo: um "olá mundo" em produção com o pipeline funcionando. Sem funciona
 **Pronto quando:** os dois usam a lista para lembrar um ao outro, e os afazeres repetidos reaparecem sozinhos.
 - **Verificação (2026-12-16):** testes E2E dos afazeres com dois aparelhos a 360 px passam; mutação de `src/shared` em 96,0% (meta 80%); Floorplan refeito sem achados altos ou médios. Os dois blocos testados no celular pelo dono em 2026-12-16; fase dada por concluída pelo dono no mesmo dia.
 
-## Fase 5 — Faturas e parcelas (F2) (atual)
-- [x] Tela da fatura: atual, próxima e anteriores, com status (FIN-13, FIN-15), só no app (sem servidor e sem migration). Teste no celular pendente: o dono deixou para depois em 2026-12-16
-- [x] Parcelamento (FIN-14): compra no cartão em 2 a 48 vezes, "3/10" no extrato e na fatura, editar e excluir só esta parcela ou esta e as próximas (migration 0008, só adiciona). Teste no celular pendente
-**Pronto quando:** a fatura do app bate com a do banco em pelo menos um ciclo completo.
+## Fase 5 — Faturas e parcelas (F2) (concluída em 2026-12-17)
+- [x] Tela da fatura: atual, próxima e anteriores, com status (FIN-13, FIN-15), só no app (sem servidor e sem migration). Teste no celular feito pelo dono em 2026-12-17, sem problemas
+- [x] Parcelamento (FIN-14): compra no cartão em 2 a 48 vezes, "3/10" no extrato e na fatura, editar e excluir só esta parcela ou esta e as próximas (migration 0008, só adiciona). Teste no celular feito pelo dono em 2026-12-17, no app em produção, sem problemas
+**Pronto quando:** a fatura do app bate com a do banco em pelo menos um ciclo completo. A conferência depende de uso real e corre em paralelo à fase 6.
+- **Verificação (2026-12-17):** testes E2E das faturas e do parcelamento com dois aparelhos a 360 px passam; mutação de `src/shared` em 95,9% (meta 80%); Floorplan refeito sem achados altos ou médios. Os dois blocos testados no celular pelo dono em 2026-12-17; fase dada por concluída pelo dono no mesmo dia, com a conferência contra o banco ainda em aberto.
 
-## Fase 6 — Previsão e contas a pagar (F3)
+## Fase 6 — Previsão e contas a pagar (F3) (atual)
 - [ ] Recorrentes previstos com geração idempotente que nunca sobrescreve edição humana (FIN-16, FIN-17)
 - [ ] Contas a pagar e receitas previstas (FIN-18, FIN-19)
 - [ ] Previsão do fim do mês e alertas no app (FIN-20, FIN-21)

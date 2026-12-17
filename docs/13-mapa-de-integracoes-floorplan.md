@@ -25,6 +25,7 @@ O Floorplan tem uma checagem de erros comuns de segurança. Rodar ao fechar cada
 - **Fase 2b (2026-12-09):** 0 altos, 0 médios e 1 baixo (o mesmo falso positivo do `GET /api/sync`) sobre 220 arquivos e 8 rotas. A 2b não criou rotas: as telas de compras só leem e gravam o banco local, e o sync é o mesmo da 2a.
 - **Fase 3 (2026-12-16):** 0 altos, 0 médios e 2 baixos sobre 321 arquivos e 8 rotas. Um é o mesmo falso positivo do `GET /api/sync`; o outro é um arquivo sem uso, `src/client/theme/themes/category-icons.ts` (os ícones de categoria vivem em cada tema), a remover com o acordo do dono. A fase não criou rotas.
 - **Fase 4 (2026-12-16):** 0 altos, 0 médios e 1 baixo (o mesmo falso positivo do `GET /api/sync`) sobre 338 arquivos e 8 rotas. A fase não criou rotas na API: afazeres passam pelo sync.
+- **Fase 5 (2026-12-17):** 0 altos, 0 médios e 1 baixo (o mesmo falso positivo do `GET /api/sync`) sobre 352 arquivos e 8 rotas. A fase não criou rotas na API: as parcelas passam pelo sync.
 
 ## O que fica no repositório
 - O Floorplan cria a pasta `floorplan/` (`index.html`, `architecture.json`, `descriptions/`), que **se ignora no git**. Ela não é commitada: o mapa é de uso local e é gerado de novo a partir do código.
