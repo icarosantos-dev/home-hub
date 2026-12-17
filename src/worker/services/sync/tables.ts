@@ -106,15 +106,16 @@ WHERE tags.household_id = ? AND tags.deleted_at IS NULL
  * before they existed edits an installment without sending them, which must not clear them. For the same reason an
  * installment never leaves its card: an edit that would move it to an account writes nothing (FIN-14). The recurring
  * rule is written only on creation too, and a confirmed transaction never goes back to planned: a phone that rewrites
- * an occurrence after its rule changed must not undo a payment the other phone confirmed (FIN-17).
+ * an occurrence after its rule changed must not undo a payment the other phone confirmed (FIN-17). When it was
+ * confirmed is kept if an edit does not say it, since an app from before the column edits without it (FIN-18).
  */
 export const UPSERT_TRANSACTION_SQL = `
 INSERT INTO transactions (id, household_id, created_by, created_at, updated_at, server_seq,
   updated_by, client_updated_at, deleted_at, kind, amount_cents, reported_balance_cents, date,
   account_id, to_account_id, card_id, invoice_month, invoice_corrected, installment_group_id,
   installment_number, installment_count, category_id, tag_ids, member_id, description, notes, status,
-  recurring_rule_id)
-SELECT ?, ?, ?, ?, ?, ${NEXT_SEQ}, ?, ?, NULL, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?
+  recurring_rule_id, confirmed_at)
+SELECT ?, ?, ?, ?, ?, ${NEXT_SEQ}, ?, ?, NULL, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?
 WHERE EXISTS (SELECT 1 FROM accounts WHERE id = ? AND household_id = ?)
   AND (? IS NULL OR EXISTS (SELECT 1 FROM accounts WHERE id = ? AND household_id = ?))
   AND (? IS NULL OR EXISTS (SELECT 1 FROM credit_cards WHERE id = ? AND household_id = ?))
@@ -133,7 +134,8 @@ ON CONFLICT(id) DO UPDATE SET updated_at = excluded.updated_at, server_seq = exc
   card_id = excluded.card_id, invoice_month = excluded.invoice_month,
   invoice_corrected = excluded.invoice_corrected,
   category_id = excluded.category_id, tag_ids = excluded.tag_ids, member_id = excluded.member_id,
-  description = excluded.description, notes = excluded.notes, status = excluded.status
+  description = excluded.description, notes = excluded.notes, status = excluded.status,
+  confirmed_at = COALESCE(excluded.confirmed_at, transactions.confirmed_at)
 WHERE transactions.household_id = ? AND transactions.deleted_at IS NULL
   AND transactions.kind != 'adjustment' AND excluded.kind != 'adjustment'
   AND (transactions.installment_group_id IS NULL OR excluded.card_id IS NOT NULL)

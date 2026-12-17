@@ -303,6 +303,47 @@ describe('recurring rules in the sync', () => {
     });
   });
 
+  describe('FIN-18: when a planned transaction was paid', () => {
+    const PAID_AT = '2026-01-01T10:30:00.000Z';
+    const paid = { status: 'confirmed', confirmed_at: PAID_AT, client_updated_at: EARLIER };
+
+    beforeEach(async () => {
+      await apply([ruleUpsert(10, RULE), occurrence(11)]);
+    });
+
+    it('is stored and sent back', async () => {
+      await apply([occurrence(12, paid)]);
+
+      expect((await readChanges(env.DB, 'h1', 0)).changes.transactions).toMatchObject([
+        { status: 'confirmed', confirmed_at: PAID_AT },
+      ]);
+    });
+
+    it('is kept when an app that does not know the column edits the transaction', async () => {
+      await apply([occurrence(12, paid)]);
+
+      const { results } = await apply([
+        occurrence(13, { status: 'confirmed', amount_cents: 11000, client_updated_at: LATER }),
+      ]);
+
+      expect(results[0]?.status).toBe('applied');
+      expect(await rowOf('transactions', MARCH)).toMatchObject({
+        amount_cents: 11000,
+        confirmed_at: PAID_AT,
+      });
+    });
+
+    it.each([
+      ['on a transaction that is still planned', occurrence(12, { confirmed_at: PAID_AT })],
+      ['on a transaction no rule generated', transactionUpsert(12, 50, { confirmed_at: PAID_AT })],
+      ['that is not a time', occurrence(12, { ...paid, confirmed_at: 'ontem' })],
+    ])('SEG-02: is refused %s', async (_what, mutation) => {
+      const { results } = await apply([mutation]);
+
+      expect(results[0]).toMatchObject({ status: 'rejected', error: { code: 'VALIDATION_ERROR' } });
+    });
+  });
+
   describe('FIN-17: an app from before planned transactions', () => {
     beforeEach(async () => {
       await apply([ruleUpsert(10, RULE), occurrence(11), transactionUpsert(12, 50)]);

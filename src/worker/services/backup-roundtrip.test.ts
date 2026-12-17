@@ -158,6 +158,9 @@ async function seed(): Promise<void> {
        '2026-01-01T00:00:00.000Z', NULL, 'ch1', 'u2', '2026-03-10T15:00:00.000Z', '2026-03-10', NULL)`,
   ).run();
   await env.DB.prepare(
+    "UPDATE transactions SET recurring_rule_id = 'r1', confirmed_at = '2026-02-20T09:30:00.000Z' WHERE id = 't1'",
+  ).run();
+  await env.DB.prepare(
     `INSERT INTO recurring_rules (id, household_id, created_by, created_at, updated_at, server_seq,
        updated_by, client_updated_at, deleted_at, kind, description, amount_cents, category_id,
        account_id, card_id, member_id, tag_ids, frequency, day_of_month, month_of_year, start_date,

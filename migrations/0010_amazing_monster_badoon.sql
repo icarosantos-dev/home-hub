@@ -1,0 +1,1 @@
+ALTER TABLE `transactions` ADD `confirmed_at` text;

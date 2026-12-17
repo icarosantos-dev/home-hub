@@ -465,6 +465,7 @@ function transactionUpsertStatements(
         record.notes,
         record.status,
         record.recurring_rule_id,
+        record.confirmed_at,
         record.account_id,
         householdId,
         record.to_account_id,

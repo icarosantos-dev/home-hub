@@ -214,6 +214,7 @@ export const transactions = sqliteTable(
     notes: text('notes'),
     status: text('status').notNull().default('confirmed'),
     recurringRuleId: text('recurring_rule_id'),
+    confirmedAt: text('confirmed_at'),
   },
   (table) => [
     index('transactions_sync_idx').on(table.householdId, table.serverSeq),
