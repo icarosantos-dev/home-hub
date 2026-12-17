@@ -79,7 +79,7 @@ Objetivo: um "olá mundo" em produção com o pipeline funcionando. Sem funciona
 
 ## Fase 5 — Faturas e parcelas (F2) (atual)
 - [x] Tela da fatura: atual, próxima e anteriores, com status (FIN-13, FIN-15), só no app (sem servidor e sem migration). Teste no celular pendente: o dono deixou para depois em 2026-12-16
-- [ ] Parcelamento (FIN-14)
+- [x] Parcelamento (FIN-14): compra no cartão em 2 a 48 vezes, "3/10" no extrato e na fatura, editar e excluir só esta parcela ou esta e as próximas (migration 0008, só adiciona). Teste no celular pendente
 **Pronto quando:** a fatura do app bate com a do banco em pelo menos um ciclo completo.
 
 ## Fase 6 — Previsão e contas a pagar (F3)
