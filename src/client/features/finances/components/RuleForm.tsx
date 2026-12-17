@@ -18,10 +18,18 @@ interface RuleFormProps {
   cards: readonly Card[];
   categories: readonly Category[];
   members: readonly MemberView[];
+  /** The oldest start date accepted, so a mistyped year does not create years of overdue bills. */
+  earliestStart: string;
   onSubmit: (draft: RuleDraft) => void;
   onCancel: () => void;
   /** Present when editing: the kind then stays as it was, and the rule can be paused or resumed, and deleted. */
-  editing?: { paused: boolean; onTogglePause: () => void; onDelete: () => void };
+  editing?: {
+    paused: boolean;
+    /** True for a paused rule whose end has passed: it needs a new end before it can be resumed. */
+    ended: boolean;
+    onTogglePause: () => void;
+    onDelete: () => void;
+  };
 }
 
 const FIELD_CLASS = 'bg-bg border-line min-h-12 w-full rounded-2xl border px-4';
@@ -107,13 +115,15 @@ function EditingActions({ editing }: { editing: NonNullable<RuleFormProps['editi
   return (
     <div className="flex flex-col items-start gap-1">
       <div className="flex w-full flex-wrap items-center gap-3">
-        <button
-          type="button"
-          className="text-accent min-h-12 px-2 font-bold"
-          onClick={editing.onTogglePause}
-        >
-          {editing.paused ? copy.resume : copy.pause}
-        </button>
+        {!editing.ended && (
+          <button
+            type="button"
+            className="text-accent min-h-12 px-2 font-bold"
+            onClick={editing.onTogglePause}
+          >
+            {editing.paused ? copy.resume : copy.pause}
+          </button>
+        )}
         <button
           type="button"
           className="text-attention ml-auto min-h-12 px-2 font-bold"
@@ -122,6 +132,7 @@ function EditingActions({ editing }: { editing: NonNullable<RuleFormProps['editi
           {asking ? copy.confirmDelete : copy.delete}
         </button>
       </div>
+      {editing.ended && <p className="text-sm">{copy.endedHint}</p>}
       {asking && <p className="text-sm">{copy.deleteHint}</p>}
     </div>
   );
@@ -230,7 +241,7 @@ export function RuleForm(props: RuleFormProps) {
     const paymentAccountOf = Object.fromEntries(
       cards.map((card) => [card.id, card.payment_account_id]),
     );
-    const reading = readRuleForm(fields, paymentAccountOf);
+    const reading = readRuleForm(fields, paymentAccountOf, props.earliestStart);
     if (reading.ok) props.onSubmit(reading.draft);
     else setProblem(reading.message);
   }

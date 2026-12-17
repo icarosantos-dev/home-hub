@@ -271,6 +271,21 @@ describe('FIN-17: what editing a rule changes on an occurrence', () => {
     expect(update?.invoice_month).toBe('2026-04');
   });
 
+  it('keeps the date when the new day of the rule has already passed this month, so the bill is not born overdue', () => {
+    const edited = rule({ day_of_month: 3, amount_cents: 12_000 });
+
+    expect(occurrenceUpdate(stored(rule()), edited, '2026-03-05', null)).toMatchObject({
+      date: '2026-03-10',
+      amount_cents: 12_000,
+    });
+  });
+
+  it('is nothing when the only change would move the date into the past', () => {
+    expect(
+      occurrenceUpdate(stored(rule()), rule({ day_of_month: 3 }), '2026-03-05', null),
+    ).toBeNull();
+  });
+
   it('leaves alone an occurrence whose day has passed', () => {
     const edited = rule({ amount_cents: 12_000 });
 

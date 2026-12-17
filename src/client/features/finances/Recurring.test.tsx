@@ -280,6 +280,30 @@ describe('recurring rules screen', () => {
     await waitFor(async () => expect(await rules()).toMatchObject([{ active: 1 }]));
   });
 
+  it('FIN-16: a paused rule that has ended asks for a new end date instead of offering to resume', async () => {
+    await seedRule({ active: 0, end_date: '2026-02-28' });
+    renderAt();
+    const form = await openInternet();
+
+    expect(within(form).queryByRole('button', { name: copy.resume })).toBeNull();
+    expect(within(form).getByText(copy.endedHint)).toBeTruthy();
+  });
+
+  it('SEG-02: does not save a start date more than a year back, which would create a pile of overdue bills', async () => {
+    renderAt();
+    const form = await openNew();
+
+    await userEvent.type(within(form).getByLabelText(copy.description), 'Luz');
+    await userEvent.type(within(form).getByLabelText(copy.amount), '10');
+    await userEvent.selectOptions(within(form).getByLabelText(copy.category), 'Moradia');
+    await userEvent.clear(within(form).getByLabelText(copy.startDate));
+    await userEvent.type(within(form).getByLabelText(copy.startDate), '2001-01-10');
+    await userEvent.click(within(form).getByRole('button', { name: copy.save }));
+
+    expect((await within(form).findByRole('alert')).textContent).toBe(copy.startTooOld);
+    expect(await rules()).toEqual([]);
+  });
+
   it('FIN-16: deleting asks once more before it does anything', async () => {
     await seedRule();
     renderAt();

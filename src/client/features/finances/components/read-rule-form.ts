@@ -43,10 +43,11 @@ function isRuleDate(text: string): boolean {
 }
 
 /** The message for the first thing wrong with when the rule falls; null when it all fits. */
-function scheduleProblem(fields: RuleFields): string | null {
+function scheduleProblem(fields: RuleFields, earliestStart: string): string | null {
   const copy = ptBR.recurring;
   if (!DAY_OF_MONTH.test(fields.day.trim())) return copy.invalidDay;
   if (!isRuleDate(fields.startDate)) return ptBR.transactions.invalidDate;
+  if (fields.startDate < earliestStart) return copy.startTooOld;
   if (fields.endDate === '') return null;
   if (!isRuleDate(fields.endDate)) return ptBR.transactions.invalidDate;
   return fields.endDate < fields.startDate ? copy.endBeforeStart : null;
@@ -79,6 +80,7 @@ function draftOf(
 export function readRuleForm(
   fields: RuleFields,
   paymentAccountOf: Readonly<Record<string, string>>,
+  earliestStart: string,
 ): RuleReading {
   const description = cleanName(fields.description);
   if (description === '' || !descriptionSchema.safeParse(description).success) {
@@ -93,7 +95,7 @@ export function readRuleForm(
   }
   if (fields.categoryId === '')
     return { ok: false, message: ptBR.transactions.chooseCategoryFirst };
-  const problem = scheduleProblem(fields);
+  const problem = scheduleProblem(fields, earliestStart);
   if (problem !== null) return { ok: false, message: problem };
   return { ok: true, draft: draftOf(fields, paymentAccountOf, { amount, description }) };
 }

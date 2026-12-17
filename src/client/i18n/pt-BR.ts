@@ -246,6 +246,8 @@ export const ptBR = {
     invalidDescription: 'Escreva o que é, sem caracteres especiais de controle.',
     invalidDay: 'O dia vai de 1 a 31.',
     endBeforeStart: 'A data final não pode ser antes do início.',
+    endedHint: 'Para retomar, mude ou apague a data em "Até" e salve.',
+    startTooOld: 'O início pode ser de no máximo um ano atrás. Confira o ano.',
   },
   categories: {
     title: 'Categorias',
