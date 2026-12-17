@@ -97,7 +97,7 @@ Começada em 2026-12-17 a pedido do dono, em paralelo à conferência da fase 6.
 
 ## Depois da fase 7 — melhorias aprovadas
 Escolhidas pelo dono em 2026-12-17, na revisão das ideias futuras. Uma por vez, nesta ordem:
-1. [ ] **Gerenciar etiquetas** (renomear, mudar a cor, arquivar): **em andamento desde 2026-12-17**
+1. [x] **Gerenciar etiquetas** (renomear, mudar a cor, arquivar) (FIN-07): tela em `/configuracoes/etiquetas`, sem migration; renomear move lançamentos e recorrentes para a etiqueta do novo nome. Teste no celular pendente
 2. [ ] **Orçamento por categoria**
 3. [ ] **Notificações no celular** (contas vencendo e afazeres do dia)
 
