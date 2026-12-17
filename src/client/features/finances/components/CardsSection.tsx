@@ -126,7 +126,7 @@ function CardRow({ card, owed, onEdit, onPay }: CardRowProps) {
       </button>
       <div className="flex flex-wrap items-center justify-between gap-x-3 px-5 pb-2">
         <InvoicesLink card={card} />
-        {nowCents + laterCents > 0 && (
+        {nowCents > 0 && (
           <button
             type="button"
             aria-label={copy.payInvoiceOf(card.name)}

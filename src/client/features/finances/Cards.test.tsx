@@ -388,7 +388,7 @@ describe('cards screen', () => {
     expect(plain(row)).toContain(copy.laterInstallments('R$ 140,00'));
   });
 
-  it('FIN-14: a card with nothing due yet shows only the later installments and can still be paid', async () => {
+  it('FIN-14: a card with nothing due yet shows only the later installments, without a shortcut to pay them', async () => {
     await seedHousehold();
     await seedTransaction('0192f0a0-0000-7000-8000-000000000f01', {
       card_id: CARD,
@@ -401,7 +401,8 @@ describe('cards screen', () => {
 
     await waitFor(() => expect(plain(row)).toContain(copy.laterInstallments('R$ 70,00')));
     expect(plain(row)).not.toContain('A pagar');
-    expect(screen.getByRole('button', { name: copy.payInvoiceOf('Cartão A') })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: copy.payInvoiceOf('Cartão A') })).toBeNull();
+    expect(screen.getByRole('link', { name: copy.seeInvoicesOf('Cartão A') })).toBeTruthy();
   });
 
   it('FIN-15: pays the whole invoice from the card account; the balance drops and nothing is owed', async () => {
