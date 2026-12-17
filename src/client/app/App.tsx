@@ -12,6 +12,7 @@ import { DefaultCategoriesKeeper } from '../features/finances/DefaultCategoriesK
 import { PlannedKeeper } from '../features/finances/PlannedKeeper';
 import { PayablesPage } from '../features/finances/PayablesPage';
 import { RecurringPage } from '../features/finances/RecurringPage';
+import { TagsPage } from '../features/finances/TagsPage';
 import {
   CategoriesReportPage,
   EvolutionReportPage,
@@ -106,6 +107,7 @@ function Screens({ appName, defaultThemeId }: AppProps) {
             </Route>
             <Route path="configuracoes" element={<SettingsPage />} />
             <Route path="configuracoes/categorias" element={<CategoriesPage />} />
+            <Route path="configuracoes/etiquetas" element={<TagsPage />} />
             <Route path="*" element={<Navigate to="/" replace />} />
           </Route>
         </Routes>

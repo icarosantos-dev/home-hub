@@ -77,10 +77,10 @@ Seed: despesas — Mercado, Moradia, Contas da casa, Transporte, Saúde, Lazer, 
 
 **tags** (fase 3) — comuns + `name`, `name_key` (normalizado como em `shopping_items`: minúsculas, sem acentos e espaços extras), `color`, `archived_at`.
 - **Id determinístico:** UUID v5 de `household_id + name_key`. Se os dois membros criarem "viagem" offline, é o mesmo registro e a segunda gravação é `ignored`. Por isso **não há restrição UNIQUE de nome no banco**: com ela, a segunda criação falharia (`WRITE_FAILED`) e levaria junto, como referência inexistente, os lançamentos que citam a etiqueta.
-- O nome não muda depois de criado (FIN-07 não pede renomear): o id depende dele. Só a cor pode ser editada.
+- A chave (`name_key`) não muda depois de criada, porque o id depende dela. Mudar para outra grafia da mesma chave (maiúscula, acento) é a mesma etiqueta e o servidor atualiza o `name`; **mudar o nome de verdade é mover para outra etiqueta**: o app cria a etiqueta do novo nome (ou reaproveita a que já existe, ou a desarquiva), troca o id antigo pelo novo em todo lançamento e em toda recorrente que o cita (sem repetir um id que já estava lá) e arquiva a antiga. Se o novo nome já era de outra etiqueta, as duas viram uma, o que não se desfaz. Tudo numa transação local, com a etiqueta saindo antes do que a cita.
 - **Limites (SEG-02):** nome de 1 a 30 caracteres, sem caracteres de controle; `name_key` tem de ser exatamente a chave do nome (`tagKey` em `src/shared/tags.ts`); `color` é uma das 8 de `member-colors.ts`, escolhida pela chave para os aparelhos concordarem. Um lançamento leva no máximo 10 etiquetas.
 - **Referências conferidas no SQL (SEG-06):** o upsert de lançamento só grava se **todo** id de `tag_ids` for etiqueta do lar (etiqueta arquivada ainda vale; o outro celular pode tê-la arquivado). Um id de outro lar ou inexistente volta `rejected` (`REFERENCE_NOT_FOUND`), sem dizer se existe. Numa edição, o lançamento fica como estava.
-- **Só cor e arquivamento mudam:** o servidor não atualiza `name` nem `name_key` num upsert existente. Um `delete` volta `ignored`.
+- **O que o servidor atualiza num upsert existente:** `color`, `archived_at` e `name`, este só se o `name_key` enviado for o que já está gravado (um upsert com outra chave não renomeia nada). `name_key` nunca muda. Um `delete` volta `ignored`.
 - **Arquivar, nunca excluir:** como o id é determinístico e a exclusão é definitiva, uma etiqueta excluída nunca mais poderia ser criada com o mesmo nome. Arquivar (`archived_at`) a tira das sugestões; digitar o mesmo nome de novo grava o mesmo id com `archived_at` nulo e `client_updated_at` novo, e ela volta com os vínculos.
 
 **credit_cards** (fase 3, cartão mínimo) — comuns + `name`, `closing_day` (1–31), `due_day` (1–31), `payment_account_id` (conta de origem do pagamento, padrão que pode ser trocada em cada pagamento), `limit_cents` (opcional, só guardado), `color` (nulo por enquanto), `sort_order`, `archived_at`.
@@ -143,6 +143,7 @@ Um ajuste é um **ponto de conferência**: "no fim do dia D, o saldo desta conta
 ### Etiquetas: limitações aceitas
 `tag_ids` como lista dentro do lançamento foi escolhido por simplicidade de sync. Consequências conhecidas e aceitas:
 - "Excluir" etiqueta na UI = arquivar (`archived_at`; ver **tags** acima); os lançamentos mantêm o id. A UI e os relatórios ignoram ids de etiquetas arquivadas ou desconhecidas. Criar de novo uma etiqueta com o mesmo nome a desarquiva, e os vínculos voltam.
+- Se um membro renomeia uma etiqueta e o outro, sem ter sincronizado, digita o nome antigo, a etiqueta antiga volta e os lançamentos dele continuam nela até alguém renomear de novo. O mesmo vale para quem digita o novo nome antes de sincronizar: nascem duas etiquetas com o mesmo nome, e juntá-las é renomear uma para o nome da outra.
 - Se os dois membros editarem as etiquetas **do mesmo lançamento** ao mesmo tempo offline, vale a última edição inteira (sem mesclar). Raro para 2 usuários.
 - Se um dia isso incomodar, migrar para tabela de ligação `transaction_tags` (ADR novo).
 
