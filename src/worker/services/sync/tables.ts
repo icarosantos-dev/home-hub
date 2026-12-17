@@ -103,7 +103,8 @@ WHERE tags.household_id = ? AND tags.deleted_at IS NULL
  * checked here, in the same statement, to belong to the household: a reference to anything else writes nothing
  * (SEG-06), and so is every tag of `tag_ids`. Archived accounts, cards, categories and tags are still accepted, because another phone may have archived them
  * meanwhile. The three installment columns are written only when the row is created: they never change, and an app from
- * before they existed edits an installment without sending them, which must not clear them (FIN-14).
+ * before they existed edits an installment without sending them, which must not clear them. For the same reason an
+ * installment never leaves its card: an edit that would move it to an account writes nothing (FIN-14).
  */
 export const UPSERT_TRANSACTION_SQL = `
 INSERT INTO transactions (id, household_id, created_by, created_at, updated_at, server_seq,
@@ -131,6 +132,7 @@ ON CONFLICT(id) DO UPDATE SET updated_at = excluded.updated_at, server_seq = exc
   description = excluded.description, notes = excluded.notes, status = excluded.status
 WHERE transactions.household_id = ? AND transactions.deleted_at IS NULL
   AND transactions.kind != 'adjustment' AND excluded.kind != 'adjustment'
+  AND (transactions.installment_group_id IS NULL OR excluded.card_id IS NOT NULL)
   AND excluded.client_updated_at > transactions.client_updated_at`;
 
 /** Upserts a chore, including the date or the `done_at` that marking it as done leaves (AF-01, AF-04). */

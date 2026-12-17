@@ -10,6 +10,7 @@ import {
   invoiceMonthFor,
   invoiceMonthOptions,
 } from '../../../../shared/invoice';
+import { IN_ONE_PAYMENT } from '../../../../shared/installments';
 import { MAX_DESCRIPTION_LENGTH } from '../../../../shared/schemas/sync';
 import type { Tag } from '../../../../shared/tags';
 import { TRANSACTION_KINDS, type EntryKind } from '../../../../shared/transactions';
@@ -186,7 +187,9 @@ export function TransactionForm({
   const copy = ptBR.transactions;
   const [fields, setFields] = useState(initial);
   const [problem, setProblem] = useState<string | null>(null);
-  const [scope, setScope] = useState<InstallmentScope>('this');
+  const [pickedScope, setScope] = useState<InstallmentScope>('this');
+  // The later installments can disappear while the form is open (a sync); there is then nothing left to reach.
+  const scope = installment?.hasFollowing === true ? pickedScope : 'this';
   const locked = scope === 'following';
   const invoiceDaysOf = Object.fromEntries(cards.map((card) => [card.id, card]));
   const isTransfer = fields.kind === 'transfer';
@@ -218,7 +221,7 @@ export function TransactionForm({
       cardId: '',
       invoiceMonth: '',
       invoiceCorrected: false,
-      installments: 1,
+      installments: IN_ONE_PAYMENT,
     });
   }
 
@@ -240,7 +243,7 @@ export function TransactionForm({
         cardId: '',
         invoiceMonth: '',
         invoiceCorrected: false,
-        installments: 1,
+        installments: IN_ONE_PAYMENT,
       });
       return;
     }

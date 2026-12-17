@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { App } from '../../app/App';
+import { tagId } from '../../../shared/tags';
 import { ptBR } from '../../i18n/pt-BR';
 import { db, DOWNLOAD_COMPLETE_KEY, writeMeta } from '../../lib/db/database';
 import { ME_REPLY, mockApi } from '../../test/mock-api';
@@ -252,6 +253,49 @@ describe('FIN-14: editing an installment', () => {
     ]);
     expect(parts.map((each) => each.date)).toEqual(['2026-03-05', '2026-04-05', '2026-05-05']);
     expect(parts.map((each) => each.invoice_month)).toEqual(['2026-03', '2026-04', '2026-05']);
+  });
+
+  it('does not take tags to the following ones when only their order differs', async () => {
+    await seedInstallments();
+    const idOf = (key: string) => tagId(ME_REPLY.household.id, key);
+    const [archived, shown, own] = [idOf('antiga'), idOf('casa'), idOf('garantia')];
+    await db.tags.bulkPut(
+      [
+        { id: archived, name: 'antiga', name_key: 'antiga', archived_at: STAMPS.created_at },
+        { id: shown, name: 'casa', name_key: 'casa', archived_at: null },
+        { id: own, name: 'garantia', name_key: 'garantia', archived_at: null },
+      ].map((tag) => ({ ...STAMPS, ...tag, color: '#455a64' })),
+    );
+    /** The id of the seeded installment with this number. */
+    const partId = (number: number) => `0192f0a0-0000-7000-8000-00000000005${number}`;
+    const together = JSON.stringify([archived, shown]);
+    await db.transactions.update(partId(1), { tag_ids: together });
+    await db.transactions.update(partId(2), { tag_ids: JSON.stringify([own]) });
+    await db.transactions.update(partId(3), { tag_ids: together });
+    const form = await openFirst();
+
+    await userEvent.click(form.getByRole('radio', { name: copy.thisAndFollowing }));
+    await userEvent.selectOptions(form.getByLabelText(tx.category), HOUSE);
+    await userEvent.click(form.getByRole('button', { name: tx.save }));
+
+    await waitFor(async () => expect(await db.outbox.count()).toBe(3));
+    expect((await storedParts()).map((each) => each.tag_ids).slice(1)).toEqual([
+      JSON.stringify([own]),
+      together,
+    ]);
+  });
+
+  it('unlocks the form when the following ones disappear while it is open', async () => {
+    await seedInstallments();
+    const form = await openFirst();
+    await userEvent.click(form.getByRole('radio', { name: copy.thisAndFollowing }));
+
+    await db.transactions.bulkDelete(
+      [2, 3].map((number) => `0192f0a0-0000-7000-8000-00000000005${number}`),
+    );
+
+    await waitFor(() => expect(form.queryByRole('radio')).toBeNull());
+    expect(form.getByLabelText(tx.date)).toHaveProperty('disabled', false);
   });
 
   it('takes a new amount to the following ones', async () => {

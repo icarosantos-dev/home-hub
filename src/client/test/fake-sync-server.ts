@@ -25,6 +25,12 @@ function writeOnceColumnsOf(existing: ServerRow | undefined): Record<string, unk
   );
 }
 
+/** Whether an update would take an installment off its card, which the Worker does not write (FIN-14). */
+function leavesItsCard(existing: ServerRow, record: Record<string, unknown>): boolean {
+  const stored = existing as unknown as Record<string, unknown>;
+  return (stored.installment_group_id ?? null) !== null && (record.card_id ?? null) === null;
+}
+
 /**
  * A small stand-in for the Worker's /api/sync, with the same rules that matter to the client: a counter, an epoch,
  * "the most recent edit wins", deletes that are final, and pages cut by sequence number. It lets tests play
@@ -139,7 +145,8 @@ export class FakeSyncServer {
       const stale =
         existing !== undefined &&
         (Boolean(existing.deleted_at) ||
-          (record.client_updated_at as string) <= (existing.client_updated_at as string));
+          (record.client_updated_at as string) <= (existing.client_updated_at as string) ||
+          leavesItsCard(existing, record));
       if (stale) return ignored();
       this.counter += 1;
       rows.set(recordId, {

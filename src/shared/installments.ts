@@ -2,6 +2,8 @@ import { invoiceMonthFor, shiftMonth, type InvoiceDays } from './invoice';
 import { addMonths } from './recurrence';
 import type { Transaction } from './transactions';
 
+/** The number of parts of a purchase that is not split. */
+export const IN_ONE_PAYMENT = 1;
 /** Fewest parts a purchase can be split in; one part is an ordinary purchase (FIN-14). */
 export const MIN_INSTALLMENTS = 2;
 /** Most parts a purchase can be split in: four years, more than card issuers usually offer (SEG-02). */
