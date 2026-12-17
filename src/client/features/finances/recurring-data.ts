@@ -8,7 +8,7 @@ import {
 } from '../../../shared/recurring';
 import { GENERATED_CLIENT_UPDATED_AT } from '../../../shared/sync-clock';
 import type { Transaction } from '../../../shared/transactions';
-import { db, syncedTables, type HomeHubDatabase } from '../../lib/db/database';
+import { db, syncedTables, type HomeHubDatabase, type LocalRecord } from '../../lib/db/database';
 import { newId } from '../../lib/db/new-id';
 import { deleteRecord, saveGeneratedRecord, saveRecord } from '../../lib/db/outbox';
 import { hasDownloaded } from '../../lib/sync/sync-engine';
@@ -52,7 +52,7 @@ export async function pauseRule(
 
 /**
  * Puts a paused rule back to work from today on: its start moves to today, so the months it was paused for do not all
- * appear at once as overdue (FIN-16).
+ * appear at once as overdue (FIN-16). A rule whose end has passed stays paused until a person gives it a new end.
  */
 export async function resumeRule(
   ruleId: string,
@@ -63,10 +63,13 @@ export async function resumeRule(
   const stored = (await database.recurring_rules.get(ruleId)) as unknown as RecurringRule;
   const today = todayInTimeZone(now, timeZone);
   const startDate = stored.start_date > today ? stored.start_date : today;
-  // A rule whose end has passed keeps a valid period; it simply has nothing left to make.
-  const endDate = stored.end_date !== null && stored.end_date < startDate ? null : stored.end_date;
-  const resumed = endDate === stored.end_date ? { start_date: startDate } : {};
-  await saveRecord('recurring_rules', { id: ruleId, active: 1, ...resumed }, now, database);
+  if (stored.end_date !== null && stored.end_date < startDate) return;
+  await saveRecord(
+    'recurring_rules',
+    { id: ruleId, active: 1, start_date: startDate },
+    now,
+    database,
+  );
 }
 
 /** Deletes a recurring rule. What it already generated stays (FIN-16). */
@@ -83,13 +86,25 @@ function recordOf(occurrence: PlannedOccurrence) {
   return { ...occurrence, to_account_id: null, reported_balance_cents: null, notes: null };
 }
 
+/**
+ * Whether a person changed this occurrence after the rule was last changed. Such a change is newer than anything the
+ * rule says, so generation leaves it alone.
+ */
+function editedSinceTheRule(stored: LocalRecord, rule: LocalRecord): boolean {
+  return (
+    stored.client_updated_at !== GENERATED_CLIENT_UPDATED_AT &&
+    stored.client_updated_at >= rule.client_updated_at
+  );
+}
+
 /** Creates the occurrences of one rule that are missing and brings the ones ahead up to date with it. */
 async function ensureRule(
-  rule: RecurringRule,
+  record: LocalRecord,
   today: string,
   now: Date,
   database: HomeHubDatabase,
 ): Promise<void> {
+  const rule = record as unknown as RecurringRule;
   const card =
     rule.card_id === null
       ? null
@@ -107,6 +122,7 @@ async function ensureRule(
       );
       continue;
     }
+    if (editedSinceTheRule(stored, record)) continue;
     const update = occurrenceUpdate(stored as unknown as Transaction, rule, today, card);
     if (update !== null) await saveRecord('transactions', recordOf(update), now, database);
   }
@@ -132,7 +148,7 @@ export async function ensureOccurrences(
         (await hasDownloaded('transactions', database));
       if (!ready) return;
       const today = todayInTimeZone(now, timeZone);
-      const rules = (await database.recurring_rules.toArray()) as unknown as RecurringRule[];
+      const rules = await database.recurring_rules.toArray();
       for (const rule of rules) await ensureRule(rule, today, now, database);
     },
   );

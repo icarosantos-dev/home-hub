@@ -271,6 +271,40 @@ describe('FIN-17: planned occurrences on the device', () => {
     expect((await phoneA.recurring_rules.get(ruleId))?.start_date).toBe('2026-09-01');
   });
 
+  it('a rule whose end passed while it was paused is not resumed, so the paused months do not appear as overdue', async () => {
+    const ruleId = await ruleOnPhoneA({ ...DRAFT, end_date: '2026-06-30' });
+    await pauseRule(ruleId, NOW, phoneA);
+    const december = new Date('2026-12-05T15:00:00.000Z');
+
+    await resumeRule(ruleId, TIME_ZONE, december, phoneA);
+    await ensure(phoneA, december);
+
+    expect((await phoneA.recurring_rules.get(ruleId))?.active).toBe(0);
+    expect(await phoneA.transactions.count()).toBe(2);
+  });
+
+  it('a correction a person made to a month still planned is not reverted by the next generation', async () => {
+    const ruleId = await ruleOnPhoneA();
+    const april = occurrenceId(ruleId, '2026-04');
+    await saveRecord('transactions', { id: april, amount_cents: 13_742 }, LATER, phoneA);
+
+    await ensure(phoneA, LATER);
+
+    expect((await phoneA.transactions.get(april))?.amount_cents).toBe(13_742);
+  });
+
+  it('a rule edited after that correction wins over it', async () => {
+    const ruleId = await ruleOnPhoneA();
+    const april = occurrenceId(ruleId, '2026-04');
+    await saveRecord('transactions', { id: april, amount_cents: 13_742 }, LATER, phoneA);
+
+    const afterwards = new Date(LATER.getTime() + 60_000);
+    await editRule(ruleId, { ...DRAFT, amount_cents: 12_000 }, afterwards, phoneA);
+    await ensure(phoneA, afterwards);
+
+    expect((await phoneA.transactions.get(april))?.amount_cents).toBe(12_000);
+  });
+
   it('a deleted rule generates nothing new', async () => {
     const ruleId = await ruleOnPhoneA();
     await removeRule(ruleId, NOW, phoneA);

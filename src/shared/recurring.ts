@@ -167,7 +167,8 @@ function saysTheSame(stored: Transaction, expected: PlannedOccurrence): boolean 
 /**
  * What an occurrence must become after its rule was edited (FIN-17), or null if it stays as it is. Only one that is
  * still planned and not yet past follows its rule. The invoice is recalculated only when the date or the card changed,
- * so changing a card's closing day moves nothing (FIN-13).
+ * so changing a card's closing day moves nothing (FIN-13). A new day that has already passed this month does not move
+ * the occurrence: the bill would be born overdue.
  */
 export function occurrenceUpdate(
   stored: Transaction,
@@ -177,8 +178,9 @@ export function occurrenceUpdate(
 ): PlannedOccurrence | null {
   if (stored.status !== 'planned' || (stored.deleted_at ?? null) !== null) return null;
   if (stored.date < today || (rule.card_id !== null && card === null)) return null;
-  const date = dateInMonth(rule, monthOf(stored.date));
-  if (date === null) return null;
+  const scheduled = dateInMonth(rule, monthOf(stored.date));
+  if (scheduled === null) return null;
+  const date = scheduled < today ? stored.date : scheduled;
   const expected = occurrenceOn(rule, date, card);
   if (saysTheSame(stored, expected)) return null;
   const sameInvoice = stored.date === date && (stored.card_id ?? null) === rule.card_id;

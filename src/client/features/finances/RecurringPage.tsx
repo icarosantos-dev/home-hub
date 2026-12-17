@@ -4,6 +4,7 @@ import type { Card } from '../../../shared/cards';
 import type { Category } from '../../../shared/categories';
 import { formatCalendarDate, todayInTimeZone } from '../../../shared/date';
 import { formatCents, formatCentsForInput } from '../../../shared/money';
+import { addMonths } from '../../../shared/recurrence';
 import { nextOccurrenceDate, type RecurringRule } from '../../../shared/recurring';
 import type { MeResponse } from '../../../shared/types/me';
 import { Fab } from '../../components/ui/Fab';
@@ -23,6 +24,9 @@ import {
   resumeRule,
   type RuleDraft,
 } from './recurring-data';
+
+/** How far back a rule may start: a year of bills still to pay is plausible, more is almost always a mistyped year. */
+const MAX_MONTHS_BACK = 12;
 
 type Editing = { kind: 'new' } | { kind: 'edit'; rule: RecurringRule } | null;
 
@@ -127,6 +131,7 @@ function OpenForm({
 }) {
   const copy = ptBR.recurring;
   const { accounts, cards, categories } = choices;
+  const oldestNewStart = addMonths(today, -MAX_MONTHS_BACK);
   const shared = { accounts, cards, categories, members: me.members, onCancel: close };
 
   /** Closes the form and runs the local write it asked for. */
@@ -141,6 +146,7 @@ function OpenForm({
       <RuleForm
         {...shared}
         title={copy.newRule}
+        earliestStart={oldestNewStart}
         initial={newRuleFields(today, firstAccount, me.user.id)}
         onSubmit={(draft: RuleDraft) => closeAnd((now) => createRule(draft, now))}
       />
@@ -152,10 +158,13 @@ function OpenForm({
     <RuleForm
       {...shared}
       title={copy.editTitle}
+      // A rule that has been running for years keeps the start it has.
+      earliestStart={rule.start_date < oldestNewStart ? rule.start_date : oldestNewStart}
       initial={ruleFields(rule, today)}
       onSubmit={(draft) => closeAnd((now) => editRule(rule.id, draft, now))}
       editing={{
         paused,
+        ended: paused && rule.end_date !== null && rule.end_date < today,
         onTogglePause: () =>
           closeAnd((now) =>
             paused ? resumeRule(rule.id, me.household.timezone, now) : pauseRule(rule.id, now),
