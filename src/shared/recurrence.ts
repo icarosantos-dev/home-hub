@@ -15,7 +15,7 @@ function addDays(date: string, days: number): string {
 }
 
 /** The same day `months` later, or the last day of that month when it is shorter. */
-function addMonths(date: string, months: number): string {
+export function addMonths(date: string, months: number): string {
   const month = shiftMonth(date.slice(0, 'YYYY-MM'.length), months);
   const [year = 0, number = 0] = month.split('-').map(Number);
   const lastDay = new Date(Date.UTC(year, number, 0)).getUTCDate();
