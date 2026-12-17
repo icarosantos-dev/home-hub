@@ -6,6 +6,7 @@ import {
   cardUpsert,
   categoryUpsert,
   deleteMutation,
+  EARLIER,
   id,
   LATER,
   NOW,
@@ -117,6 +118,71 @@ describe('transactions in the sync', () => {
     expect(await rowOf('transactions', id(TRANSACTION))).toMatchObject({
       to_account_id: id(SECOND_ACCOUNT),
       category_id: null,
+    });
+  });
+
+  describe('FIN-14: installments', () => {
+    const GROUP = 60;
+    const part = {
+      card_id: id(CARD),
+      invoice_month: '2026-04',
+      installment_group_id: id(GROUP),
+      installment_number: 3,
+      installment_count: 10,
+    };
+    const stored = {
+      installment_group_id: id(GROUP),
+      installment_number: 3,
+      installment_count: 10,
+    };
+
+    it('saves the group, the number and the count and sends them back', async () => {
+      const { results } = await apply([transactionUpsert(10, TRANSACTION, part)]);
+
+      expect(results).toEqual([{ id: id(10), status: 'applied' }]);
+      expect((await readChanges(env.DB, 'h1', 0)).changes.transactions).toMatchObject([stored]);
+    });
+
+    it('keeps them when an app that does not know them edits the installment', async () => {
+      await apply([transactionUpsert(10, TRANSACTION, { ...part, client_updated_at: EARLIER })]);
+
+      const edit = transactionUpsert(11, TRANSACTION, {
+        card_id: id(CARD),
+        invoice_month: '2026-04',
+        description: 'Editada no app antigo',
+        client_updated_at: LATER,
+      });
+      const { results } = await apply([edit]);
+
+      expect(results[0]?.status).toBe('applied');
+      expect(await rowOf('transactions', id(TRANSACTION))).toMatchObject({
+        ...stored,
+        description: 'Editada no app antigo',
+      });
+    });
+
+    it('never changes them after the installment was created', async () => {
+      await apply([transactionUpsert(10, TRANSACTION, { ...part, client_updated_at: EARLIER })]);
+
+      const edit = transactionUpsert(11, TRANSACTION, {
+        ...part,
+        installment_number: 4,
+        installment_count: 12,
+        client_updated_at: LATER,
+      });
+      const { results } = await apply([edit]);
+
+      expect(results[0]?.status).toBe('applied');
+      expect(await rowOf('transactions', id(TRANSACTION))).toMatchObject(stored);
+    });
+
+    it('SEG-06: refuses an installment on a card of another household', async () => {
+      const { results } = await apply([
+        transactionUpsert(10, TRANSACTION, { ...part, card_id: id(OTHER_HOUSEHOLD_CARD) }),
+      ]);
+
+      expect(results[0]?.status).toBe('rejected');
+      expect(await rowOf('transactions', id(TRANSACTION))).toBeNull();
     });
   });
 

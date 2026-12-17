@@ -102,14 +102,15 @@ WHERE tags.household_id = ? AND tags.deleted_at IS NULL
  * Upserts a transaction. The accounts, the card, the category (of the same kind as the transaction) and the member are
  * checked here, in the same statement, to belong to the household: a reference to anything else writes nothing
  * (SEG-06), and so is every tag of `tag_ids`. Archived accounts, cards, categories and tags are still accepted, because another phone may have archived them
- * meanwhile.
+ * meanwhile. The three installment columns are written only when the row is created: they never change, and an app from
+ * before they existed edits an installment without sending them, which must not clear them (FIN-14).
  */
 export const UPSERT_TRANSACTION_SQL = `
 INSERT INTO transactions (id, household_id, created_by, created_at, updated_at, server_seq,
   updated_by, client_updated_at, deleted_at, kind, amount_cents, reported_balance_cents, date,
-  account_id, to_account_id, card_id, invoice_month, invoice_corrected, category_id, tag_ids, member_id,
-  description, notes, status)
-SELECT ?, ?, ?, ?, ?, ${NEXT_SEQ}, ?, ?, NULL, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?
+  account_id, to_account_id, card_id, invoice_month, invoice_corrected, installment_group_id,
+  installment_number, installment_count, category_id, tag_ids, member_id, description, notes, status)
+SELECT ?, ?, ?, ?, ?, ${NEXT_SEQ}, ?, ?, NULL, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?
 WHERE EXISTS (SELECT 1 FROM accounts WHERE id = ? AND household_id = ?)
   AND (? IS NULL OR EXISTS (SELECT 1 FROM accounts WHERE id = ? AND household_id = ?))
   AND (? IS NULL OR EXISTS (SELECT 1 FROM credit_cards WHERE id = ? AND household_id = ?))

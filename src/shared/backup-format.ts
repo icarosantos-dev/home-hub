@@ -78,7 +78,12 @@ const TABLES_ADDED_LATER: ReadonlySet<SyncTable> = new Set<SyncTable>([
 
 /** Columns a table gained after files were already made, with the value an older file's rows get. */
 const COLUMNS_ADDED_LATER: Partial<Record<SyncTable, Record<string, string | number | null>>> = {
-  transactions: { invoice_corrected: 0 },
+  transactions: {
+    invoice_corrected: 0,
+    installment_group_id: null,
+    installment_number: null,
+    installment_count: null,
+  },
 };
 
 /** Gives a row of an older file the columns its table gained since, so it reads like a current one. */
