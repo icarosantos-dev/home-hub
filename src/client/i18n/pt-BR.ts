@@ -330,7 +330,7 @@ export const ptBR = {
     statuses: {
       open: 'Aberta',
       closed: 'Fechada',
-      partly_paid: 'Paga em parte',
+      partly_paid: 'Paga parcialmente',
       paid: 'Paga',
     },
   },

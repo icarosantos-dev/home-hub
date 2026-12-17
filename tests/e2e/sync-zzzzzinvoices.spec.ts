@@ -72,7 +72,7 @@ test('FIN-13, FIN-15: a past invoice shows as closed, then partly paid, then pai
   await expect(part.getByLabel('Valor pago')).toHaveValue('90,00');
   await part.getByLabel('Valor pago').fill('30,00');
   await part.getByRole('button', { name: 'Registrar pagamento' }).click();
-  await expect(status).toHaveText('Paga em parte');
+  await expect(status).toHaveText('Paga parcialmente');
 
   await page.getByRole('button', { name: 'Pagar fatura' }).click();
   const rest = page.getByRole('dialog', { name: 'Pagar fatura' });
