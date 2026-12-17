@@ -199,6 +199,39 @@ export const ptBR = {
     beforeOpening: (openingDate: string) =>
       `Essa data é anterior à abertura da conta (${openingDate}). Use uma data a partir daí.`,
   },
+  reports: {
+    title: 'Relatórios',
+    /** "março de 2026" from `2026-03`. */
+    monthName: (month: string) =>
+      new Intl.DateTimeFormat('pt-BR', { month: 'long', year: 'numeric', timeZone: 'UTC' }).format(
+        new Date(`${month}-01T00:00:00.000Z`),
+      ),
+    categories: {
+      tab: 'Categorias',
+      title: 'Gastos por categoria',
+      empty: 'Nenhum gasto neste mês.',
+      none: 'Sem categoria',
+    },
+    evolution: {
+      tab: 'Mês a mês',
+      title: 'Últimos 12 meses',
+      category: 'Categoria',
+      everything: 'Receitas e despesas',
+      income: 'Entrou',
+      expense: 'Saiu',
+      partial: 'em andamento',
+    },
+    tags: {
+      tab: 'Etiquetas',
+      title: 'Gastos por etiqueta',
+      from: 'De',
+      to: 'Até',
+      empty: 'Nenhum gasto com etiqueta neste período.',
+      backwards: 'O mês em "Até" não pode ser antes do mês em "De".',
+      overlap:
+        'Um gasto com duas etiquetas conta nas duas, então a soma pode passar do total gasto.',
+    },
+  },
   forecast: {
     title: 'Previsão do fim do mês',
     balance: 'Saldo hoje',

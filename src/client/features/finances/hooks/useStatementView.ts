@@ -1,11 +1,37 @@
 import { useState } from 'react';
+import { useLocation } from 'react-router';
+import { z } from 'zod';
+import { STORED_TRANSACTION_KINDS } from '../../../../shared/transactions';
 import { monthOf, NO_FILTERS, type StatementFilters } from '../../../../shared/statement';
 import { useCurrentMonth } from './useCurrentMonth';
+
+/** What a link to Finanças may carry to open the statement on a month, already narrowed. */
+const linkStateSchema = z.object({
+  statement: z.object({
+    month: z.string().regex(/^\d{4}-\d{2}$/),
+    filters: z.object({
+      accountId: z.string(),
+      cardId: z.string(),
+      categoryId: z.string(),
+      tagId: z.string(),
+      memberId: z.string(),
+      kind: z.union([z.literal(''), z.enum(STORED_TRANSACTION_KINDS)]),
+      search: z.string(),
+    }),
+  }),
+});
+
+/** The router state of a link that opens the statement of a month with some filters on (FIN-23). */
+export function statementLinkState(month: string, filters: StatementFilters) {
+  return { statement: { month, filters } };
+}
 
 /** What the statement is showing, and how to change it. */
 export interface StatementView {
   month: string;
   currentMonth: string;
+  /** Whether a link asked for this month and these filters, so the statement is what the person came to see. */
+  openedFromLink: boolean;
   filters: StatementFilters;
   setMonth: (month: string) => void;
   setFilters: (filters: StatementFilters) => void;
@@ -20,8 +46,12 @@ export interface StatementView {
  */
 export function useStatementView(timeZone: string): StatementView {
   const currentMonth = useCurrentMonth(timeZone);
-  const [chosenMonth, setChosenMonth] = useState<string | null>(null);
-  const [filters, setFilters] = useState(NO_FILTERS);
+  // The router's state is kept by the browser and typed as anything, so it is checked before use.
+  const asked = linkStateSchema.safeParse(useLocation().state).data?.statement;
+  const [chosenMonth, setChosenMonth] = useState<string | null>(() =>
+    asked === undefined || asked.month === currentMonth ? null : asked.month,
+  );
+  const [filters, setFilters] = useState(asked?.filters ?? NO_FILTERS);
 
   /** Shows a month; choosing the current one goes back to following the calendar. */
   function setMonth(month: string) {
@@ -37,6 +67,7 @@ export function useStatementView(timeZone: string): StatementView {
   return {
     month: chosenMonth ?? currentMonth,
     currentMonth,
+    openedFromLink: asked !== undefined,
     filters,
     setMonth,
     setFilters,
