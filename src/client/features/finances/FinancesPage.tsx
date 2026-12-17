@@ -68,6 +68,12 @@ function FinancesScreen({ me }: { me: MeResponse }) {
       >
         {ptBR.categories.title}
       </Link>
+      <Link
+        to="/configuracoes/etiquetas"
+        className="text-accent flex min-h-12 items-center font-bold"
+      >
+        {ptBR.tags.title}
+      </Link>
     </main>
   );
 }

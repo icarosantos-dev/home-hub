@@ -69,6 +69,12 @@ export function SettingsPage() {
       >
         {ptBR.categories.title}
       </Link>
+      <Link
+        to="/configuracoes/etiquetas"
+        className="bg-icon-bg text-accent flex min-h-12 items-center justify-center rounded-full px-6 font-bold"
+      >
+        {ptBR.tags.title}
+      </Link>
       <UnsentList />
       <ExportSection />
       <InstallButton />

@@ -199,6 +199,30 @@ export const ptBR = {
     beforeOpening: (openingDate: string) =>
       `Essa data é anterior à abertura da conta (${openingDate}). Use uma data a partir daí.`,
   },
+  tags: {
+    title: 'Etiquetas',
+    editTitle: 'Editar etiqueta',
+    editTag: (name: string) => `Editar ${name}`,
+    name: 'Nome',
+    color: 'Cor',
+    save: 'Salvar',
+    join: 'Juntar',
+    willJoin: (name: string) =>
+      `Já existe a etiqueta "${name}". Os lançamentos das duas vão ficar nela, e isso não dá para desfazer.`,
+    cancel: 'Cancelar',
+    archive: 'Arquivar',
+    archiveHint:
+      'Arquivar tira a etiqueta das sugestões e dos relatórios. Os lançamentos ficam como estão, e dá para reativar.',
+    archived: 'Arquivadas',
+    reactivate: 'Reativar',
+    unarchive: (name: string) => `Reativar ${name}`,
+    empty: 'Nenhuma etiqueta. Elas são criadas ao digitar, no formulário de um lançamento.',
+    problems: {
+      blank: 'Dê um nome à etiqueta.',
+      too_long: 'O nome pode ter até 30 caracteres.',
+      invalid: 'Esse nome não pode ser usado.',
+    },
+  },
   reports: {
     title: 'Relatórios',
     /** "março de 2026" from `2026-03`. */
