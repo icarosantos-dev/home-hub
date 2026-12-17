@@ -1,6 +1,7 @@
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { MemoryRouter } from 'react-router';
+import { useEffect } from 'react';
+import { MemoryRouter, useNavigate, type NavigateFunction } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { SYNC_TABLES } from '../../../shared/schemas/sync';
 import { App } from '../../app/App';
@@ -23,12 +24,32 @@ const STAMPS = {
 /** Text with the non-breaking spaces of the currency format turned into plain ones. */
 const plain = (element: HTMLElement) => (element.textContent ?? '').replaceAll(/\s/gu, ' ');
 
+/** The router's navigation, so a test can do what the back button of the phone does. */
+let navigate: NavigateFunction;
+
+/** Keeps `navigate` pointing at the router of the app under test. */
+function CaptureNavigate() {
+  const current = useNavigate();
+  useEffect(() => {
+    navigate = current;
+  }, [current]);
+  return null;
+}
+
+/** Goes to another entry of the history, as the back button does with -1. */
+async function go(delta: number) {
+  await act(async () => {
+    await navigate(delta);
+  });
+}
+
 /** Starts the app on a route, with a phone that has no signal after the session check. */
 function renderAt(path: string) {
   mockApi({ 'GET /api/me': { status: 200, body: { ...ME_REPLY, members: [ME_REPLY.user] } } });
   render(
     <MemoryRouter initialEntries={[path]}>
       <App appName="Casa" defaultThemeId="tema-a" />
+      <CaptureNavigate />
     </MemoryRouter>,
   );
 }
@@ -186,6 +207,47 @@ describe('FIN-23: spending by category', () => {
     ).toBeNull();
   });
 
+  it('coming back from a category finds the month that was being read', async () => {
+    await seedExpense('feira', '2026-01-05', 20_000);
+    open();
+
+    const previous = await screen.findByRole('button', { name: ptBR.statement.previousMonth });
+    await userEvent.click(previous);
+    await userEvent.click(previous);
+    await userEvent.click(await screen.findByRole('link', { name: /Mercado/ }));
+    await screen.findByRole('button', { name: ptBR.transactions.editTransaction('feira') });
+    await go(-1);
+
+    expect(await screen.findByText(ptBR.reports.monthName('2026-01'))).toBeTruthy();
+  });
+
+  it('filters that were cleared stay cleared when the statement is come back to', async () => {
+    await seedExpense('feira', '2026-03-05', 20_000);
+    await seedExpense('aluguel', '2026-03-02', 150_000, { category_id: 'housing' });
+    open();
+
+    await userEvent.click(await screen.findByRole('link', { name: /Mercado/ }));
+    await userEvent.click(await screen.findByRole('button', { name: /Filtros/ }));
+    await userEvent.click(await screen.findByRole('button', { name: ptBR.statement.clear }));
+    await userEvent.click(screen.getByRole('link', { name: copy.title }));
+    await screen.findByRole('heading', { name: copy.title });
+    await go(-1);
+
+    expect(
+      await screen.findByRole('button', { name: ptBR.transactions.editTransaction('aluguel') }),
+    ).toBeTruthy();
+  });
+
+  it('left open over the turn of the month, moves on to the new one', async () => {
+    open();
+    await screen.findByText(ptBR.reports.monthName('2026-03'));
+
+    vi.setSystemTime(new Date('2026-04-01T15:00:00.000Z'));
+    fireEvent(document, new Event('visibilitychange'));
+
+    expect(await screen.findByText(ptBR.reports.monthName('2026-04'))).toBeTruthy();
+  });
+
   it('does not say nothing was spent before this phone has finished downloading', async () => {
     await db.meta.delete(DOWNLOAD_COMPLETE_KEY);
     open();
@@ -236,6 +298,15 @@ describe('FIN-24: the last twelve months', () => {
     await waitFor(async () =>
       expect((await rowsOf(copy.evolution.title))[1]).toContain('− R$ 1.200,00'),
     );
+  });
+
+  it('shows no months of zeros before this phone has finished downloading', async () => {
+    await db.meta.delete(DOWNLOAD_COMPLETE_KEY);
+    open();
+
+    expect(await screen.findByRole('heading', { name: copy.title })).toBeTruthy();
+    await new Promise((resolve) => setTimeout(resolve, 100));
+    expect(screen.queryByRole('list', { name: copy.evolution.title })).toBeNull();
   });
 
   it('narrowed to a category, shows only what was spent in it', async () => {
@@ -297,6 +368,30 @@ describe('FIN-25: spending by tag', () => {
     fireEvent.change(await screen.findByLabelText(copy.tags.from), {
       target: { value: '2026-01' },
     });
+
+    await waitFor(async () => expect(await rowsOf(copy.tags.title)).toEqual(['BebêR$ 90,00']));
+  });
+
+  it('left open over the turn of the month, takes the new month into the period', async () => {
+    await seedExpense('mala', '2026-04-01', 5_000, { tag_ids: '["trip"]' });
+    open();
+    await screen.findByText(copy.tags.empty);
+
+    vi.setSystemTime(new Date('2026-04-01T15:00:00.000Z'));
+    fireEvent(document, new Event('visibilitychange'));
+
+    await waitFor(async () => expect(await rowsOf(copy.tags.title)).toEqual(['ViagemR$ 50,00']));
+  });
+
+  it.each(['2', '2026', '2026-13'])('ignores %s, which is not a month yet', async (typed) => {
+    await seedExpense('antigo', '2024-05-05', 999_999, { tag_ids: '["trip"]' });
+    await seedExpense('fralda', '2026-03-05', 9_000, { tag_ids: '["baby"]' });
+    open();
+    const from = await screen.findByLabelText(copy.tags.from);
+    // A browser without month inputs shows a text field, where the value passes through every keystroke.
+    from.setAttribute('type', 'text');
+
+    fireEvent.change(from, { target: { value: typed } });
 
     await waitFor(async () => expect(await rowsOf(copy.tags.title)).toEqual(['BebêR$ 90,00']));
   });

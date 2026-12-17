@@ -1,5 +1,5 @@
-import { useState } from 'react';
-import { useLocation } from 'react-router';
+import { useEffect, useState } from 'react';
+import { useLocation, useNavigate } from 'react-router';
 import { z } from 'zod';
 import { STORED_TRANSACTION_KINDS } from '../../../../shared/transactions';
 import { monthOf, NO_FILTERS, type StatementFilters } from '../../../../shared/statement';
@@ -26,6 +26,22 @@ export function statementLinkState(month: string, filters: StatementFilters) {
   return { statement: { month, filters } };
 }
 
+/**
+ * The month and filters a link asked for, read once. The history entry is then emptied of them, or coming back to it
+ * would put back filters the person has cleared.
+ */
+function useLinkRequest() {
+  const location = useLocation();
+  const navigate = useNavigate();
+  // The router's state is kept by the browser and typed as anything, so it is checked before use.
+  const [asked] = useState(() => linkStateSchema.safeParse(location.state).data?.statement);
+  const pending = asked !== undefined && location.state !== null;
+  useEffect(() => {
+    if (pending) void navigate('.', { replace: true, state: null });
+  }, [pending, navigate]);
+  return asked;
+}
+
 /** What the statement is showing, and how to change it. */
 export interface StatementView {
   month: string;
@@ -46,8 +62,7 @@ export interface StatementView {
  */
 export function useStatementView(timeZone: string): StatementView {
   const currentMonth = useCurrentMonth(timeZone);
-  // The router's state is kept by the browser and typed as anything, so it is checked before use.
-  const asked = linkStateSchema.safeParse(useLocation().state).data?.statement;
+  const asked = useLinkRequest();
   const [chosenMonth, setChosenMonth] = useState<string | null>(() =>
     asked === undefined || asked.month === currentMonth ? null : asked.month,
   );

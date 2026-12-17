@@ -1,5 +1,5 @@
-import { useState, type ReactNode } from 'react';
-import { Link } from 'react-router';
+import type { ReactNode } from 'react';
+import { Link, useSearchParams } from 'react-router';
 import type { Category } from '../../../../shared/categories';
 import { shiftMonth } from '../../../../shared/invoice';
 import { formatCents } from '../../../../shared/money';
@@ -18,6 +18,24 @@ const ARROW_CLASS =
   'flex size-12 items-center justify-center text-2xl font-bold text-accent disabled:opacity-30';
 const ROW_CLASS =
   'bg-surface shadow-card rounded-card flex min-h-16 w-full flex-col justify-center gap-2 px-5 py-3';
+
+/** The query parameter that holds the month being read, so it is still there after going back to the report. */
+const MONTH_PARAM = 'mes';
+const MONTH_PATTERN = /^\d{4}-(0[1-9]|1[0-2])$/;
+
+/**
+ * The month being read and how to change it. It lives in the address, and only while it is not the current one, so a
+ * report left open follows the calendar.
+ */
+function useReportMonth(currentMonth: string): [string, (month: string) => void] {
+  const [params, setParams] = useSearchParams();
+  const asked = params.get(MONTH_PARAM) ?? '';
+  const month = MONTH_PATTERN.test(asked) && asked < currentMonth ? asked : currentMonth;
+  /** Puts the month in the address, in place: the arrows are not steps to go back through. */
+  const setMonth = (chosen: string) =>
+    setParams(chosen === currentMonth ? {} : { [MONTH_PARAM]: chosen }, { replace: true });
+  return [month, setMonth];
+}
 
 /** The transactions with the category cleared where this device does not know it, so those share one row. */
 function withKnownCategories(
@@ -105,7 +123,7 @@ export function CategoriesReport({ timeZone }: { timeZone: string }) {
   const categories = useCategories();
   const synced = useFirstSyncDone();
   const currentMonth = useCurrentMonth(timeZone);
-  const [month, setMonth] = useState(currentMonth);
+  const [month, setMonth] = useReportMonth(currentMonth);
   if (transactions === undefined || categories === undefined) return null;
   const totals = categoryTotals(withKnownCategories(transactions, categories), month);
   const maxCents = totals[0]?.cents ?? 0;
