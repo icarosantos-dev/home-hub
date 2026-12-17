@@ -57,6 +57,13 @@
       "when": 1797454040385,
       "tag": "0007_fuzzy_talkback",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "6",
+      "when": 1797516617494,
+      "tag": "0008_yellow_vermin",
+      "breakpoints": true
     }
   ]
 }

@@ -46,6 +46,12 @@ export interface Transaction {
   invoice_month?: string | null;
   /** 1 when a person picked the invoice by hand, so a later date edit keeps it (FIN-11). */
   invoice_corrected?: 0 | 1;
+  /** Shared by the installments of one purchase; null or absent on anything else (FIN-14). */
+  installment_group_id?: string | null;
+  /** Which installment this is, from 1. */
+  installment_number?: number | null;
+  /** How many installments the purchase was split in. */
+  installment_count?: number | null;
   description: string | null;
   status: TransactionStatus;
   /** JSON array of tag ids, as stored (FIN-07); read it with `parseTagIds`. */

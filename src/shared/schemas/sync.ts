@@ -3,6 +3,7 @@ import { CATEGORY_ICONS, CATEGORY_KINDS } from '../categories';
 import { ADJUSTMENT_KIND, CARD_PAYMENT_KIND, STORED_TRANSACTION_KINDS } from '../transactions';
 import { MEMBER_COLORS } from '../member-colors';
 import { completionId, MAX_CHORE_DATE, MIN_CHORE_DATE } from '../chores';
+import { MAX_INSTALLMENTS, MIN_INSTALLMENTS } from '../installments';
 import { MAX_AMOUNT_CENTS } from '../money';
 import { RECURRENCES } from '../recurrence';
 import { MAX_TAG_NAME_LENGTH, MAX_TAGS_PER_TRANSACTION, tagKey } from '../tags';
@@ -91,6 +92,9 @@ export const SYNC_UPSERT_FIELDS = {
     'card_id',
     'invoice_month',
     'invoice_corrected',
+    'installment_group_id',
+    'installment_number',
+    'installment_count',
     'category_id',
     'tag_ids',
     'member_id',
@@ -304,7 +308,22 @@ interface TransactionShape {
   card_id: string | null;
   invoice_month: string | null;
   invoice_corrected: 0 | 1;
+  installment_group_id: string | null;
+  installment_number: number | null;
+  installment_count: number | null;
   category_id: string | null;
+}
+
+/**
+ * Whether the three installment columns fit together: all empty, or all filled on a card purchase with a number inside
+ * the count (FIN-14, SEG-02).
+ */
+function installmentFits(record: TransactionShape): boolean {
+  const { installment_group_id: group, installment_number: number } = record;
+  const count = record.installment_count;
+  if (group === null && number === null && count === null) return true;
+  if (group === null || number === null || count === null) return false;
+  return record.kind === 'expense' && record.card_id !== null && number <= count;
 }
 
 /**
@@ -359,7 +378,7 @@ function fitsKind(record: TransactionShape): boolean {
 
 /** Adds an issue when a transaction's accounts, category and card do not fit its kind (docs/04 › integrity rules). */
 function checkTransactionShape(record: TransactionShape, context: z.RefinementCtx): void {
-  if (!moneyFitsKind(record) || !fitsKind(record))
+  if (!moneyFitsKind(record) || !fitsKind(record) || !installmentFits(record))
     context.addIssue({ code: 'custom', message: 'Fields do not fit the kind' });
 }
 
@@ -389,6 +408,15 @@ const transactionRecordSchema = z
     card_id: idSchema.nullable().default(null),
     invoice_month: invoiceMonthSchema.nullable().default(null),
     invoice_corrected: z.union([z.literal(0), z.literal(1)]).default(0),
+    installment_group_id: idSchema.nullable().default(null),
+    installment_number: z.number().int().min(1).max(MAX_INSTALLMENTS).nullable().default(null),
+    installment_count: z
+      .number()
+      .int()
+      .min(MIN_INSTALLMENTS)
+      .max(MAX_INSTALLMENTS)
+      .nullable()
+      .default(null),
     category_id: idSchema.nullable().default(null),
     tag_ids: tagIdsSchema.default('[]'),
     member_id: z.string().min(1).max(MAX_USER_ID_LENGTH),

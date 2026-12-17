@@ -122,6 +122,28 @@ describe('backup format', () => {
     expect(parsed.tables.transactions[0]?.invoice_corrected).toBe(0);
   });
 
+  it('GER-05, FIN-14: a transaction of a file made before the installments existed is not one', () => {
+    const file = buildBackup(input());
+    const row: Record<string, unknown> = {
+      ...Object.fromEntries(BACKUP_COLUMNS.transactions.map((column) => [column, null])),
+      id: 'antigo',
+      household_id: file.household.id,
+      server_seq: 1,
+    };
+    delete row.installment_group_id;
+    delete row.installment_number;
+    delete row.installment_count;
+    const old = JSON.parse(JSON.stringify(file));
+    old.tables.transactions = [row];
+    old.counts.transactions = 1;
+
+    expect(parseBackup(JSON.stringify(old)).tables.transactions[0]).toMatchObject({
+      installment_group_id: null,
+      installment_number: null,
+      installment_count: null,
+    });
+  });
+
   it('GER-05: a file made before the cards existed parses with no cards', () => {
     const old = JSON.parse(JSON.stringify(buildBackup(input())));
     delete old.tables.credit_cards;

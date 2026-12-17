@@ -77,7 +77,7 @@ describe('FIN-02..05: transaction contract', () => {
   it.each([
     ['a reported balance on an expense', { reported_balance_cents: 100 }],
     ['a planned status, which comes in phase 6', { status: 'planned' }],
-    ['an unknown column', { installment_count: 3 }],
+    ['an unknown column', { recurring_rule_id: ID }],
   ])('SEG-02: refuses %s for now', (_label, overrides) => {
     expect(accepts(overrides)).toBe(false);
   });
@@ -242,5 +242,77 @@ describe('FIN-08: adjustment contract', () => {
   ])('SEG-02: refuses a reported balance on %s', (_label, overrides) => {
     expect(accepts(overrides)).toBe(true);
     expect(accepts({ ...overrides, reported_balance_cents: 100 })).toBe(false);
+  });
+});
+
+describe('FIN-14: installment contract', () => {
+  const GROUP = '0192f0a0-0000-7000-8000-0000000000d1';
+  const part = {
+    card_id: CARD,
+    invoice_month: '2026-04',
+    installment_group_id: GROUP,
+    installment_number: 3,
+    installment_count: 10,
+  };
+
+  it('accepts an installment of a card purchase', () => {
+    expect(accepts(part)).toBe(true);
+  });
+
+  it('fills the three columns with null on anything else', () => {
+    expect(mutationSchema.parse(upsert())).toMatchObject({
+      record: { installment_group_id: null, installment_number: null, installment_count: null },
+    });
+  });
+
+  it.each([
+    ['the first of two', { installment_number: 1, installment_count: 2 }],
+    ['the last of the most allowed', { installment_number: 48, installment_count: 48 }],
+  ])('SEG-02: accepts %s', (_label, overrides) => {
+    expect(accepts({ ...part, ...overrides })).toBe(true);
+  });
+
+  it.each([
+    ['no group', { installment_group_id: null }],
+    ['no number', { installment_number: null }],
+    ['no count', { installment_count: null }],
+    ['a group that is not an id', { installment_group_id: "1' OR '1'='1" }],
+    ['number zero', { installment_number: 0 }],
+    ['a number above the count', { installment_number: 11 }],
+    ['a fractional number', { installment_number: 1.5 }],
+    ['a count of one', { installment_number: 1, installment_count: 1 }],
+    ['a count above the most allowed', { installment_count: 49 }],
+    ['a fractional count', { installment_count: 10.5 }],
+  ])('SEG-02: refuses an installment with %s', (_label, overrides) => {
+    expect(accepts({ ...part, ...overrides })).toBe(false);
+  });
+
+  it.each([
+    ['an expense paid from an account', { card_id: null, invoice_month: null }],
+    ['an income', { kind: 'income', card_id: null, invoice_month: null }],
+    [
+      'a transfer',
+      {
+        kind: 'transfer',
+        to_account_id: OTHER_ACCOUNT,
+        category_id: null,
+        card_id: null,
+        invoice_month: null,
+      },
+    ],
+    ['an invoice payment', { kind: 'card_payment', category_id: null }],
+    [
+      'an adjustment',
+      {
+        kind: 'adjustment',
+        amount_cents: 0,
+        reported_balance_cents: 1,
+        category_id: null,
+        card_id: null,
+        invoice_month: null,
+      },
+    ],
+  ])('refuses installment columns on %s', (_label, overrides) => {
+    expect(accepts({ ...part, ...overrides })).toBe(false);
   });
 });

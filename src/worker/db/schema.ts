@@ -202,6 +202,9 @@ export const transactions = sqliteTable(
     cardId: text('card_id'),
     invoiceMonth: text('invoice_month'),
     invoiceCorrected: integer('invoice_corrected').notNull().default(0),
+    installmentGroupId: text('installment_group_id'),
+    installmentNumber: integer('installment_number'),
+    installmentCount: integer('installment_count'),
     categoryId: text('category_id').references(() => categories.id),
     tagIds: text('tag_ids').notNull().default('[]'),
     memberId: text('member_id')
