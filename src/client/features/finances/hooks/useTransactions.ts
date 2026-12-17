@@ -2,10 +2,13 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import type { Transaction } from '../../../../shared/transactions';
 import { db } from '../../../lib/db/database';
 
-/** Every transaction on this device, or undefined while the first read is running (FIN-02). */
+/**
+ * The transactions on this device that already happened, or undefined while the first read is running (FIN-02). Planned
+ * ones are left out: they are not spending yet, so no statement, total or default may see them (FIN-17).
+ */
 export function useTransactions(): Transaction[] | undefined {
-  return useLiveQuery(
-    async () => (await db.transactions.toArray()) as unknown as Transaction[],
-    [],
-  );
+  return useLiveQuery(async () => {
+    const stored = (await db.transactions.toArray()) as unknown as Transaction[];
+    return stored.filter((transaction) => transaction.status !== 'planned');
+  }, []);
 }

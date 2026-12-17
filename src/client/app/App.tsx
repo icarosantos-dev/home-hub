@@ -9,6 +9,8 @@ import { ChoresPage } from '../features/chores/ChoresPage';
 import { DonePage } from '../features/chores/DonePage';
 import { CategoriesPage } from '../features/finances/CategoriesPage';
 import { DefaultCategoriesKeeper } from '../features/finances/DefaultCategoriesKeeper';
+import { PlannedKeeper } from '../features/finances/PlannedKeeper';
+import { RecurringPage } from '../features/finances/RecurringPage';
 import { FinancesPage } from '../features/finances/FinancesPage';
 import { InvoicesPage } from '../features/finances/InvoicesPage';
 import { HomePage } from '../features/home/HomePage';
@@ -76,10 +78,12 @@ function Screens({ appName, defaultThemeId }: AppProps) {
       <SyncProvider onOutdated={update}>
         <FixedListsKeeper />
         <DefaultCategoriesKeeper />
+        <PlannedKeeper />
         <Routes>
           <Route element={<AppShell />}>
             <Route index element={<HomePage />} />
             <Route path="financas" element={<FinancesPage />} />
+            <Route path="financas/recorrentes" element={<RecurringPage />} />
             <Route path="financas/cartoes/:cardId" element={<InvoicesPage />} />
             <Route path="compras" element={<ShoppingPage />} />
             <Route path="compras/:listId" element={<ShoppingListPage />} />
