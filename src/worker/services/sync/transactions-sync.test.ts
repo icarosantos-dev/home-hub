@@ -176,6 +176,19 @@ describe('transactions in the sync', () => {
       expect(await rowOf('transactions', id(TRANSACTION))).toMatchObject(stored);
     });
 
+    it('ignores an app that does not know them moving the installment to an account', async () => {
+      await apply([transactionUpsert(10, TRANSACTION, { ...part, client_updated_at: EARLIER })]);
+
+      const move = transactionUpsert(11, TRANSACTION, { client_updated_at: LATER });
+      const { results } = await apply([move]);
+
+      expect(results[0]).toMatchObject({ status: 'ignored', current: { card_id: id(CARD) } });
+      expect(await rowOf('transactions', id(TRANSACTION))).toMatchObject({
+        ...stored,
+        card_id: id(CARD),
+      });
+    });
+
     it('SEG-06: refuses an installment on a card of another household', async () => {
       const { results } = await apply([
         transactionUpsert(10, TRANSACTION, { ...part, card_id: id(OTHER_HOUSEHOLD_CARD) }),

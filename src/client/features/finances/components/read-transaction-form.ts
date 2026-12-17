@@ -1,6 +1,10 @@
 import { z } from 'zod';
 import { formatCalendarDate } from '../../../../shared/date';
-import { installmentPlan, type InstallmentPart } from '../../../../shared/installments';
+import {
+  IN_ONE_PAYMENT,
+  installmentPlan,
+  type InstallmentPart,
+} from '../../../../shared/installments';
 import type { InvoiceDays } from '../../../../shared/invoice';
 import { MAX_AMOUNT_CENTS, parseCents } from '../../../../shared/money';
 import {
@@ -78,7 +82,7 @@ function readInstallments(
   context: TransactionContext,
 ): InstallmentReading {
   const card = context.invoiceDaysOf[fields.cardId];
-  const split = fields.kind === 'expense' && fields.installments > 1;
+  const split = fields.kind === 'expense' && fields.installments > IN_ONE_PAYMENT;
   if (!split || card === undefined) return { ok: true, parts: null };
   if (totalCents < fields.installments) return { ok: false, message: ptBR.installments.tooSmall };
   const parts = installmentPlan(

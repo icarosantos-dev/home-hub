@@ -1,6 +1,12 @@
 import { installmentsAfter, type InstallmentPart } from '../../../shared/installments';
 import { cleanName } from '../../../shared/names';
-import { MAX_TAGS_PER_TRANSACTION, tagColor, tagId, tagKey } from '../../../shared/tags';
+import {
+  MAX_TAGS_PER_TRANSACTION,
+  parseTagIds,
+  tagColor,
+  tagId,
+  tagKey,
+} from '../../../shared/tags';
 import type { Transaction, TransactionKind } from '../../../shared/transactions';
 import { db, syncedTables, type HomeHubDatabase } from '../../lib/db/database';
 import { newId } from '../../lib/db/new-id';
@@ -141,6 +147,13 @@ export async function createTransaction(
 /** What an edit of "this and the following ones" may carry over: date, card and invoice belong to each installment. */
 const SHARED_BY_INSTALLMENTS = ['amount_cents', 'category_id', 'member_id', 'description'] as const;
 
+/** Whether two stored `tag_ids` cite the same tags: the form lists the ones it shows first, so the order says nothing. */
+function sameTags(stored: string, edited: string): boolean {
+  const before = new Set(parseTagIds(stored));
+  const after = parseTagIds(edited);
+  return before.size === after.length && after.every((id) => before.has(id));
+}
+
 /** The columns an edit changed, among the ones installments can share; what was left alone is not carried over. */
 function changedSharedColumns(
   original: Transaction,
@@ -153,7 +166,7 @@ function changedSharedColumns(
       draft[column],
     ]),
   );
-  if (tagIds !== (original.tag_ids ?? '[]')) changed.tag_ids = tagIds;
+  if (!sameTags(original.tag_ids ?? '[]', tagIds)) changed.tag_ids = tagIds;
   return changed;
 }
 

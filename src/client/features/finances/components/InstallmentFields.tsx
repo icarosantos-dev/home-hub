@@ -1,12 +1,15 @@
-import { MAX_INSTALLMENTS, MIN_INSTALLMENTS } from '../../../../shared/installments';
+import {
+  IN_ONE_PAYMENT,
+  MAX_INSTALLMENTS,
+  MIN_INSTALLMENTS,
+} from '../../../../shared/installments';
 import { formatCents, parseCents } from '../../../../shared/money';
 import { ptBR } from '../../../i18n/pt-BR';
 import type { InstallmentScope } from '../transactions-data';
 
 const copy = ptBR.installments;
-const IN_FULL = 1;
 const COUNTS = [
-  IN_FULL,
+  IN_ONE_PAYMENT,
   ...Array.from(
     { length: MAX_INSTALLMENTS - MIN_INSTALLMENTS + 1 },
     (_, index) => MIN_INSTALLMENTS + index,
@@ -16,7 +19,7 @@ const COUNTS = [
 /** How the typed total splits in `count` parts, in words; null while there is nothing sensible to show. */
 function previewOf(amount: string, count: number): string | null {
   const total = parseCents(amount);
-  if (count === IN_FULL || total === null || total < count) return null;
+  if (count === IN_ONE_PAYMENT || total === null || total < count) return null;
   const rest = Math.floor(total / count);
   return copy.preview(formatCents(total - rest * (count - 1)), formatCents(rest), count);
 }
@@ -42,7 +45,7 @@ export function InstallmentCountField({ count, amount, onChange }: InstallmentCo
         >
           {COUNTS.map((each) => (
             <option key={each} value={each}>
-              {each === IN_FULL ? copy.inFull : copy.times(each)}
+              {each === IN_ONE_PAYMENT ? copy.inFull : copy.times(each)}
             </option>
           ))}
         </select>

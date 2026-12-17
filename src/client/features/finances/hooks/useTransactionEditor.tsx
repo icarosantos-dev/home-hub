@@ -5,7 +5,7 @@ import { cardInvoices } from '../../../../shared/card-invoices';
 import { activeCards, type Card } from '../../../../shared/cards';
 import type { Category } from '../../../../shared/categories';
 import { todayInTimeZone } from '../../../../shared/date';
-import { installmentsAfter } from '../../../../shared/installments';
+import { IN_ONE_PAYMENT, installmentsAfter } from '../../../../shared/installments';
 import { invoiceMonthFor } from '../../../../shared/invoice';
 import { formatCentsForInput } from '../../../../shared/money';
 import { parseTagIds, visibleTags, type Tag } from '../../../../shared/tags';
@@ -66,7 +66,7 @@ function newFields(props: EditorData): TransactionFields {
     cardId: card?.id ?? '',
     invoiceMonth: card ? invoiceMonthFor(date, card.closing_day, card.due_day) : '',
     invoiceCorrected: false,
-    installments: 1,
+    installments: IN_ONE_PAYMENT,
     toAccountId: accountId ?? '',
     categoryId: '',
     memberId: me.user.id,
@@ -92,7 +92,7 @@ function fieldsOf(
     cardId: transaction.card_id ?? '',
     invoiceMonth: transaction.invoice_month ?? '',
     invoiceCorrected: transaction.invoice_corrected === 1,
-    installments: 1,
+    installments: IN_ONE_PAYMENT,
     toAccountId: transaction.to_account_id ?? transaction.account_id,
     categoryId: transaction.category_id ?? '',
     memberId: transaction.member_id,
