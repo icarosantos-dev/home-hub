@@ -10,6 +10,7 @@ import { DonePage } from '../features/chores/DonePage';
 import { CategoriesPage } from '../features/finances/CategoriesPage';
 import { DefaultCategoriesKeeper } from '../features/finances/DefaultCategoriesKeeper';
 import { PlannedKeeper } from '../features/finances/PlannedKeeper';
+import { PayablesPage } from '../features/finances/PayablesPage';
 import { RecurringPage } from '../features/finances/RecurringPage';
 import { FinancesPage } from '../features/finances/FinancesPage';
 import { InvoicesPage } from '../features/finances/InvoicesPage';
@@ -83,6 +84,7 @@ function Screens({ appName, defaultThemeId }: AppProps) {
           <Route element={<AppShell />}>
             <Route index element={<HomePage />} />
             <Route path="financas" element={<FinancesPage />} />
+            <Route path="financas/a-pagar" element={<PayablesPage />} />
             <Route path="financas/recorrentes" element={<RecurringPage />} />
             <Route path="financas/cartoes/:cardId" element={<InvoicesPage />} />
             <Route path="compras" element={<ShoppingPage />} />

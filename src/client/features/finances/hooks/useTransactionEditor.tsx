@@ -78,7 +78,7 @@ function newFields(props: EditorData): TransactionFields {
 }
 
 /** The form filled with what the transaction has. */
-function fieldsOf(
+export function fieldsOf(
   transaction: Transaction & { kind: EntryKind },
   tags: readonly Tag[],
 ): TransactionFields {

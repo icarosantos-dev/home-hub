@@ -31,6 +31,12 @@ function leavesItsCard(existing: ServerRow, record: Record<string, unknown>): bo
   return (stored.installment_group_id ?? null) !== null && (record.card_id ?? null) === null;
 }
 
+/** Whether an update would make a confirmed transaction planned again, which the Worker does not write (FIN-17). */
+function undoesAPayment(existing: ServerRow, record: Record<string, unknown>): boolean {
+  const stored = existing as unknown as Record<string, unknown>;
+  return stored.status === 'confirmed' && record.status === 'planned';
+}
+
 /**
  * A small stand-in for the Worker's /api/sync, with the same rules that matter to the client: a counter, an epoch,
  * "the most recent edit wins", deletes that are final, and pages cut by sequence number. It lets tests play
@@ -146,7 +152,8 @@ export class FakeSyncServer {
         existing !== undefined &&
         (Boolean(existing.deleted_at) ||
           (record.client_updated_at as string) <= (existing.client_updated_at as string) ||
-          leavesItsCard(existing, record));
+          leavesItsCard(existing, record) ||
+          undoesAPayment(existing, record));
       if (stale) return ignored();
       this.counter += 1;
       rows.set(recordId, {

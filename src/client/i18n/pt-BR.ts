@@ -199,6 +199,24 @@ export const ptBR = {
     beforeOpening: (openingDate: string) =>
       `Essa data é anterior à abertura da conta (${openingDate}). Use uma data a partir daí.`,
   },
+  payables: {
+    title: 'Contas a pagar',
+    empty: 'Nada a pagar nem a receber. As contas fixas cadastradas em Recorrentes aparecem aqui.',
+    groups: {
+      expense: { overdue: 'Atrasadas', due_soon: 'Vencendo', upcoming: 'A vencer' },
+      income: {
+        overdue: 'Recebimentos atrasados',
+        due_soon: 'A receber nos próximos dias',
+        upcoming: 'A receber mais adiante',
+      },
+    },
+    confirmItem: (description: string, date: string) => `Confirmar ${description} de ${date}`,
+    confirmTitle: { expense: 'Confirmar pagamento', income: 'Confirmar recebimento' },
+    pay: 'Paguei',
+    receive: 'Recebi',
+    skip: 'Pular este mês',
+    skipped: 'Mês pulado',
+  },
   recurring: {
     title: 'Recorrentes',
     empty: 'Nenhuma despesa ou receita fixa ainda. Cadastre aluguel, luz, assinaturas, salário.',

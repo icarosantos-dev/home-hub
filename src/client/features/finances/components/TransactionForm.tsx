@@ -38,6 +38,8 @@ interface TransactionFormProps {
   onCancel: () => void;
   /** Present when editing: the kind then stays as it was and the transaction can be deleted (FIN-05). */
   onDelete?: (scope: InstallmentScope) => void;
+  /** What the two main buttons say when they are not "Salvar" and "Excluir", as when confirming a planned bill. */
+  labels?: { submit: string; delete: string };
 }
 
 const FIELD_CLASS = 'bg-bg border-line min-h-12 w-full rounded-2xl border px-4';
@@ -183,6 +185,7 @@ export function TransactionForm({
   onSubmit,
   onCancel,
   onDelete,
+  labels,
 }: TransactionFormProps) {
   const copy = ptBR.transactions;
   const [fields, setFields] = useState(initial);
@@ -403,7 +406,7 @@ export function TransactionForm({
           type="submit"
           className="bg-accent text-on-accent min-h-12 rounded-full px-6 font-bold"
         >
-          {copy.save}
+          {labels?.submit ?? copy.save}
         </button>
         <button type="button" className="text-accent min-h-12 px-4 font-bold" onClick={onCancel}>
           {copy.cancel}
@@ -414,7 +417,7 @@ export function TransactionForm({
             className="text-attention ml-auto min-h-12 px-4 font-bold"
             onClick={() => onDelete(scope)}
           >
-            {copy.delete}
+            {labels?.delete ?? copy.delete}
           </button>
         )}
       </div>
