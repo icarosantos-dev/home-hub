@@ -37,6 +37,12 @@ function undoesAPayment(existing: ServerRow, record: Record<string, unknown>): b
   return stored.status === 'confirmed' && record.status === 'planned';
 }
 
+/** Whether an update confirms a transaction still planned, which the Worker writes whatever the clocks say (FIN-18). */
+function confirmsAPlannedOne(existing: ServerRow, record: Record<string, unknown>): boolean {
+  const stored = existing as unknown as Record<string, unknown>;
+  return stored.status === 'planned' && (record.confirmed_at ?? null) !== null;
+}
+
 /**
  * A small stand-in for the Worker's /api/sync, with the same rules that matter to the client: a counter, an epoch,
  * "the most recent edit wins", deletes that are final, and pages cut by sequence number. It lets tests play
@@ -151,7 +157,8 @@ export class FakeSyncServer {
       const stale =
         existing !== undefined &&
         (Boolean(existing.deleted_at) ||
-          (record.client_updated_at as string) <= (existing.client_updated_at as string) ||
+          (!confirmsAPlannedOne(existing, record) &&
+            (record.client_updated_at as string) <= (existing.client_updated_at as string)) ||
           leavesItsCard(existing, record) ||
           undoesAPayment(existing, record));
       if (stale) return ignored();

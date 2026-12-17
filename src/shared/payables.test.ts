@@ -81,10 +81,15 @@ describe('FIN-18, FIN-19: what is listed', () => {
   it.each([
     ['is paused', { active: 0 as const }],
     ['was deleted', { deleted_at: '2026-03-01T00:00:00.000Z' }],
-    ['now starts after the date', { start_date: '2026-03-11' }],
     ['now ends before the date', { end_date: '2026-03-09' }],
   ])('leaves out the months of a rule that %s', (_what, change) => {
     expect(payables([planned(TODAY)], [{ ...rule, ...change }], TODAY)).toEqual([]);
+  });
+
+  it('keeps a month from before the start of the rule: resuming moves the start, and an unpaid bill from before the pause is still owed', () => {
+    const resumed = { ...rule, start_date: '2026-03-10' };
+
+    expect(payables([planned('2026-01-10')], [resumed], TODAY)).toHaveLength(1);
   });
 
   it('keeps the first and the last day of the period of the rule', () => {

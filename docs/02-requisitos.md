@@ -72,7 +72,7 @@ Etapas (ver `09-roadmap.md`): **F1** básico + cartão mínimo e pagamento de fa
 ### F3 — Previsão e contas a pagar (fase 6)
 - **FIN-16 Lançamentos recorrentes previstos.** Cadastrar despesas fixas (aluguel, luz, internet, assinaturas) e receitas fixas (salário) com valor estimado, dia, conta ou cartão, categoria e frequência (mensal ou anual), início e fim opcional.
 - **FIN-17 Geração automática.** O app cria cada ocorrência como lançamento **previsto** (não afeta saldos nem totais confirmados), com até 2 meses de antecedência. A geração é idempotente (o mesmo mês nunca gera duas vezes, mesmo com os dois celulares offline).
-- **FIN-18 Contas a pagar.** Lista de previstos com status: a vencer, vencendo (até 3 dias), atrasado. Ao pagar, o usuário confirma valor e data reais (pré-preenchidos com o estimado); o lançamento vira confirmado.
+- **FIN-18 Contas a pagar.** Lista de previstos com status: a vencer, vencendo (até 3 dias), atrasado. Ao pagar, o usuário confirma valor e data reais (valor pré-preenchido com o estimado, data com a de hoje); o lançamento vira confirmado.
 - **FIN-19 Receitas previstas** funcionam igual: confirmar quando o dinheiro entrar.
 - **FIN-20 Previsão do fim do mês.** Saldo total atual das contas + receitas previstas ainda não confirmadas do mês − despesas previstas ainda não confirmadas do mês (pagas por conta), **incluindo as atrasadas de meses anteriores** − o que **falta pagar** das faturas com vencimento no mês (total menos pagamentos já feitos).
   - Aceite: fatura parcialmente paga entra só pelo restante; conta prevista atrasada do mês passado entra na previsão.

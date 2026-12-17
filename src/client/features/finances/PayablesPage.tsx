@@ -1,4 +1,7 @@
+import { useLiveQuery } from 'dexie-react-hooks';
 import { useState } from 'react';
+import { db } from '../../lib/db/database';
+import { hasDownloaded } from '../../lib/sync/sync-engine';
 import { formatCalendarDate, todayInTimeZone } from '../../../shared/date';
 import { formatCents } from '../../../shared/money';
 import type { Card } from '../../../shared/cards';
@@ -18,8 +21,8 @@ import { usePlanned } from './hooks/usePlanned';
 import { useRules } from './hooks/useRules';
 import { useTags } from './hooks/useTags';
 import { fieldsOf } from './hooks/useTransactionEditor';
-import { confirmPlanned } from './payables-data';
-import { removeTransaction, restoreTransactions } from './transactions-data';
+import { confirmPlanned, skipPlanned } from './payables-data';
+import { restoreTransactions, type TransactionDraft } from './transactions-data';
 
 /** The two things a rule can plan, in the order the screen shows them. */
 const PLANNED_KINDS = ['expense', 'income'] as const;
@@ -98,6 +101,17 @@ function PayableGroups({
     ));
 }
 
+/** Whether this device has downloaded the rules and the transactions, so an empty list really means nothing is planned. */
+function useBillsDownloaded(): boolean {
+  return (
+    useLiveQuery(
+      async () =>
+        (await hasDownloaded('recurring_rules', db)) && (await hasDownloaded('transactions', db)),
+      [],
+    ) ?? false
+  );
+}
+
 /** Contas a pagar, once the session is known: what is planned, and confirming or skipping each one (FIN-18, FIN-19). */
 function PayablesScreen({ me }: { me: MeResponse }) {
   const copy = ptBR.payables;
@@ -107,6 +121,7 @@ function PayablesScreen({ me }: { me: MeResponse }) {
   const cards = useCards();
   const categories = useCategories();
   const tags = useTags();
+  const downloaded = useBillsDownloaded();
   const undo = useUndo();
   const [open, setOpen] = useState<Transaction | null>(null);
   const today = todayInTimeZone(new Date(), me.household.timezone);
@@ -115,8 +130,11 @@ function PayablesScreen({ me }: { me: MeResponse }) {
   /** Skips the month: deletes the planned transaction and offers to bring it back while the delete is still held. */
   async function skip(transaction: Transaction) {
     setOpen(null);
-    const mutationIds = await removeTransaction(transaction, 'this', new Date());
-    if (mutationIds.length === 0) return;
+    const mutationIds = await skipPlanned(transaction.id, new Date());
+    if (mutationIds.length === 0) {
+      undo.show({ message: copy.notSaved });
+      return;
+    }
     undo.show({ message: copy.skipped, undo: () => void bringBack(mutationIds) });
   }
 
@@ -126,24 +144,34 @@ function PayablesScreen({ me }: { me: MeResponse }) {
     else undo.show({ message: ptBR.transactions.undoTooLate });
   }
 
-  /** The confirmation of the open transaction, started from the estimate; a bill paid early is paid today. */
+  /** Saves the payment or receipt, and says so when there was nothing left to confirm or the write failed. */
+  async function confirm(transaction: Transaction, draft: TransactionDraft) {
+    setOpen(null);
+    try {
+      if (await confirmPlanned(transaction.id, draft, me.household.id, new Date())) return;
+      undo.show({ message: copy.notSaved });
+    } catch {
+      undo.show({ message: copy.saveFailed });
+    }
+  }
+
+  /**
+   * The confirmation of the open transaction: the estimated amount, and the date of today, which is when the money
+   * usually moves. Starting on a past due date would hide the payment behind any balance adjustment made since.
+   */
   function form() {
     if (open === null || !accounts || !cards || !categories || !tags) return null;
     const kind = open.kind as EntryKind;
-    const paidOn = open.date < today ? open.date : today;
     const card = cards.find((each) => each.id === open.card_id);
     return (
       <TransactionForm
         key={open.id}
         title={copy.confirmTitle[kind === 'income' ? 'income' : 'expense']}
         labels={{ submit: kind === 'income' ? copy.receive : copy.pay, delete: copy.skip }}
-        initial={fieldsOf({ ...confirmedOn(open, paidOn, card), kind }, tags)}
+        initial={fieldsOf({ ...confirmedOn(open, today, card), kind }, tags)}
         {...{ accounts, cards, categories, tags }}
         members={me.members}
-        onSubmit={(draft) => {
-          setOpen(null);
-          void confirmPlanned(open.id, draft, me.household.id, new Date());
-        }}
+        onSubmit={(draft) => void confirm(open, draft)}
         onCancel={() => setOpen(null)}
         onDelete={() => void skip(open)}
       />
@@ -153,7 +181,7 @@ function PayablesScreen({ me }: { me: MeResponse }) {
   return (
     <main className="flex flex-col gap-5">
       <h2 className="font-heading text-2xl font-semibold">{copy.title}</h2>
-      {items?.length === 0 && <p>{copy.empty}</p>}
+      {downloaded && items?.length === 0 && <p>{copy.empty}</p>}
       <PayableGroups items={items ?? []} onOpen={setOpen} />
       {form()}
       <UndoToast offer={undo.offer} onUndo={() => undo.offer?.undo?.()} />
