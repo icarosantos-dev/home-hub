@@ -3,7 +3,7 @@ import { CLIENT_SCHEMA_HEADER, MIN_CLIENT_SCHEMA } from '../../shared/schema-ver
 import { ApiError } from '../errors';
 
 /** Parses the app version header; anything that is not a plain positive integer counts as missing. */
-function readClientVersion(header: string | undefined): number {
+export function readClientVersion(header: string | undefined): number {
   return header !== undefined && /^\d{1,6}$/.test(header) ? Number(header) : 0;
 }
 

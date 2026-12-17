@@ -22,7 +22,7 @@ async function readAllPages(since: number, pageSize: number): Promise<ChangesPag
   const pages: ChangesPage[] = [];
   let cursor = since;
   for (;;) {
-    const page = await readChanges(env.DB, 'h1', cursor, pageSize);
+    const page = await readChanges(env.DB, 'h1', cursor, { pageSize: pageSize });
     pages.push(page);
     if (!page.hasMore) return pages;
     cursor = page.cursor;
@@ -77,6 +77,7 @@ describe('readChanges', () => {
         categories: [],
         credit_cards: [],
         tags: [],
+        recurring_rules: [],
         transactions: [],
         chores: [],
         chore_completions: [],

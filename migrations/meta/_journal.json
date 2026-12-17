@@ -64,6 +64,13 @@
       "when": 1797516617494,
       "tag": "0008_yellow_vermin",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "6",
+      "when": 1797523934096,
+      "tag": "0009_shallow_patriot",
+      "breakpoints": true
     }
   ]
 }

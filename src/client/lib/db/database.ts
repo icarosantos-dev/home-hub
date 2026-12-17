@@ -56,6 +56,7 @@ export class HomeHubDatabase extends Dexie {
   categories!: Table<LocalRecord, string>;
   credit_cards!: Table<LocalRecord, string>;
   tags!: Table<LocalRecord, string>;
+  recurring_rules!: Table<LocalRecord, string>;
   transactions!: Table<LocalRecord, string>;
   chores!: Table<LocalRecord, string>;
   chore_completions!: Table<LocalRecord, string>;
@@ -79,6 +80,7 @@ export class HomeHubDatabase extends Dexie {
     this.version(5).stores({ credit_cards: 'id' });
     this.version(6).stores({ tags: 'id' });
     this.version(7).stores({ chores: 'id', chore_completions: 'id, chore_id' });
+    this.version(8).stores({ recurring_rules: 'id' });
   }
 }
 

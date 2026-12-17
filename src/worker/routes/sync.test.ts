@@ -67,6 +67,7 @@ describe('/api/sync', () => {
         categories: [],
         credit_cards: [],
         tags: [],
+        recurring_rules: [],
         transactions: [],
         chores: [],
         chore_completions: [],

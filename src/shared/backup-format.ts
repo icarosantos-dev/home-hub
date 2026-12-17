@@ -71,6 +71,7 @@ const TABLES_ADDED_LATER: ReadonlySet<SyncTable> = new Set<SyncTable>([
   'categories',
   'credit_cards',
   'tags',
+  'recurring_rules',
   'transactions',
   'chores',
   'chore_completions',
@@ -83,6 +84,7 @@ const COLUMNS_ADDED_LATER: Partial<Record<SyncTable, Record<string, string | num
     installment_group_id: null,
     installment_number: null,
     installment_count: null,
+    recurring_rule_id: null,
   },
 };
 

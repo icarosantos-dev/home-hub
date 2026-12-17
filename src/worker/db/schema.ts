@@ -213,12 +213,42 @@ export const transactions = sqliteTable(
     description: text('description'),
     notes: text('notes'),
     status: text('status').notNull().default('confirmed'),
+    recurringRuleId: text('recurring_rule_id'),
   },
   (table) => [
     index('transactions_sync_idx').on(table.householdId, table.serverSeq),
     index('transactions_date_idx').on(table.householdId, table.date),
     index('transactions_card_idx').on(table.householdId, table.cardId, table.invoiceMonth),
   ],
+);
+
+/** Fixed expenses and incomes that come back every month or year; their occurrences are planned transactions (FIN-16, FIN-17). */
+export const recurringRules = sqliteTable(
+  'recurring_rules',
+  {
+    ...syncColumns,
+    kind: text('kind').notNull(),
+    description: text('description').notNull(),
+    amountCents: integer('amount_cents').notNull(),
+    categoryId: text('category_id')
+      .notNull()
+      .references(() => categories.id),
+    accountId: text('account_id')
+      .notNull()
+      .references(() => accounts.id),
+    cardId: text('card_id'),
+    memberId: text('member_id')
+      .notNull()
+      .references(() => users.id),
+    tagIds: text('tag_ids').notNull().default('[]'),
+    frequency: text('frequency').notNull(),
+    dayOfMonth: integer('day_of_month').notNull(),
+    monthOfYear: integer('month_of_year'),
+    startDate: text('start_date').notNull(),
+    endDate: text('end_date'),
+    active: integer('active').notNull().default(1),
+  },
+  (table) => [index('recurring_rules_sync_idx').on(table.householdId, table.serverSeq)],
 );
 
 /** Household chores, with an optional date and repetition (AF-01, AF-02). Only one that does not repeat gets `done_at`. */

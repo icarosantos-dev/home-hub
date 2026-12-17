@@ -20,6 +20,7 @@ const ALL_TABLES = [
   'chore_completions',
   'chores',
   'transactions',
+  'recurring_rules',
   'credit_cards',
   'tags',
   'shopping_items',
@@ -38,6 +39,7 @@ const SELECT_ALL: Record<SyncTable, string> = {
   categories: 'SELECT * FROM categories ORDER BY id',
   credit_cards: 'SELECT * FROM credit_cards ORDER BY id',
   tags: 'SELECT * FROM tags ORDER BY id',
+  recurring_rules: 'SELECT * FROM recurring_rules ORDER BY id',
   transactions: 'SELECT * FROM transactions ORDER BY id',
   chores: 'SELECT * FROM chores ORDER BY id',
   chore_completions: 'SELECT * FROM chore_completions ORDER BY id',
@@ -155,6 +157,17 @@ async function seed(): Promise<void> {
      VALUES ('cc1', 'h1', 'u2', '2026-01-01T00:00:00.000Z', '2026-01-01T00:00:00.000Z', 13, 'u2',
        '2026-01-01T00:00:00.000Z', NULL, 'ch1', 'u2', '2026-03-10T15:00:00.000Z', '2026-03-10', NULL)`,
   ).run();
+  await env.DB.prepare(
+    `INSERT INTO recurring_rules (id, household_id, created_by, created_at, updated_at, server_seq,
+       updated_by, client_updated_at, deleted_at, kind, description, amount_cents, category_id,
+       account_id, card_id, member_id, tag_ids, frequency, day_of_month, month_of_year, start_date,
+       end_date, active)
+     VALUES ('r1', 'h1', 'u1', '2026-01-01T00:00:00.000Z', '2026-01-01T00:00:00.000Z', 12, 'u1',
+       '2026-01-01T00:00:00.000Z', NULL, 'expense', ?, 10000, 'c1', 'a1', NULL, 'u2', '[]',
+       'yearly', 29, 2, '2026-01-01', '2030-12-31', 0)`,
+  )
+    .bind(AWKWARD_NAME)
+    .run();
   await env.DB.prepare(
     "INSERT INTO sync_counter (household_id, value, epoch) VALUES ('h1', 13, 'epoca-original')",
   ).run();
@@ -334,6 +347,8 @@ describe('backup round trip (GER-05)', () => {
     delete old.tables.accounts;
     delete old.tables.transactions; // a file from before the accounts cannot hold them
     delete old.tables.credit_cards;
+    delete old.tables.recurring_rules;
+    delete old.counts.recurring_rules;
     delete old.counts.accounts;
     delete old.counts.transactions;
     delete old.counts.credit_cards;
@@ -355,6 +370,8 @@ describe('backup round trip (GER-05)', () => {
     delete old.tables.categories;
     delete old.tables.transactions; // nor can a file from before the categories
     delete old.tables.credit_cards;
+    delete old.tables.recurring_rules;
+    delete old.counts.recurring_rules;
     delete old.counts.categories;
     delete old.counts.transactions;
     delete old.counts.credit_cards;
