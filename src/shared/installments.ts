@@ -1,5 +1,6 @@
 import { invoiceMonthFor, shiftMonth, type InvoiceDays } from './invoice';
 import { addMonths } from './recurrence';
+import type { Transaction } from './transactions';
 
 /** Fewest parts a purchase can be split in; one part is an ordinary purchase (FIN-14). */
 export const MIN_INSTALLMENTS = 2;
@@ -51,4 +52,22 @@ export function installmentPlan(
       installment_count: count,
     };
   });
+}
+
+/** The installments of the same purchase that come after this one and still exist, in order (FIN-14). */
+export function installmentsAfter(
+  transaction: Transaction,
+  transactions: readonly Transaction[],
+): Transaction[] {
+  const group = transaction.installment_group_id ?? null;
+  if (group === null) return [];
+  const number = transaction.installment_number ?? 0;
+  return transactions
+    .filter(
+      (each) =>
+        each.installment_group_id === group &&
+        (each.installment_number ?? 0) > number &&
+        (each.deleted_at ?? null) === null,
+    )
+    .sort((a, b) => (a.installment_number ?? 0) - (b.installment_number ?? 0));
 }

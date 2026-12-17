@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { installmentPlan, type InstallmentPurchase } from './installments';
+import { installmentPlan, installmentsAfter, type InstallmentPurchase } from './installments';
+import type { Transaction } from './transactions';
 
 /** A card that closes on the 10th and is due on the 20th, so a purchase on the 5th is due the same month. */
 const CARD = { closing_day: 10, due_day: 20 };
@@ -83,5 +84,56 @@ describe('FIN-14: the installments of a purchase', () => {
 
     expect(parts.map((each) => each.invoice_month)).toEqual(['2026-01', '2026-02', '2026-03']);
     expect(parts.map((each) => each.invoice_corrected)).toEqual([0, 1, 0]);
+  });
+});
+
+describe('FIN-14: the installments after one', () => {
+  /** A stored installment of the group `g1`, with whatever a case changes. */
+  function stored(number: number, overrides: Partial<Transaction> = {}): Transaction {
+    return {
+      id: `p${number}`,
+      kind: 'expense',
+      amount_cents: 1_000,
+      date: '2026-03-05',
+      account_id: 'a1',
+      to_account_id: null,
+      category_id: 'c1',
+      member_id: 'u1',
+      card_id: 'k1',
+      invoice_month: '2026-03',
+      description: null,
+      status: 'confirmed',
+      created_at: '2026-03-05T12:00:00.000Z',
+      installment_group_id: 'g1',
+      installment_number: number,
+      installment_count: 4,
+      ...overrides,
+    };
+  }
+
+  it('are the ones of the same purchase with a higher number, in order', () => {
+    const all = [stored(4), stored(2), stored(1), stored(3)];
+
+    expect(installmentsAfter(stored(2), all).map((each) => each.id)).toEqual(['p3', 'p4']);
+  });
+
+  it('leave out the deleted ones and those of another purchase', () => {
+    const all = [
+      stored(2, { deleted_at: '2026-03-06T12:00:00.000Z' }),
+      stored(3, { id: 'alheia', installment_group_id: 'g2' }),
+      stored(4),
+    ];
+
+    expect(installmentsAfter(stored(1), all).map((each) => each.id)).toEqual(['p4']);
+  });
+
+  it('are none for a purchase that was not split', () => {
+    const single = stored(1, {
+      installment_group_id: null,
+      installment_number: null,
+      installment_count: null,
+    });
+
+    expect(installmentsAfter(single, [single, { ...single, id: 'outra' }])).toEqual([]);
   });
 });
