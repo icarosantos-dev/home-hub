@@ -5,6 +5,7 @@ import {
   invoiceEntries,
   invoiceList,
   invoiceStatus,
+  owedSplit,
   type CardInvoice,
 } from './card-invoices';
 import { invoiceMonthFor } from './invoice';
@@ -272,5 +273,39 @@ describe('the invoice screen', () => {
       invoiceEntries(card, '2026-03', rows);
       expect(rows.map((each) => each.id)).toEqual(['a', 'b']);
     });
+  });
+});
+
+describe('FIN-14, FIN-15: what a card owes now and what is for later', () => {
+  /** An invoice of the month with this much left to pay. */
+  function owing(month: string, dueCents: number): CardInvoice {
+    return {
+      month,
+      totalCents: Math.max(dueCents, 0),
+      paidCents: Math.max(-dueCents, 0),
+      dueCents,
+    };
+  }
+
+  it('counts the open invoice as owed now and the ones after it as later', () => {
+    const invoices = [owing('2026-03', 10_000), owing('2026-04', 10_000), owing('2026-05', 10_000)];
+
+    expect(owedSplit(invoices, '2026-03')).toEqual({ nowCents: 10_000, laterCents: 20_000 });
+  });
+
+  it('keeps an unpaid earlier invoice in what is owed now', () => {
+    const invoices = [owing('2026-02', 4_000), owing('2026-03', 1_000)];
+
+    expect(owedSplit(invoices, '2026-03')).toEqual({ nowCents: 5_000, laterCents: 0 });
+  });
+
+  it('does not let an invoice paid beyond its total reduce what the others owe', () => {
+    const invoices = [owing('2026-02', -3_000), owing('2026-03', 1_000), owing('2026-04', 2_000)];
+
+    expect(owedSplit(invoices, '2026-03')).toEqual({ nowCents: 1_000, laterCents: 2_000 });
+  });
+
+  it('is nothing for a card without invoices', () => {
+    expect(owedSplit([], '2026-03')).toEqual({ nowCents: 0, laterCents: 0 });
   });
 });

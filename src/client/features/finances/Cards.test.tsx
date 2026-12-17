@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { todayInTimeZone } from '../../../shared/date';
+import { invoiceMonthFor, shiftMonth } from '../../../shared/invoice';
 import { App } from '../../app/App';
 import { ptBR } from '../../i18n/pt-BR';
 import { db } from '../../lib/db/database';
@@ -366,6 +367,40 @@ describe('cards screen', () => {
     const row = await screen.findByRole('button', { name: copy.editCard('Cartão A') });
 
     expect(plain(row)).toContain(copy.toPay('R$ 70,00'));
+    expect(screen.getByRole('button', { name: copy.payInvoiceOf('Cartão A') })).toBeTruthy();
+  });
+
+  it('FIN-14: what is owed on a card stops at the open invoice; the installments after it show apart', async () => {
+    await seedHousehold();
+    const open = invoiceMonthFor(TODAY, 10, 20);
+    for (const [index, month] of [open, shiftMonth(open, 1), shiftMonth(open, 2)].entries()) {
+      await seedTransaction(`0192f0a0-0000-7000-8000-000000000f0${index + 1}`, {
+        card_id: CARD,
+        invoice_month: month,
+        amount_cents: 7_000,
+      });
+    }
+    renderFinances();
+
+    const row = await screen.findByRole('button', { name: copy.editCard('Cartão A') });
+
+    await waitFor(() => expect(plain(row)).toContain(copy.toPay('R$ 70,00')));
+    expect(plain(row)).toContain(copy.laterInstallments('R$ 140,00'));
+  });
+
+  it('FIN-14: a card with nothing due yet shows only the later installments and can still be paid', async () => {
+    await seedHousehold();
+    await seedTransaction('0192f0a0-0000-7000-8000-000000000f01', {
+      card_id: CARD,
+      invoice_month: shiftMonth(invoiceMonthFor(TODAY, 10, 20), 1),
+      amount_cents: 7_000,
+    });
+    renderFinances();
+
+    const row = await screen.findByRole('button', { name: copy.editCard('Cartão A') });
+
+    await waitFor(() => expect(plain(row)).toContain(copy.laterInstallments('R$ 70,00')));
+    expect(plain(row)).not.toContain('A pagar');
     expect(screen.getByRole('button', { name: copy.payInvoiceOf('Cartão A') })).toBeTruthy();
   });
 

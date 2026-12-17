@@ -51,6 +51,25 @@ export function hasInvoiceDue(cardId: string, transactions: readonly Transaction
   return cardInvoices(cardId, transactions).some((invoice) => invoice.dueCents > 0);
 }
 
+/** What is left to pay on a card: up to the open invoice, and on the invoices after it. */
+export interface OwedSplit {
+  nowCents: number;
+  laterCents: number;
+}
+
+/**
+ * Splits what is left to pay on the invoices of a card (FIN-14, FIN-15): "now" is the open invoice and any earlier one
+ * still unpaid, "later" is what installments already put on the invoices after it. An invoice paid beyond its total
+ * takes nothing off the others.
+ */
+export function owedSplit(invoices: readonly CardInvoice[], openMonth: string): OwedSplit {
+  const split = { nowCents: 0, laterCents: 0 };
+  for (const { month, dueCents } of invoices) {
+    split[month > openMonth ? 'laterCents' : 'nowCents'] += Math.max(dueCents, 0);
+  }
+  return split;
+}
+
 /** Where an invoice stands, as the card screen shows it (FIN-15, docs/04). */
 export type InvoiceStatus = 'open' | 'closed' | 'partly_paid' | 'paid';
 
