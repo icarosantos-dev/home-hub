@@ -104,14 +104,17 @@ WHERE tags.household_id = ? AND tags.deleted_at IS NULL
  * (SEG-06), and so is every tag of `tag_ids`. Archived accounts, cards, categories and tags are still accepted, because another phone may have archived them
  * meanwhile. The three installment columns are written only when the row is created: they never change, and an app from
  * before they existed edits an installment without sending them, which must not clear them. For the same reason an
- * installment never leaves its card: an edit that would move it to an account writes nothing (FIN-14).
+ * installment never leaves its card: an edit that would move it to an account writes nothing (FIN-14). The recurring
+ * rule is written only on creation too, and a confirmed transaction never goes back to planned: a phone that rewrites
+ * an occurrence after its rule changed must not undo a payment the other phone confirmed (FIN-17).
  */
 export const UPSERT_TRANSACTION_SQL = `
 INSERT INTO transactions (id, household_id, created_by, created_at, updated_at, server_seq,
   updated_by, client_updated_at, deleted_at, kind, amount_cents, reported_balance_cents, date,
   account_id, to_account_id, card_id, invoice_month, invoice_corrected, installment_group_id,
-  installment_number, installment_count, category_id, tag_ids, member_id, description, notes, status)
-SELECT ?, ?, ?, ?, ?, ${NEXT_SEQ}, ?, ?, NULL, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?
+  installment_number, installment_count, category_id, tag_ids, member_id, description, notes, status,
+  recurring_rule_id)
+SELECT ?, ?, ?, ?, ?, ${NEXT_SEQ}, ?, ?, NULL, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?
 WHERE EXISTS (SELECT 1 FROM accounts WHERE id = ? AND household_id = ?)
   AND (? IS NULL OR EXISTS (SELECT 1 FROM accounts WHERE id = ? AND household_id = ?))
   AND (? IS NULL OR EXISTS (SELECT 1 FROM credit_cards WHERE id = ? AND household_id = ?))
@@ -121,6 +124,7 @@ WHERE EXISTS (SELECT 1 FROM accounts WHERE id = ? AND household_id = ?)
     SELECT 1 FROM json_each(?) AS cited
     WHERE NOT EXISTS (SELECT 1 FROM tags WHERE id = cited.value AND household_id = ?)
   )
+  AND (? IS NULL OR EXISTS (SELECT 1 FROM recurring_rules WHERE id = ? AND household_id = ?))
 ON CONFLICT(id) DO UPDATE SET updated_at = excluded.updated_at, server_seq = excluded.server_seq,
   updated_by = excluded.updated_by, client_updated_at = excluded.client_updated_at,
   kind = excluded.kind, amount_cents = excluded.amount_cents,
@@ -133,7 +137,41 @@ ON CONFLICT(id) DO UPDATE SET updated_at = excluded.updated_at, server_seq = exc
 WHERE transactions.household_id = ? AND transactions.deleted_at IS NULL
   AND transactions.kind != 'adjustment' AND excluded.kind != 'adjustment'
   AND (transactions.installment_group_id IS NULL OR excluded.card_id IS NOT NULL)
+  AND (transactions.status = 'planned' OR excluded.status = 'confirmed')
   AND excluded.client_updated_at > transactions.client_updated_at`;
+
+/**
+ * Upserts a recurring rule. Its references are checked like a transaction's (SEG-06), and its kind is fixed at
+ * creation (FIN-16).
+ */
+export const UPSERT_RULE_SQL = `
+INSERT INTO recurring_rules (id, household_id, created_by, created_at, updated_at, server_seq,
+  updated_by, client_updated_at, deleted_at, kind, description, amount_cents, category_id, account_id,
+  card_id, member_id, tag_ids, frequency, day_of_month, month_of_year, start_date, end_date, active)
+SELECT ?, ?, ?, ?, ?, ${NEXT_SEQ}, ?, ?, NULL, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?
+WHERE EXISTS (SELECT 1 FROM accounts WHERE id = ? AND household_id = ?)
+  AND (? IS NULL OR EXISTS (SELECT 1 FROM credit_cards WHERE id = ? AND household_id = ?))
+  AND EXISTS (SELECT 1 FROM categories WHERE id = ? AND household_id = ? AND kind = ?)
+  AND EXISTS (SELECT 1 FROM users WHERE id = ? AND household_id = ?)
+  AND NOT EXISTS (
+    SELECT 1 FROM json_each(?) AS cited
+    WHERE NOT EXISTS (SELECT 1 FROM tags WHERE id = cited.value AND household_id = ?)
+  )
+ON CONFLICT(id) DO UPDATE SET updated_at = excluded.updated_at, server_seq = excluded.server_seq,
+  updated_by = excluded.updated_by, client_updated_at = excluded.client_updated_at,
+  description = excluded.description, amount_cents = excluded.amount_cents,
+  category_id = excluded.category_id, account_id = excluded.account_id, card_id = excluded.card_id,
+  member_id = excluded.member_id, tag_ids = excluded.tag_ids, frequency = excluded.frequency,
+  day_of_month = excluded.day_of_month, month_of_year = excluded.month_of_year,
+  start_date = excluded.start_date, end_date = excluded.end_date, active = excluded.active
+WHERE recurring_rules.household_id = ? AND recurring_rules.deleted_at IS NULL
+  AND recurring_rules.kind = excluded.kind
+  AND excluded.client_updated_at > recurring_rules.client_updated_at`;
+
+/** Soft-deletes a recurring rule. The transactions it generated stay. */
+export const DELETE_RULE_SQL = `
+UPDATE recurring_rules SET deleted_at = ?, updated_at = ?, updated_by = ?, server_seq = ${NEXT_SEQ}
+WHERE id = ? AND household_id = ? AND deleted_at IS NULL`;
 
 /** Upserts a chore, including the date or the `done_at` that marking it as done leaves (AF-01, AF-04). */
 export const UPSERT_CHORE_SQL = `
@@ -234,6 +272,8 @@ export const READ_CURRENT_SQL = {
   credit_cards:
     'SELECT * FROM credit_cards WHERE household_id = ? AND id IN (SELECT value FROM json_each(?))',
   tags: 'SELECT * FROM tags WHERE household_id = ? AND id IN (SELECT value FROM json_each(?))',
+  recurring_rules:
+    'SELECT * FROM recurring_rules WHERE household_id = ? AND id IN (SELECT value FROM json_each(?))',
   transactions:
     'SELECT * FROM transactions WHERE household_id = ? AND id IN (SELECT value FROM json_each(?))',
   chores: 'SELECT * FROM chores WHERE household_id = ? AND id IN (SELECT value FROM json_each(?))',
@@ -254,6 +294,8 @@ export const READ_CHANGES_SQL = {
   credit_cards:
     'SELECT * FROM credit_cards WHERE household_id = ? AND server_seq > ? ORDER BY server_seq LIMIT ?',
   tags: 'SELECT * FROM tags WHERE household_id = ? AND server_seq > ? ORDER BY server_seq LIMIT ?',
+  recurring_rules:
+    'SELECT * FROM recurring_rules WHERE household_id = ? AND server_seq > ? ORDER BY server_seq LIMIT ?',
   transactions:
     'SELECT * FROM transactions WHERE household_id = ? AND server_seq > ? ORDER BY server_seq LIMIT ?',
   chores:

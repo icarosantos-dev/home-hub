@@ -12,6 +12,7 @@ const SELECT_BY_ID: Record<SyncTable, string> = {
   categories: 'SELECT * FROM categories WHERE id = ?',
   credit_cards: 'SELECT * FROM credit_cards WHERE id = ?',
   tags: 'SELECT * FROM tags WHERE id = ?',
+  recurring_rules: 'SELECT * FROM recurring_rules WHERE id = ?',
   transactions: 'SELECT * FROM transactions WHERE id = ?',
   chores: 'SELECT * FROM chores WHERE id = ?',
   chore_completions: 'SELECT * FROM chore_completions WHERE id = ?',
@@ -257,6 +258,34 @@ export function transactionUpsert(
       category_id: id(30),
       member_id: 'u1',
       description: 'Feira',
+      ...overrides,
+    },
+  };
+}
+
+/** An upsert mutation for a monthly expense rule of the household's first account and expense category. */
+export function ruleUpsert(
+  mutationNumber: number,
+  ruleNumber: number,
+  overrides: Record<string, unknown> = {},
+): Record<string, unknown> {
+  return {
+    id: id(mutationNumber),
+    table: 'recurring_rules',
+    op: 'upsert',
+    record: {
+      id: id(ruleNumber),
+      created_at: EARLIER,
+      client_updated_at: LATER,
+      kind: 'expense',
+      description: 'Internet',
+      amount_cents: 10000,
+      category_id: id(30),
+      account_id: id(20),
+      member_id: 'u1',
+      frequency: 'monthly',
+      day_of_month: 10,
+      start_date: '2026-03-01',
       ...overrides,
     },
   };

@@ -7,6 +7,7 @@ import {
   DELETE_ITEM_SQL,
   DELETE_LIST_ITEMS_SQL,
   DELETE_LIST_SQL,
+  DELETE_RULE_SQL,
   DELETE_TRANSACTION_SQL,
   READ_CHORE_OWNERS_SQL,
   READ_CURRENT_SQL,
@@ -18,6 +19,7 @@ import {
   UPSERT_CATEGORY_SQL,
   UPSERT_CHORE_SQL,
   UPSERT_COMPLETION_SQL,
+  UPSERT_RULE_SQL,
   UPSERT_TAG_SQL,
   UPSERT_TRANSACTION_SQL,
   UPSERT_ITEM_SQL,
@@ -462,6 +464,7 @@ function transactionUpsertStatements(
         record.description,
         record.notes,
         record.status,
+        record.recurring_rule_id,
         record.account_id,
         householdId,
         record.to_account_id,
@@ -471,6 +474,62 @@ function transactionUpsertStatements(
         record.card_id,
         householdId,
         record.category_id,
+        record.category_id,
+        householdId,
+        record.kind,
+        record.member_id,
+        householdId,
+        record.tag_ids,
+        householdId,
+        record.recurring_rule_id,
+        record.recurring_rule_id,
+        householdId,
+        householdId,
+      ),
+  ];
+}
+
+/** Statements of a recurring rule upsert; the ids it points to are checked inside the SQL itself (SEG-06). */
+function ruleUpsertStatements(
+  db: D1Database,
+  actor: Actor,
+  mutation: Extract<Mutation, { table: 'recurring_rules'; op: 'upsert' }>,
+  now: Date,
+): D1PreparedStatement[] {
+  const { record } = mutation;
+  const { householdId, userId } = actor;
+  return [
+    bump(db, actor),
+    db
+      .prepare(UPSERT_RULE_SQL)
+      .bind(
+        record.id,
+        householdId,
+        userId,
+        new Date(record.created_at).toISOString(),
+        now.toISOString(),
+        householdId,
+        userId,
+        clampToNow(record.client_updated_at, now),
+        record.kind,
+        record.description,
+        record.amount_cents,
+        record.category_id,
+        record.account_id,
+        record.card_id,
+        record.member_id,
+        record.tag_ids,
+        record.frequency,
+        record.day_of_month,
+        record.month_of_year,
+        record.start_date,
+        record.end_date,
+        record.active,
+        record.account_id,
+        householdId,
+        record.card_id,
+        record.card_id,
+        householdId,
         record.category_id,
         householdId,
         record.kind,
@@ -574,6 +633,9 @@ function deleteStatements(
   }
   if (mutation.table === 'chores') {
     return [bump(db, actor), db.prepare(DELETE_CHORE_SQL).bind(...common)];
+  }
+  if (mutation.table === 'recurring_rules') {
+    return [bump(db, actor), db.prepare(DELETE_RULE_SQL).bind(...common)];
   }
   const { householdId } = actor;
   return [
@@ -685,6 +747,25 @@ function planDelete(
   else plan.statements = deleteStatements(db, actor, mutation, now);
 }
 
+/** Fills a plan for an upsert of one of the tables whose references are checked by the SQL itself (SEG-06). */
+function planCheckedUpsert(
+  db: D1Database,
+  actor: Actor,
+  mutation: Extract<
+    Mutation,
+    { op: 'upsert'; table: 'credit_cards' | 'transactions' | 'recurring_rules' }
+  >,
+  plan: Plan,
+  now: Date,
+): void {
+  plan.checksReferences = true;
+  if (mutation.table === 'credit_cards')
+    plan.statements = cardUpsertStatements(db, actor, mutation, now);
+  else if (mutation.table === 'recurring_rules')
+    plan.statements = ruleUpsertStatements(db, actor, mutation, now);
+  else plan.statements = transactionUpsertStatements(db, actor, mutation, now);
+}
+
 /** Builds what to do for one mutation: a verdict and, when it will be written, its statements. */
 function planOne(
   db: D1Database,
@@ -716,12 +797,12 @@ function planOne(
     plan.statements = categoryUpsertStatements(db, actor, mutation, now);
   } else if (mutation.table === 'tags') {
     plan.statements = tagUpsertStatements(db, actor, mutation, now);
-  } else if (mutation.table === 'credit_cards') {
-    plan.statements = cardUpsertStatements(db, actor, mutation, now);
-    plan.checksReferences = true;
-  } else if (mutation.table === 'transactions') {
-    plan.statements = transactionUpsertStatements(db, actor, mutation, now);
-    plan.checksReferences = true;
+  } else if (
+    mutation.table === 'credit_cards' ||
+    mutation.table === 'transactions' ||
+    mutation.table === 'recurring_rules'
+  ) {
+    planCheckedUpsert(db, actor, mutation, plan, now);
   } else if (mutation.table === 'chores') {
     plan.statements = choreUpsertStatements(db, actor, mutation, now);
   } else if (mutation.table === 'chore_completions') {

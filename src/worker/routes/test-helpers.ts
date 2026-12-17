@@ -19,6 +19,7 @@ export async function resetDatabase(): Promise<void> {
     'chore_completions',
     'chores',
     'transactions',
+    'recurring_rules',
     'credit_cards',
     'tags',
     'shopping_items',

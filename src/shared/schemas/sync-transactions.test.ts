@@ -77,7 +77,7 @@ describe('FIN-02..05: transaction contract', () => {
   it.each([
     ['a reported balance on an expense', { reported_balance_cents: 100 }],
     ['a planned status, which comes in phase 6', { status: 'planned' }],
-    ['an unknown column', { recurring_rule_id: ID }],
+    ['an unknown column', { reconciled_at: null }],
   ])('SEG-02: refuses %s for now', (_label, overrides) => {
     expect(accepts(overrides)).toBe(false);
   });

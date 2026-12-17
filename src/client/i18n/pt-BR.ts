@@ -113,6 +113,7 @@ export const ptBR = {
         categories: 'Categoria',
         credit_cards: 'Cartão',
         tags: 'Etiqueta',
+        recurring_rules: 'Recorrente',
         transactions: 'Lançamento',
         chores: 'Afazer',
         chore_completions: 'Afazer feito',

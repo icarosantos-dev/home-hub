@@ -115,6 +115,7 @@ describe('export section', () => {
       categories: 0,
       credit_cards: 0,
       tags: 0,
+      recurring_rules: 0,
       transactions: 0,
       chores: 0,
       chore_completions: 0,

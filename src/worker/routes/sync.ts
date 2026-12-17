@@ -2,7 +2,8 @@ import { Hono } from 'hono';
 import { z } from 'zod';
 import { postSyncBodySchema } from '../../shared/schemas/sync';
 import { ApiError } from '../errors';
-import { requireCurrentClient } from '../middleware/client-version';
+import { CLIENT_SCHEMA_HEADER } from '../../shared/schema-version';
+import { readClientVersion, requireCurrentClient } from '../middleware/client-version';
 import { requireSession, type SessionEnv } from '../middleware/session';
 import { applyMutations } from '../services/sync/apply-mutations';
 import { readChanges } from '../services/sync/read-changes';
@@ -24,7 +25,10 @@ syncRouter.get('/api/sync', async (context) => {
     throw new ApiError(400, 'VALIDATION_ERROR', 'Dados inválidos.');
   }
   const { householdId } = context.get('session');
-  return context.json(await readChanges(context.env.DB, householdId, since.data as number));
+  const clientSchema = readClientVersion(context.req.header(CLIENT_SCHEMA_HEADER));
+  return context.json(
+    await readChanges(context.env.DB, householdId, since.data as number, { clientSchema }),
+  );
 });
 
 /** POST /api/sync: applies up to 10 mutations of the outbox and answers each one (SYNC-01). */
