@@ -363,6 +363,7 @@ export const ptBR = {
     limit: 'Limite (opcional, R$)',
     schedule: (closing: number, due: number) => `Fecha dia ${closing} · vence dia ${due}`,
     toPay: (amount: string) => `A pagar: ${amount}`,
+    laterInstallments: (amount: string) => `Em parcelas futuras: ${amount}`,
     payInvoice: 'Pagar fatura',
     payInvoiceOf: (name: string) => `Pagar a fatura do cartão ${name}`,
     create: 'Criar cartão',

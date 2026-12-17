@@ -1,7 +1,14 @@
 import { useState } from 'react';
 import { Link } from 'react-router';
 import { activeAccounts, type Account } from '../../../../shared/accounts';
-import { cardInvoices, type CardInvoice } from '../../../../shared/card-invoices';
+import {
+  cardInvoices,
+  owedSplit,
+  type CardInvoice,
+  type OwedSplit,
+} from '../../../../shared/card-invoices';
+import { invoiceMonthFor } from '../../../../shared/invoice';
+import { useToday } from '../../../hooks/useToday';
 import { cardsInUse, cardsPutAway, type Card } from '../../../../shared/cards';
 import { todayInTimeZone } from '../../../../shared/date';
 import { formatCents, formatCentsForInput } from '../../../../shared/money';
@@ -69,7 +76,7 @@ function newPayment(card: Card, owed: readonly CardInvoice[], me: MeResponse): P
 
 interface CardRowProps {
   card: Card;
-  owedCents: number;
+  owed: OwedSplit;
   onEdit: () => void;
   onPay: () => void;
 }
@@ -89,8 +96,9 @@ function InvoicesLink({ card }: { card: Card }) {
 }
 
 /** One card: its days and what is owed on it; a tap edits it, "Ver faturas" opens its invoices and "Pagar fatura" the payment (FIN-11, FIN-15). */
-function CardRow({ card, owedCents, onEdit, onPay }: CardRowProps) {
+function CardRow({ card, owed, onEdit, onPay }: CardRowProps) {
   const copy = ptBR.cards;
+  const { nowCents, laterCents } = owed;
   return (
     <li className="bg-surface shadow-card rounded-card flex flex-col">
       <button
@@ -104,16 +112,21 @@ function CardRow({ card, owedCents, onEdit, onPay }: CardRowProps) {
           <span className="text-muted text-sm">
             {copy.schedule(card.closing_day, card.due_day)}
           </span>
+          {laterCents > 0 && (
+            <span className="text-muted text-sm tabular-nums">
+              {copy.laterInstallments(formatCents(laterCents))}
+            </span>
+          )}
         </span>
-        {owedCents > 0 && (
+        {nowCents > 0 && (
           <span className="text-attention shrink-0 font-bold tabular-nums">
-            {copy.toPay(formatCents(owedCents))}
+            {copy.toPay(formatCents(nowCents))}
           </span>
         )}
       </button>
       <div className="flex flex-wrap items-center justify-between gap-x-3 px-5 pb-2">
         <InvoicesLink card={card} />
-        {owedCents > 0 && (
+        {nowCents + laterCents > 0 && (
           <button
             type="button"
             aria-label={copy.payInvoiceOf(card.name)}
@@ -134,6 +147,7 @@ export function CardsSection({ cards, accounts, transactions, me, onCreated }: C
   const [editing, setEditing] = useState<Editing>(null);
   const inUse = cardsInUse(cards ?? [], transactions);
   const hasAccount = activeAccounts(accounts).length > 0;
+  const today = useToday(me.household.timezone);
 
   /** Closes the form and runs the local write it asked for. */
   function closeAnd(write: (now: Date) => Promise<unknown>) {
@@ -155,12 +169,12 @@ export function CardsSection({ cards, accounts, transactions, me, onCreated }: C
       {inUse.length > 0 && (
         <ul aria-label={copy.title} className="flex flex-col gap-3">
           {inUse.map((card) => {
-            const owed = owedInvoices(card, transactions);
+            const openMonth = invoiceMonthFor(today, card.closing_day, card.due_day);
             return (
               <CardRow
                 key={card.id}
                 card={card}
-                owedCents={owed.reduce((sum, invoice) => sum + invoice.dueCents, 0)}
+                owed={owedSplit(cardInvoices(card.id, transactions), openMonth)}
                 onEdit={() => setEditing({ kind: 'edit', card })}
                 onPay={() => setEditing({ kind: 'pay', card })}
               />
