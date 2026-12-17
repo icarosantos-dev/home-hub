@@ -1,7 +1,4 @@
-import { useLiveQuery } from 'dexie-react-hooks';
 import { useState } from 'react';
-import { db } from '../../lib/db/database';
-import { hasDownloaded } from '../../lib/sync/sync-engine';
 import { formatCalendarDate, todayInTimeZone } from '../../../shared/date';
 import { formatCents } from '../../../shared/money';
 import type { Card } from '../../../shared/cards';
@@ -16,6 +13,7 @@ import { useAuth } from '../auth/AuthProvider';
 import { TransactionForm } from './components/TransactionForm';
 import { useAccounts } from './hooks/useAccounts';
 import { useCards } from './hooks/useCards';
+import { useBillsDownloaded } from './hooks/useBills';
 import { useCategories } from './hooks/useCategories';
 import { usePlanned } from './hooks/usePlanned';
 import { useRules } from './hooks/useRules';
@@ -99,17 +97,6 @@ function PayableGroups({
         </ul>
       </section>
     ));
-}
-
-/** Whether this device has downloaded the rules and the transactions, so an empty list really means nothing is planned. */
-function useBillsDownloaded(): boolean {
-  return (
-    useLiveQuery(
-      async () =>
-        (await hasDownloaded('recurring_rules', db)) && (await hasDownloaded('transactions', db)),
-      [],
-    ) ?? false
-  );
 }
 
 /** Contas a pagar, once the session is known: what is planned, and confirming or skipping each one (FIN-18, FIN-19). */
