@@ -34,7 +34,13 @@ function afterEdit(
   return { ...transaction, ...columns, tag_ids: JSON.stringify([...named, ...kept]) };
 }
 
-/** Scrolls to the statement once it has rows, when a link brought the person here to read it (FIN-23). */
+/** What shows that the person has taken over the screen, so it must not be scrolled for them any more. */
+const TAKE_OVER_EVENTS = ['pointerdown', 'wheel', 'keydown'] as const;
+
+/**
+ * Scrolls to the statement once it has rows, when a link brought the person here to read it (FIN-23). The blocks above
+ * it load on their own and push it down, so it is kept in place until the person touches the screen.
+ */
 function useScrollToStatement(wanted: boolean) {
   const section = useRef<HTMLElement>(null);
   useEffect(() => {
@@ -42,6 +48,16 @@ function useScrollToStatement(wanted: boolean) {
     // jsdom has no layout and no `scrollIntoView`.
     if (!wanted || element === null || !('scrollIntoView' in element)) return;
     element.scrollIntoView();
+    if (typeof ResizeObserver === 'undefined') return;
+    const observer = new ResizeObserver(() => element.scrollIntoView());
+    observer.observe(document.body);
+    /** Lets go of the scroll position. */
+    const release = () => observer.disconnect();
+    for (const event of TAKE_OVER_EVENTS) window.addEventListener(event, release, { once: true });
+    return () => {
+      release();
+      for (const event of TAKE_OVER_EVENTS) window.removeEventListener(event, release);
+    };
   }, [wanted]);
   return section;
 }

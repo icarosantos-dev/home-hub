@@ -14,7 +14,12 @@ import { Bar } from './Bar';
 /** How many months before the current one the period starts at, so it opens on the last twelve. */
 const DEFAULT_MONTHS_BACK = 11;
 
-/** One end of the period. A cleared field keeps the month it had. */
+const MONTH_PATTERN = /^\d{4}-(0[1-9]|1[0-2])$/;
+
+/**
+ * One end of the period. Only a whole month is taken: a cleared field, or one still being typed where the browser has
+ * no month input, keeps the month it had.
+ */
 function MonthField({
   label,
   value,
@@ -30,9 +35,9 @@ function MonthField({
       <input
         type="month"
         className="bg-surface border-line min-h-12 w-full min-w-0 rounded-2xl border px-3"
-        value={value}
+        defaultValue={value}
         onChange={(event) => {
-          if (event.target.value !== '') onChange(event.target.value);
+          if (MONTH_PATTERN.test(event.target.value)) onChange(event.target.value);
         }}
       />
     </label>
@@ -86,23 +91,27 @@ export function TagsReport({ timeZone }: { timeZone: string }) {
   const tags = useTags();
   const synced = useFirstSyncDone();
   const currentMonth = useCurrentMonth(timeZone);
-  const [range, setRange] = useState<MonthRange>(() => ({
-    from: shiftMonth(currentMonth, -DEFAULT_MONTHS_BACK),
-    to: currentMonth,
-  }));
+  // An end that was never touched is not stored, so it follows the calendar.
+  const [chosen, setChosen] = useState<Partial<MonthRange>>({});
+  const range: MonthRange = {
+    from: chosen.from ?? shiftMonth(currentMonth, -DEFAULT_MONTHS_BACK),
+    to: chosen.to ?? currentMonth,
+  };
   if (transactions === undefined || tags === undefined) return null;
   return (
     <section className="flex flex-col gap-3">
       <div className="flex gap-3">
         <MonthField
+          key={chosen.from === undefined ? `from-${range.from}` : 'from-chosen'}
           label={copy.from}
           value={range.from}
-          onChange={(from) => setRange({ ...range, from })}
+          onChange={(from) => setChosen({ ...chosen, from })}
         />
         <MonthField
+          key={chosen.to === undefined ? `to-${range.to}` : 'to-chosen'}
           label={copy.to}
           value={range.to}
-          onChange={(to) => setRange({ ...range, to })}
+          onChange={(to) => setChosen({ ...chosen, to })}
         />
       </div>
       <TagRows {...{ transactions, tags, range, synced }} />

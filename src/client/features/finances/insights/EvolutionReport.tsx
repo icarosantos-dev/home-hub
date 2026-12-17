@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { formatCents } from '../../../../shared/money';
 import { monthlyEvolution, type MonthEvolution } from '../../../../shared/reports';
+import { useFirstSyncDone } from '../../../hooks/useFirstSyncDone';
 import { ptBR } from '../../../i18n/pt-BR';
 import { useCategories } from '../hooks/useCategories';
 import { useCurrentMonth } from '../hooks/useCurrentMonth';
@@ -87,9 +88,11 @@ export function EvolutionReport({ timeZone }: { timeZone: string }) {
   const copy = ptBR.reports.evolution;
   const transactions = useTransactions();
   const categories = useCategories();
+  const synced = useFirstSyncDone();
   const currentMonth = useCurrentMonth(timeZone);
   const [categoryId, setCategoryId] = useState('');
-  if (transactions === undefined || categories === undefined) return null;
+  // Before the download ends, twelve months of zeros would be a false answer.
+  if (transactions === undefined || categories === undefined || !synced) return null;
   const rows = monthlyEvolution(transactions, currentMonth, categoryId || null).reverse();
   // One scale for all twelve months: bars scaled month by month could not be compared.
   const maxCents = Math.max(...rows.flatMap((row) => [row.incomeCents, row.expenseCents]));
