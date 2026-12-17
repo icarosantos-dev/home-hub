@@ -315,6 +315,7 @@ export const ptBR = {
   invoices: {
     back: 'Voltar às finanças',
     cardGone: 'Este cartão não existe mais.',
+    movedAway: 'Lançamento salvo fora deste cartão. Ele está no extrato.',
     current: (month: string) => `Fatura atual · ${formatInvoiceMonth(month)}`,
     next: (month: string) => `Próxima fatura · ${formatInvoiceMonth(month)}`,
     other: (month: string) => `Fatura de ${formatInvoiceMonth(month)}`,

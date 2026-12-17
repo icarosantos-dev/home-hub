@@ -13,7 +13,10 @@ import { invoiceMonthFor, shiftMonth } from '../../../shared/invoice';
 import { formatCentsForInput } from '../../../shared/money';
 import type { Transaction } from '../../../shared/transactions';
 import type { MeResponse } from '../../../shared/types/me';
+import { UndoToast } from '../../components/ui/UndoToast';
+import { useFirstSyncDone } from '../../hooks/useFirstSyncDone';
 import { useToday } from '../../hooks/useToday';
+import { useUndo } from '../../hooks/useUndo';
 import { ptBR } from '../../i18n/pt-BR';
 import { useAuth } from '../auth/AuthProvider';
 import { InvoiceEntries } from './components/InvoiceEntries';
@@ -45,10 +48,14 @@ function paymentFor(invoice: CardInvoice, card: Card, me: MeResponse): PaymentFi
  */
 function useShownInvoice(card: Card, transactions: readonly Transaction[], timeZone: string) {
   const openMonth = invoiceMonthFor(useToday(timeZone), card.closing_day, card.due_day);
-  const [chosen, setChosen] = useState<string | null>(null);
+  // `seen` turns true once the chosen month is listed: a month just saved into takes a moment to appear.
+  const [chosen, setChosen] = useState<{ month: string; seen: boolean } | null>(null);
   const invoices = invoiceList(card.id, transactions, openMonth);
-  const month = chosen ?? openMonth;
+  const month = chosen?.month ?? openMonth;
   const found = invoices.findIndex((each) => each.month === month);
+  if (chosen !== null && found >= 0 && !chosen.seen) setChosen({ month, seen: true });
+  // It was listed and lost its last entry: forget it, or whatever lands there later would take the screen back.
+  if (chosen !== null && found < 0 && chosen.seen) setChosen(null);
   // A month that lost its last purchase is no longer listed; the open one always is.
   const index = found >= 0 ? found : invoices.findIndex((each) => each.month === openMonth);
   return {
@@ -56,7 +63,8 @@ function useShownInvoice(card: Card, transactions: readonly Transaction[], timeZ
     invoice: invoices[index] as CardInvoice,
     newer: invoices[index - 1],
     older: invoices[index + 1],
-    show: (target: string) => setChosen(target === openMonth ? null : target),
+    show: (target: string) =>
+      setChosen(target === openMonth ? null : { month: target, seen: false }),
   };
 }
 
@@ -78,8 +86,10 @@ function CardInvoices({ card, data }: CardInvoicesProps) {
   const { me, transactions } = data;
   const shown = useShownInvoice(card, transactions, me.household.timezone);
   const [paying, setPaying] = useState(false);
+  const notice = useUndo();
   const editor = useTransactionEditor(data, (draft) => {
     if (draft.card_id === card.id && draft.invoice_month !== null) shown.show(draft.invoice_month);
+    else notice.show({ message: copy.movedAway });
   });
   const { invoice, newer, older } = shown;
   const stepClass = 'text-accent min-h-12 px-3 font-bold disabled:opacity-30';
@@ -145,6 +155,7 @@ function CardInvoices({ card, data }: CardInvoicesProps) {
         />
       )}
       {editor.sheets}
+      <UndoToast offer={notice.offer} onUndo={() => undefined} />
     </>
   );
 }
@@ -157,6 +168,7 @@ function InvoicesScreen({ me }: { me: MeResponse }) {
   const categories = useCategories();
   const tags = useTags();
   const transactions = useTransactions();
+  const firstSyncDone = useFirstSyncDone();
   if (!cards || !accounts || !categories || !tags || !transactions) return null;
   const card = cards.find((each) => each.id === cardId && (each.deleted_at ?? null) === null);
   return (
@@ -164,14 +176,15 @@ function InvoicesScreen({ me }: { me: MeResponse }) {
       <Link to="/financas" className="text-accent flex min-h-12 items-center self-start font-bold">
         {ptBR.invoices.back}
       </Link>
-      {card === undefined ? (
-        <p className="text-muted">{ptBR.invoices.cardGone}</p>
-      ) : (
+      {card !== undefined && (
         <CardInvoices
           key={card.id}
           card={card}
           data={{ accounts, cards, categories, tags, transactions, me }}
         />
+      )}
+      {card === undefined && firstSyncDone && (
+        <p className="text-muted">{ptBR.invoices.cardGone}</p>
       )}
     </main>
   );

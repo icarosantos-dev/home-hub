@@ -74,6 +74,20 @@ interface CardRowProps {
   onPay: () => void;
 }
 
+/** The way into the invoices of a card, in use or put away (FIN-13). */
+function InvoicesLink({ card }: { card: Card }) {
+  const copy = ptBR.cards;
+  return (
+    <Link
+      to={`/financas/cartoes/${card.id}`}
+      aria-label={copy.seeInvoicesOf(card.name)}
+      className="text-accent flex min-h-11 items-center font-bold"
+    >
+      {copy.seeInvoices}
+    </Link>
+  );
+}
+
 /** One card: its days and what is owed on it; a tap edits it, "Ver faturas" opens its invoices and "Pagar fatura" the payment (FIN-11, FIN-15). */
 function CardRow({ card, owedCents, onEdit, onPay }: CardRowProps) {
   const copy = ptBR.cards;
@@ -98,13 +112,7 @@ function CardRow({ card, owedCents, onEdit, onPay }: CardRowProps) {
         )}
       </button>
       <div className="flex flex-wrap items-center justify-between gap-x-3 px-5 pb-2">
-        <Link
-          to={`/financas/cartoes/${card.id}`}
-          aria-label={copy.seeInvoicesOf(card.name)}
-          className="text-accent flex min-h-11 items-center font-bold"
-        >
-          {copy.seeInvoices}
-        </Link>
+        <InvoicesLink card={card} />
         {owedCents > 0 && (
           <button
             type="button"
@@ -174,6 +182,7 @@ export function CardsSection({ cards, accounts, transactions, me, onCreated }: C
         items={cardsPutAway(cards ?? [], transactions)}
         buttonText={copy.reactivate}
         buttonLabel={copy.unarchive}
+        extra={(card) => <InvoicesLink card={card} />}
         onRestore={(card) => void unarchiveCard(card.id, new Date())}
       />
       {editing?.kind === 'new' && (
