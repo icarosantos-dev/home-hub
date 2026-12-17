@@ -2,7 +2,7 @@ import { cleanName } from '../../../shared/names';
 import { parseTagIds, tagId, tagKey, type Tag } from '../../../shared/tags';
 import { db, type HomeHubDatabase } from '../../lib/db/database';
 import { saveRecord } from '../../lib/db/outbox';
-import { editedSinceTheRule } from './recurring-data';
+import { editedMonthsOf, keepEditedMonths } from './recurring-data';
 
 /** What the form of a tag saves (FIN-07). */
 export type TagDraft = Pick<Tag, 'name' | 'color'>;
@@ -62,27 +62,6 @@ async function moveCitations(
 }
 
 /**
- * The planned months a person has edited, among the ones of the rules that cite a tag. Moving the tag changes those
- * rules, which would make these edits look older than their rule and let generation undo them.
- */
-async function editedMonthsOfRulesCiting(id: string, database: HomeHubDatabase): Promise<string[]> {
-  const rules = await database.recurring_rules.toArray();
-  const citing = new Map(
-    rules
-      .filter((rule) => parseTagIds(String(rule.tag_ids ?? '[]')).includes(id))
-      .map((rule) => [rule.id, rule]),
-  );
-  const records = await database.transactions.toArray();
-  return records
-    .filter((record) => {
-      const rule = citing.get(String(record.recurring_rule_id));
-      const live = record.status === 'planned' && (record.deleted_at ?? null) === null;
-      return rule !== undefined && live && editedSinceTheRule(record, rule);
-    })
-    .map((record) => record.id);
-}
-
-/**
  * Saves the name and color of a tag (FIN-07). The id of a tag comes from its key, so a new name (beyond case and
  * accents) is another tag: the records that cited the old one move to it and the old one is put away. If that name
  * already has a tag, this joins the two. It all happens in one local transaction.
@@ -105,11 +84,14 @@ export async function editTag(
       return;
     }
     const target = await ensureTarget(householdId, { ...draft, name }, now, database);
-    const edited = await editedMonthsOfRulesCiting(id, database);
+    const citing = (await rules.toArray()).filter((rule) =>
+      parseTagIds(String(rule.tag_ids ?? '[]')).includes(id),
+    );
+    const edited = await editedMonthsOf(citing, database);
     await moveCitations('recurring_rules', id, target, now, database);
     await moveCitations('transactions', id, target, now, database);
     // Saved again after their rule, so they are still newer than it.
-    for (const month of edited) await saveRecord('transactions', { id: month }, now, database);
+    await keepEditedMonths(edited, now, database);
     await archiveTag(id, now, database);
   });
 }

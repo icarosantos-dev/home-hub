@@ -41,13 +41,64 @@ export async function editRule(
   await saveRecord('recurring_rules', { id: ruleId, ...draft }, now, database);
 }
 
+/**
+ * The planned months a person has edited, among the ones of the given rules. Changing a rule makes it newer than
+ * these edits, which would let generation undo them; saving them again afterwards ({@link changeRuleKeepingEdits})
+ * keeps them newer.
+ */
+export async function editedMonthsOf(
+  rules: readonly LocalRecord[],
+  database: HomeHubDatabase,
+): Promise<string[]> {
+  const byId = new Map(rules.map((rule) => [rule.id, rule]));
+  const records = await database.transactions.toArray();
+  return records
+    .filter((record) => {
+      const rule = byId.get(String(record.recurring_rule_id));
+      const live = record.status === 'planned' && (record.deleted_at ?? null) === null;
+      return rule !== undefined && live && editedSinceTheRule(record, rule);
+    })
+    .map((record) => record.id);
+}
+
+/** Saves again, unchanged, the months a person had edited, so they stay newer than the rule that just changed. */
+export async function keepEditedMonths(
+  months: readonly string[],
+  now: Date,
+  database: HomeHubDatabase,
+): Promise<void> {
+  for (const id of months) await saveRecord('transactions', { id }, now, database);
+}
+
+/**
+ * Saves a change of a rule that says nothing new about its months (pausing, resuming), without letting generation
+ * undo the corrections a person made to them (FIN-17).
+ */
+async function changeRuleKeepingEdits(
+  ruleId: string,
+  fields: Record<string, unknown>,
+  now: Date,
+  database: HomeHubDatabase,
+): Promise<void> {
+  await database.transaction(
+    'rw',
+    [database.recurring_rules, database.transactions, database.outbox],
+    async () => {
+      const rule = await database.recurring_rules.get(ruleId);
+      const edited = rule === undefined ? [] : await editedMonthsOf([rule], database);
+      await saveRecord('recurring_rules', { id: ruleId, ...fields }, now, database);
+      await keepEditedMonths(edited, now, database);
+    },
+  );
+}
+
 /** Stops a rule from making new occurrences until it is resumed (FIN-16). */
 export async function pauseRule(
   ruleId: string,
   now: Date,
   database: HomeHubDatabase = db,
 ): Promise<void> {
-  await saveRecord('recurring_rules', { id: ruleId, active: 0 }, now, database);
+  await changeRuleKeepingEdits(ruleId, { active: 0 }, now, database);
 }
 
 /**
@@ -64,12 +115,7 @@ export async function resumeRule(
   const today = todayInTimeZone(now, timeZone);
   const startDate = stored.start_date > today ? stored.start_date : today;
   if (stored.end_date !== null && stored.end_date < startDate) return;
-  await saveRecord(
-    'recurring_rules',
-    { id: ruleId, active: 1, start_date: startDate },
-    now,
-    database,
-  );
+  await changeRuleKeepingEdits(ruleId, { active: 1, start_date: startDate }, now, database);
 }
 
 /** Deletes a recurring rule. What it already generated stays (FIN-16). */
