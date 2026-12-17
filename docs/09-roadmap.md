@@ -85,7 +85,7 @@ Objetivo: um "olá mundo" em produção com o pipeline funcionando. Sem funciona
 
 ## Fase 6 — Previsão e contas a pagar (F3) (atual)
 - [x] Recorrentes previstos com geração idempotente que nunca sobrescreve edição humana (FIN-16, FIN-17): tela de Recorrentes e geração no aparelho (migration 0009, só adiciona); os previstos só aparecem a partir do próximo bloco. Teste no celular pendente
-- [ ] Contas a pagar e receitas previstas (FIN-18, FIN-19)
+- [x] Contas a pagar e receitas previstas (FIN-18, FIN-19): lista por status, confirmação com valor e data reais e pular o mês (migration 0010, `confirmed_at`, só adiciona). Teste no celular pendente
 - [ ] Previsão do fim do mês e alertas no app (FIN-20, FIN-21)
 **Pronto quando:** as contas fixas do mês aparecem sozinhas e a previsão do fim do mês fica a poucos reais do real.
 
