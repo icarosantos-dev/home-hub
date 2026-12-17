@@ -4,7 +4,7 @@ import { MemoryRouter } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { App } from '../../app/App';
 import { ptBR } from '../../i18n/pt-BR';
-import { db } from '../../lib/db/database';
+import { db, DOWNLOAD_COMPLETE_KEY } from '../../lib/db/database';
 import { ME_REPLY, mockApi } from '../../test/mock-api';
 import { resetLocalDatabase } from '../../test/reset-local-db';
 
@@ -192,7 +192,29 @@ describe('FIN-13: the invoices of a card', () => {
     expect(screen.getByRole('button', { name: copy.older })).toHaveProperty('disabled', true);
   });
 
+  it('open from an archived card with nothing left to pay', async () => {
+    await seedPurchase('Passagem', '2026-02');
+    await seedPayment('pay', '2026-02', 10_000);
+    await db.credit_cards.update(CARD, { archived_at: '2026-03-01T00:00:00.000Z' });
+    renderAt('/financas');
+
+    await userEvent.click(
+      await screen.findByRole('link', { name: ptBR.cards.seeInvoicesOf('Cartão A') }),
+    );
+
+    expect(await screen.findByRole('heading', { level: 2, name: 'Cartão A' })).toBeTruthy();
+  });
+
+  it('do not say the card is gone before the first download has finished', async () => {
+    renderAt('/financas/cartoes/not-here-yet');
+
+    await screen.findByRole('link', { name: copy.back });
+    await act(() => new Promise<void>((resolve) => setTimeout(resolve, 100)));
+    expect(screen.queryByText(copy.cardGone)).toBeNull();
+  });
+
   it('say so when the card is not on this phone', async () => {
+    await db.meta.put({ key: DOWNLOAD_COMPLETE_KEY, value: true });
     renderAt('/financas/cartoes/not-a-card');
 
     expect(await screen.findByText(copy.cardGone)).toBeTruthy();
@@ -279,6 +301,42 @@ describe('FIN-13: fixing what is on an invoice', () => {
     await userEvent.click(within(form).getByRole('button', { name: tx.save }));
 
     await shows(copy.other('2026-02'), copy.statuses.closed, 'R$ 100,00', 'R$ 0,00', 'R$ 100,00');
+  });
+
+  it('says where a purchase went when it is moved off the card', async () => {
+    await seedPurchase('Padaria', '2026-03');
+    renderInvoices();
+
+    await userEvent.click(
+      await screen.findByRole('button', { name: tx.editTransaction('Padaria') }),
+    );
+    const form = screen.getByRole('dialog', { name: tx.editTitle });
+    await userEvent.selectOptions(
+      within(form).getByLabelText(tx.payWith),
+      within(form).getByRole('option', { name: 'Carteira' }),
+    );
+    await userEvent.click(within(form).getByRole('button', { name: tx.save }));
+
+    expect(await screen.findByText(copy.movedAway)).toBeTruthy();
+  });
+
+  it('stays on the current invoice when a month that had emptied gets something from the other phone', async () => {
+    await seedPurchase('Passagem', '2026-01');
+    renderInvoices();
+    await screen.findByRole('region', { name: copy.current('2026-03') });
+    await older();
+    await userEvent.click(
+      await screen.findByRole('button', { name: tx.editTransaction('Passagem') }),
+    );
+    await userEvent.click(screen.getByRole('button', { name: tx.delete }));
+    await screen.findByRole('region', { name: copy.current('2026-03') });
+
+    await seedPurchase('Do outro celular', '2026-01');
+
+    await waitFor(() =>
+      expect(screen.getByRole('button', { name: copy.older })).toHaveProperty('disabled', false),
+    );
+    expect(screen.getByRole('region', { name: copy.current('2026-03') })).toBeTruthy();
   });
 
   it('deletes a payment from the invoice, with an undo', async () => {
