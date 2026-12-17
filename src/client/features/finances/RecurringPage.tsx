@@ -200,7 +200,10 @@ function RecurringScreen({ me }: { me: MeResponse }) {
           />
         ))}
       </ul>
-      {/* The form takes its first values from these, so it waits until the device has read them. */}
+      {accounts !== undefined && activeAccounts(accounts).length === 0 && (
+        <p className="text-muted">{ptBR.transactions.needAccount}</p>
+      )}
+      {/* The form takes its first values from these, the account included, so it waits until there are some. */}
       {accounts !== undefined && cards !== undefined && categories !== undefined && (
         <>
           {editing !== null && (
@@ -212,7 +215,9 @@ function RecurringScreen({ me }: { me: MeResponse }) {
               close={() => setEditing(null)}
             />
           )}
-          <Fab label={copy.newRule} onClick={() => setEditing({ kind: 'new' })} />
+          {activeAccounts(accounts).length > 0 && (
+            <Fab label={copy.newRule} onClick={() => setEditing({ kind: 'new' })} />
+          )}
         </>
       )}
     </main>

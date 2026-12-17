@@ -304,6 +304,24 @@ describe('recurring rules screen', () => {
     expect(await rules()).toEqual([]);
   });
 
+  it('FIN-16: on a phone still downloading its accounts, a new rule can be saved once they arrive', async () => {
+    const account = await db.accounts.get(ACCOUNT);
+    await db.accounts.clear();
+    renderAt();
+    expect(await screen.findByText(ptBR.transactions.needAccount)).toBeTruthy();
+    expect(screen.queryByRole('button', { name: copy.newRule })).toBeNull();
+
+    if (account === undefined) throw new Error('the account was not seeded');
+    await db.accounts.put(account);
+    const form = await openNew();
+    await userEvent.type(within(form).getByLabelText(copy.description), 'Luz');
+    await userEvent.type(within(form).getByLabelText(copy.amount), '10');
+    await userEvent.selectOptions(within(form).getByLabelText(copy.category), 'Moradia');
+    await userEvent.click(within(form).getByRole('button', { name: copy.save }));
+
+    await waitFor(async () => expect(await rules()).toMatchObject([{ account_id: ACCOUNT }]));
+  });
+
   it('FIN-16: deleting asks once more before it does anything', async () => {
     await seedRule();
     renderAt();
