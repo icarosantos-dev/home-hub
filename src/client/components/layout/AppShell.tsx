@@ -98,7 +98,7 @@ export function AppShell() {
   const member = state.status === 'authenticated' ? state.me.user : null;
   return (
     <div className="mx-auto min-h-dvh max-w-md px-4 pb-[calc(5rem+env(safe-area-inset-bottom))]">
-      <header className="flex items-center justify-between gap-3 py-4">
+      <header className="flex items-center justify-between gap-3 pt-[calc(1rem+env(safe-area-inset-top))] pb-4">
         <SyncIndicator />
         <NavLink
           to="/configuracoes"

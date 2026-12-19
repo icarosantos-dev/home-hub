@@ -1,4 +1,7 @@
 import {
+  ArrowLeftRight,
+  Scale,
+  CreditCard,
   Check,
   ChevronLeft,
   Pencil,
@@ -48,6 +51,9 @@ export const icons: Record<IconName, LucideIcon> = {
   edit: Pencil,
   refresh: RefreshCw,
   back: ChevronLeft,
+  transfer: ArrowLeftRight,
+  adjustment: Scale,
+  invoice: CreditCard,
   bills: Receipt,
 };
 

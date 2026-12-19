@@ -6,6 +6,10 @@ import { THEMES } from './themes';
 const html = readFileSync('index.html', 'utf8');
 
 describe('index.html first paint', () => {
+  it('TEMA-02: the page covers the whole screen, so the safe-area insets of the bars and sheets have a value', () => {
+    expect(html).toContain('viewport-fit=cover');
+  });
+
   it('TEMA-02: starts with the configured default theme, so there is no unthemed flash', () => {
     expect(html).toContain('data-theme="%APP_DEFAULT_THEME%"');
   });

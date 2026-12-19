@@ -6,7 +6,9 @@ import { formatCents } from '../../../../shared/money';
 import { formatInvoiceMonth } from '../../../../shared/invoice';
 import { ADJUSTMENT_KIND, type Transaction } from '../../../../shared/transactions';
 import { ptBR } from '../../../i18n/pt-BR';
+import type { IconName } from '../../../theme/contract';
 import { CategoryIcon } from '../../../theme/CategoryIcon';
+import { Icon } from '../../../theme/Icon';
 import { TagChip } from './TagChip';
 
 interface TransactionListProps {
@@ -45,11 +47,24 @@ function signedAmount(transaction: Transaction): string {
   return transaction.kind === 'income' ? `+${amount}` : amount;
 }
 
+/** What draws the start of a row: a category icon or, for what has no category, the icon of its kind. */
+type RowIcon = { category: CategoryIconName } | { semantic: IconName };
+
+/** The icon of a transaction: its category's; a transfer, an adjustment or an invoice payment have their own; the rest "Outros". */
+function rowIconOf(transaction: Transaction, categories: readonly Category[]): RowIcon {
+  const category = categories.find((each) => each.id === transaction.category_id);
+  if (category !== undefined) return { category: category.icon };
+  if (transaction.kind === 'transfer') return { semantic: 'transfer' };
+  if (transaction.kind === ADJUSTMENT_KIND) return { semantic: 'adjustment' };
+  if (transaction.kind === 'card_payment') return { semantic: 'invoice' };
+  return { category: 'other' };
+}
+
 interface TransactionRowProps {
   transaction: Transaction;
   label: string;
-  /** The drawing of the category, at the start of the row. */
-  icon: CategoryIconName;
+  /** The drawing at the start of the row: the category's, or the kind's when there is no category. */
+  icon: RowIcon;
   /** The account, or "origin → destination" for a transfer. */
   where: string;
   /** How far the adjustment moved the balance; null for anything else. */
@@ -78,7 +93,11 @@ function TransactionRow({
         onClick={onEdit}
       >
         <span className="bg-icon-bg text-accent flex size-9 shrink-0 items-center justify-center rounded-full">
-          <CategoryIcon name={icon} className="size-4" />
+          {'category' in icon ? (
+            <CategoryIcon name={icon.category} className="size-4" />
+          ) : (
+            <Icon name={icon.semantic} className="size-4" />
+          )}
         </span>
         <span className="flex min-w-0 flex-1 flex-col">
           <span className="font-heading font-semibold break-words">{label}</span>
@@ -161,7 +180,7 @@ export function TransactionList({
           key={transaction.id}
           transaction={transaction}
           label={transactionLabel(transaction, categories)}
-          icon={categories.find((each) => each.id === transaction.category_id)?.icon ?? 'other'}
+          icon={rowIconOf(transaction, categories)}
           where={whereOf(transaction)}
           differenceCents={transaction.kind === ADJUSTMENT_KIND ? differenceOf(transaction) : null}
           tags={visibleTags(parseTagIds(transaction.tag_ids ?? '[]'), tags)}
