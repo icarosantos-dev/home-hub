@@ -104,7 +104,7 @@ Escolhidas pelo dono em 2026-12-17, na revisão das ideias futuras. Uma por vez,
    1. [x] Base (tokens, cabeçalho, barra inferior, botão "+", cartões) e a tela principal de Finanças
    2. [x] Subtelas de Finanças (contas a pagar, recorrentes, relatórios, faturas, categorias, etiquetas) e formulários
    3. [x] Início
-   4. [ ] Compras e Afazeres
+   4. [x] Compras e Afazeres
    5. [ ] Configurações e telas restantes
 
 Esperam alguém sentir falta: envio com o app fechado, mercado por seção, modo claro/escuro em cada tema. Importar extrato (OFX/CSV) se decide junto com a FIN-22. Não entram por ora: metas de economia, anexar comprovante, prévia do tema.

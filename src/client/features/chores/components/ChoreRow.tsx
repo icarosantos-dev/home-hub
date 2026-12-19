@@ -35,7 +35,7 @@ export function ChoreRow({ chore, today, onDone, onEdit }: ChoreRowProps) {
     chore.recurrence === null ? null : copy.recurrences[chore.recurrence],
   ].filter((part) => part !== null);
   return (
-    <li className="bg-surface shadow-card rounded-card flex items-center">
+    <li className="border-line flex items-center border-b last:border-b-0">
       <button
         type="button"
         aria-label={copy.markDone(chore.title)}

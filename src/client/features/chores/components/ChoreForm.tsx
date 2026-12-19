@@ -17,7 +17,7 @@ interface ChoreFormProps {
   onDelete?: () => void;
 }
 
-const FIELD_CLASS = 'bg-bg border-line min-h-12 w-full min-w-0 rounded-2xl border px-4';
+const FIELD_CLASS = 'bg-bg border-line min-h-12 w-full min-w-0 rounded-control border px-4';
 const LABEL_CLASS = 'flex flex-col gap-1 text-sm font-semibold';
 
 type Reading = { ok: true; draft: ChoreDraft } | { ok: false; message: string };
@@ -108,11 +108,11 @@ export function ChoreForm({
       <div className="flex flex-wrap items-center gap-3">
         <button
           type="submit"
-          className="bg-accent text-on-accent min-h-12 rounded-full px-6 font-bold"
+          className="bg-accent text-on-accent min-h-12 rounded-control px-6 font-bold"
         >
           {submitLabel}
         </button>
-        <button type="button" className="text-accent min-h-12 px-4 font-bold" onClick={onCancel}>
+        <button type="button" className="text-link min-h-12 px-4 font-bold" onClick={onCancel}>
           {copy.cancel}
         </button>
         {onDelete !== undefined && (

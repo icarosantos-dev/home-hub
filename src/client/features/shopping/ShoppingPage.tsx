@@ -92,14 +92,14 @@ export function ShoppingPage() {
           <div className="flex gap-3">
             <button
               type="button"
-              className="bg-accent text-on-accent min-h-12 rounded-full px-6 font-bold"
+              className="bg-accent text-on-accent min-h-12 rounded-control px-6 font-bold"
               onClick={() => void remove(editing.list)}
             >
               {copy.confirmDelete}
             </button>
             <button
               type="button"
-              className="text-accent min-h-12 px-4 font-bold"
+              className="text-link min-h-12 px-4 font-bold"
               onClick={() => setEditing(null)}
             >
               {copy.cancel}
@@ -107,20 +107,28 @@ export function ShoppingPage() {
           </div>
         </div>
       )}
-      <ul aria-label={copy.lists} className="flex flex-col gap-3">
+      <ul
+        aria-label={copy.lists}
+        className="bg-surface shadow-card rounded-card flex flex-col overflow-hidden"
+      >
         {(lists ?? []).map((list) => (
           <li
             key={list.id}
-            className="bg-surface shadow-card rounded-card flex items-center gap-1 pr-2"
+            className="border-line flex items-center gap-1 border-b pr-2 last:border-b-0"
           >
             <Link
               to={`/compras/${list.id}`}
               aria-label={list.name}
-              className="flex min-h-16 flex-1 flex-col justify-center px-5"
+              className="flex min-h-16 flex-1 items-center gap-3 px-4"
             >
-              <span className="font-heading text-lg font-semibold">{list.name}</span>
-              <span className="text-muted text-sm">
-                {copy.itemsCount(pendingCount(items ?? [], [list.id]))}
+              <span className="bg-icon-bg text-accent flex size-10 shrink-0 items-center justify-center rounded-full">
+                <Icon name="shopping" className="size-5" />
+              </span>
+              <span className="flex min-w-0 flex-col">
+                <span className="font-heading text-lg font-semibold">{list.name}</span>
+                <span className="text-muted text-sm">
+                  {copy.itemsCount(pendingCount(items ?? [], [list.id]))}
+                </span>
               </span>
             </Link>
             {list.kind === 'custom' && (

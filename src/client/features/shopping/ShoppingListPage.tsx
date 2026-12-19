@@ -137,7 +137,7 @@ export function ShoppingListPage() {
   if (list === null) {
     return (
       <main className="flex flex-col gap-4">
-        <Link to="/compras" className="text-accent min-h-12 font-bold">
+        <Link to="/compras" className="text-link min-h-12 font-bold">
           {copy.back}
         </Link>
         <p>{copy.listGone}</p>
@@ -173,7 +173,10 @@ export function ShoppingListPage() {
         <p className="text-muted">{copy.empty}</p>
       ) : (
         <>
-          <ul aria-label={copy.items} className="flex flex-col gap-2">
+          <ul
+            aria-label={copy.items}
+            className="bg-surface shadow-card rounded-card flex flex-col overflow-hidden"
+          >
             {visible.map((item) => (
               <ItemRow
                 key={item.id}
@@ -192,7 +195,7 @@ export function ShoppingListPage() {
       {boughtCount > 0 && (
         <button
           type="button"
-          className="bg-icon-bg text-accent min-h-12 self-start rounded-full px-6 font-bold"
+          className="bg-icon-bg text-accent min-h-12 self-start rounded-control px-6 font-bold"
           onClick={() => void clearBought()}
         >
           {copy.clearBought(boughtCount)}
