@@ -298,6 +298,14 @@ describe('FIN-10: Início', () => {
     expect(link.getAttribute('href')).toBe('/compras');
   });
 
+  it('draws the shortcut to the shopping lists with the icon of the tab, hidden from screen readers', async () => {
+    renderAt('/');
+
+    const link = await screen.findByRole('link', { name: new RegExp(ptBR.home.toBuy(0), 'u') });
+
+    expect(link.querySelector('svg')?.getAttribute('aria-hidden')).toBe('true');
+  });
+
   it('does not count the items of a list that was deleted', async () => {
     await seedListWithItem('feira');
     await seedListWithItem('obra', { deleted_at: STAMPS.created_at });
