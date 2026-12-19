@@ -2,6 +2,7 @@ import { Link } from 'react-router';
 import { hasExistingAccounts } from '../../../shared/accounts';
 import { pendingCount } from '../../../shared/shopping';
 import type { MeResponse } from '../../../shared/types/me';
+import { ShortcutCard } from '../../components/ui/ShortcutCard';
 import { useFirstSyncDone } from '../../hooks/useFirstSyncDone';
 import { ptBR } from '../../i18n/pt-BR';
 import { useAuth } from '../auth/AuthProvider';
@@ -23,7 +24,7 @@ function FinancesBlock({ timeZone }: { timeZone: string }) {
   if (!hasExistingAccounts(accounts)) {
     if (!synced) return null;
     return (
-      <Link to="/financas" className="text-accent flex min-h-12 items-center font-bold">
+      <Link to="/financas" className="text-link flex min-h-12 items-center font-bold">
         {ptBR.home.firstAccount}
       </Link>
     );
@@ -33,7 +34,7 @@ function FinancesBlock({ timeZone }: { timeZone: string }) {
       <MonthSummaryCard transactions={transactions} timeZone={timeZone} />
       <ForecastCard timeZone={timeZone} />
       <BillsLink timeZone={timeZone} />
-      <Link to="/financas" className="text-accent flex min-h-12 items-center self-end font-bold">
+      <Link to="/financas" className="text-link flex min-h-12 items-center self-end font-bold">
         {ptBR.home.seeFinances}
       </Link>
     </div>
@@ -52,13 +53,12 @@ function ShoppingBlock() {
   );
   if (waiting === 0 && !synced) return null;
   return (
-    <Link
+    <ShortcutCard
       to="/compras"
-      className="bg-surface shadow-card rounded-card flex min-h-16 flex-col justify-center px-5 py-3"
-    >
-      <span className="font-heading text-lg font-semibold">{ptBR.home.shopping}</span>
-      <span className="text-muted text-sm">{ptBR.home.toBuy(waiting)}</span>
-    </Link>
+      icon="shopping"
+      title={ptBR.home.shopping}
+      subtitle={ptBR.home.toBuy(waiting)}
+    />
   );
 }
 
@@ -69,14 +69,13 @@ function ChoresBlock({ timeZone }: { timeZone: string }) {
   if (waiting === undefined || (waiting === 0 && !downloaded)) return null;
   const summary = ptBR.chores.attention(waiting);
   return (
-    <Link
+    <ShortcutCard
       to="/afazeres"
-      aria-label={`${ptBR.nav.chores} ${summary}`}
-      className="bg-surface shadow-card rounded-card flex min-h-16 flex-col justify-center px-5 py-3"
-    >
-      <span className="font-heading text-lg font-semibold">{ptBR.nav.chores}</span>
-      <span className="text-muted text-sm">{summary}</span>
-    </Link>
+      icon="chores"
+      title={ptBR.nav.chores}
+      subtitle={summary}
+      label={`${ptBR.nav.chores} ${summary}`}
+    />
   );
 }
 
