@@ -58,7 +58,7 @@ export function ExportSection() {
   }
 
   const overdue = lastExport !== undefined && isBackupOverdue(lastExport, new Date());
-  const buttonClass = 'bg-icon-bg text-accent min-h-12 rounded-full px-6 font-bold';
+  const buttonClass = 'bg-icon-bg text-accent min-h-12 rounded-control px-6 font-bold';
   return (
     <section aria-labelledby="export-heading" className="flex flex-col gap-3">
       <h3 id="export-heading" className="font-heading text-lg font-semibold">

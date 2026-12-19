@@ -33,7 +33,7 @@ export function InstallButton() {
     <button
       type="button"
       onClick={() => void installEvent.prompt()}
-      className="bg-icon-bg text-accent flex min-h-12 items-center justify-center gap-2 rounded-full px-6 font-bold"
+      className="bg-icon-bg text-accent flex min-h-12 items-center justify-center gap-2 rounded-control px-6 font-bold"
     >
       <Icon name="add" className="size-5" />
       {ptBR.pwa.install}

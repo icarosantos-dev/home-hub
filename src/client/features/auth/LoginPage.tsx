@@ -53,7 +53,7 @@ export function LoginPage({ appName }: { appName: string }) {
               maxLength={MAX_EMAIL_LENGTH}
               value={email}
               onChange={(event) => setEmail(event.target.value)}
-              className="border-theme bg-bg min-h-11 rounded-2xl px-4 text-base font-normal"
+              className="border-theme bg-bg min-h-11 rounded-control px-4 text-base font-normal"
             />
           </label>
           <label className="flex flex-col gap-1 text-sm font-semibold">
@@ -65,7 +65,7 @@ export function LoginPage({ appName }: { appName: string }) {
               maxLength={MAX_PASSWORD_LENGTH}
               value={password}
               onChange={(event) => setPassword(event.target.value)}
-              className="border-theme bg-bg min-h-11 rounded-2xl px-4 text-base font-normal"
+              className="border-theme bg-bg min-h-11 rounded-control px-4 text-base font-normal"
             />
           </label>
           {(error ?? blockedMessage) !== null && (
@@ -76,7 +76,7 @@ export function LoginPage({ appName }: { appName: string }) {
           <button
             type="submit"
             disabled={sending}
-            className="bg-accent text-on-accent min-h-12 rounded-full px-6 text-base font-bold disabled:opacity-60"
+            className="bg-accent text-on-accent min-h-12 rounded-control px-6 text-base font-bold disabled:opacity-60"
           >
             {sending ? ptBR.login.sending : ptBR.login.submit}
           </button>

@@ -77,7 +77,7 @@ export function ChangePasswordPage() {
           <button
             type="submit"
             disabled={sending}
-            className="bg-accent text-on-accent min-h-12 rounded-full px-6 text-base font-bold disabled:opacity-60"
+            className="bg-accent text-on-accent min-h-12 rounded-control px-6 text-base font-bold disabled:opacity-60"
           >
             {ptBR.changePassword.submit}
           </button>
@@ -106,7 +106,7 @@ function PasswordField({ label, value, onChange, autoComplete }: PasswordFieldPr
         maxLength={MAX_PASSWORD_LENGTH}
         value={value}
         onChange={(event) => onChange(event.target.value)}
-        className="border-theme bg-bg min-h-11 rounded-2xl px-4 text-base font-normal"
+        className="border-theme bg-bg min-h-11 rounded-control px-4 text-base font-normal"
       />
     </label>
   );

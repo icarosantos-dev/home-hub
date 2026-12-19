@@ -36,7 +36,7 @@ export function SyncIndicator() {
         <button
           type="button"
           onClick={updateApp}
-          className="bg-accent text-on-accent min-h-11 rounded-full px-4 font-bold"
+          className="bg-accent text-on-accent min-h-11 rounded-control px-4 font-bold"
         >
           {ptBR.sync.updateApp}
         </button>
