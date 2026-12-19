@@ -1,3 +1,4 @@
+import { CardList } from '../../components/ui/CardList';
 import { useState } from 'react';
 import { Link, useParams } from 'react-router';
 import {
@@ -173,10 +174,7 @@ export function ShoppingListPage() {
         <p className="text-muted">{copy.empty}</p>
       ) : (
         <>
-          <ul
-            aria-label={copy.items}
-            className="bg-surface shadow-card rounded-card flex flex-col overflow-hidden"
-          >
+          <CardList label={copy.items}>
             {visible.map((item) => (
               <ItemRow
                 key={item.id}
@@ -188,7 +186,7 @@ export function ShoppingListPage() {
                 onDelete={() => void remove(item)}
               />
             ))}
-          </ul>
+          </CardList>
           <p className="text-muted text-xs">{copy.swipeHint}</p>
         </>
       )}

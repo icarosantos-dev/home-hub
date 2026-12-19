@@ -1,3 +1,4 @@
+import { CardList } from '../../../components/ui/CardList';
 import type { Account } from '../../../../shared/accounts';
 import type { Card } from '../../../../shared/cards';
 import type { Category, CategoryIconName } from '../../../../shared/categories';
@@ -171,10 +172,7 @@ export function TransactionList({
     return nameOf(transaction.account_id);
   }
   return (
-    <ul
-      aria-label={label}
-      className="bg-surface shadow-card rounded-card flex flex-col overflow-hidden"
-    >
+    <CardList label={label}>
       {transactions.map((transaction) => (
         <TransactionRow
           key={transaction.id}
@@ -187,6 +185,6 @@ export function TransactionList({
           onEdit={() => onEdit(transaction)}
         />
       ))}
-    </ul>
+    </CardList>
   );
 }

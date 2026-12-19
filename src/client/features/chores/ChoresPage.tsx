@@ -1,3 +1,4 @@
+import { CardList } from '../../components/ui/CardList';
 import { useState } from 'react';
 import { Link, useOutletContext } from 'react-router';
 import type { Chore } from '../../../shared/chores';
@@ -40,10 +41,7 @@ function ChoresScreen({ me }: { me: MeResponse }) {
       </div>
       {chores?.length === 0 && synced && <p className="text-muted">{copy.empty}</p>}
       {chores !== undefined && chores.length > 0 && (
-        <ul
-          aria-label={copy.list}
-          className="bg-surface shadow-card rounded-card flex flex-col overflow-hidden"
-        >
+        <CardList label={copy.list}>
           {chores.map((chore) => (
             <ChoreRow
               key={chore.id}
@@ -53,7 +51,7 @@ function ChoresScreen({ me }: { me: MeResponse }) {
               onEdit={() => setEditing({ kind: 'edit', chore })}
             />
           ))}
-        </ul>
+        </CardList>
       )}
       {editing?.kind === 'new' && (
         <ChoreForm
