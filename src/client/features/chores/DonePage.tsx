@@ -21,7 +21,7 @@ function DoneRow({ entry, members, timeZone }: DoneRowProps) {
   const copy = ptBR.chores.history;
   const member = members.find((each) => each.id === entry.completedBy);
   return (
-    <li className="bg-surface shadow-card rounded-card flex min-h-16 flex-col justify-center px-5 py-3">
+    <li className="border-line flex min-h-16 flex-col justify-center border-b px-4 py-3 last:border-b-0">
       <span className="font-semibold break-words">{entry.title ?? copy.unknownChore}</span>
       <span className="text-muted text-sm">
         {member?.displayName ?? copy.unknownMember} ·{' '}
@@ -39,13 +39,16 @@ function DoneScreen({ me }: { me: MeResponse }) {
   const [shown, setShown] = useState(PAGE_SIZE);
   return (
     <main className="flex flex-col gap-4">
-      <Link to="/afazeres" className="text-accent flex min-h-12 items-center self-start font-bold">
+      <Link to="/afazeres" className="text-link flex min-h-12 items-center self-start font-bold">
         {copy.back}
       </Link>
       <h2 className="font-heading text-2xl font-semibold">{copy.title}</h2>
       {history?.length === 0 && downloaded && <p className="text-muted">{copy.empty}</p>}
       {history !== undefined && history.length > 0 && (
-        <ul aria-label={copy.list} className="flex flex-col gap-3">
+        <ul
+          aria-label={copy.list}
+          className="bg-surface shadow-card rounded-card flex flex-col overflow-hidden"
+        >
           {history.slice(0, shown).map((entry) => (
             <DoneRow
               key={entry.id}
@@ -59,7 +62,7 @@ function DoneScreen({ me }: { me: MeResponse }) {
       {history !== undefined && history.length > shown && (
         <button
           type="button"
-          className="text-accent min-h-12 font-bold"
+          className="text-link min-h-12 font-bold"
           onClick={() => setShown(shown + PAGE_SIZE)}
         >
           {copy.showMore}

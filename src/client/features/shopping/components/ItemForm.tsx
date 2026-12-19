@@ -28,7 +28,7 @@ interface ItemFormProps {
   onDelete?: () => void;
 }
 
-const FIELD_CLASS = 'bg-bg border-line min-h-12 w-full rounded-2xl border px-4';
+const FIELD_CLASS = 'bg-bg border-line min-h-12 w-full rounded-control border px-4';
 
 /** The quantity as typed: the number with a decimal comma, or empty. */
 function quantityText(quantity: number | null): string {
@@ -97,7 +97,7 @@ export function ItemForm({
               <li key={template.name_key}>
                 <button
                   type="button"
-                  className="bg-icon-bg text-accent min-h-11 rounded-full px-4 font-bold"
+                  className="bg-icon-bg text-accent min-h-11 rounded-control px-4 font-bold"
                   onClick={() => choose(template)}
                 >
                   {template.name}
@@ -147,11 +147,11 @@ export function ItemForm({
         <div className="flex flex-wrap items-center gap-3">
           <button
             type="submit"
-            className="bg-accent text-on-accent min-h-12 rounded-full px-6 font-bold"
+            className="bg-accent text-on-accent min-h-12 rounded-control px-6 font-bold"
           >
             {submitLabel}
           </button>
-          <button type="button" className="text-accent min-h-12 px-4 font-bold" onClick={onCancel}>
+          <button type="button" className="text-link min-h-12 px-4 font-bold" onClick={onCancel}>
             {copy.cancel}
           </button>
           {onDelete !== undefined && (

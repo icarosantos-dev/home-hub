@@ -34,13 +34,16 @@ function ChoresScreen({ me }: { me: MeResponse }) {
     <main className="flex flex-col gap-4 pb-20">
       <div className="flex items-center justify-between gap-3">
         <h2 className="font-heading text-2xl font-semibold">{ptBR.nav.chores}</h2>
-        <Link to="/afazeres/feitos" className="text-accent flex min-h-12 items-center font-bold">
+        <Link to="/afazeres/feitos" className="text-link flex min-h-12 items-center font-bold">
           {copy.history.title}
         </Link>
       </div>
       {chores?.length === 0 && synced && <p className="text-muted">{copy.empty}</p>}
       {chores !== undefined && chores.length > 0 && (
-        <ul aria-label={copy.list} className="flex flex-col gap-3">
+        <ul
+          aria-label={copy.list}
+          className="bg-surface shadow-card rounded-card flex flex-col overflow-hidden"
+        >
           {chores.map((chore) => (
             <ChoreRow
               key={chore.id}

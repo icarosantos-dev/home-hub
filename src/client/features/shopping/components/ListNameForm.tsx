@@ -26,7 +26,7 @@ export function ListNameForm({ initialName, submitLabel, onSubmit, onCancel }: L
       <label className="flex flex-col gap-1 text-sm font-semibold">
         {copy.listName}
         <input
-          className="bg-bg border-line min-h-12 w-full rounded-2xl border px-4"
+          className="bg-bg border-line min-h-12 w-full rounded-control border px-4"
           value={name}
           maxLength={MAX_ITEM_NAME_LENGTH}
           autoFocus
@@ -37,11 +37,11 @@ export function ListNameForm({ initialName, submitLabel, onSubmit, onCancel }: L
       <div className="flex gap-3">
         <button
           type="submit"
-          className="bg-accent text-on-accent min-h-12 rounded-full px-6 font-bold"
+          className="bg-accent text-on-accent min-h-12 rounded-control px-6 font-bold"
         >
           {submitLabel}
         </button>
-        <button type="button" className="text-accent min-h-12 px-4 font-bold" onClick={onCancel}>
+        <button type="button" className="text-link min-h-12 px-4 font-bold" onClick={onCancel}>
           {copy.cancel}
         </button>
       </div>

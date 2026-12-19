@@ -46,6 +46,18 @@ describe('shopping lists screen', () => {
     expect(await db.shopping_lists.get(fixedListId(HOUSEHOLD_ID, 'market'))).toBeDefined();
   });
 
+  it('COMP-01: draws each list with the shopping icon, hidden from screen readers', async () => {
+    renderShopping('/compras');
+
+    const link = await screen.findByRole(
+      'link',
+      { name: 'Mercado' },
+      { timeout: FIRST_RENDER_TIMEOUT_MS },
+    );
+
+    expect(link.parentElement?.querySelector('svg')?.getAttribute('aria-hidden')).toBe('true');
+  });
+
   it('COMP-01: gives no rename or delete button to the fixed lists', async () => {
     await seedList();
     renderShopping('/compras');

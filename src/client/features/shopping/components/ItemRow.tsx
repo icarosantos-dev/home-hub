@@ -19,7 +19,7 @@ export function ItemRow({ item, onToggle, onEdit, onDelete }: ItemRowProps) {
   return (
     <li
       {...swipe}
-      className="bg-surface shadow-card rounded-card relative flex touch-pan-y items-center gap-3 p-2 pr-4"
+      className="border-line relative flex touch-pan-y items-center gap-3 border-b p-2 pr-4 last:border-b-0"
     >
       <button
         type="button"
