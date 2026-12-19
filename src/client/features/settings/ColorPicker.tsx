@@ -33,7 +33,7 @@ export function ColorPicker({ current, takenByOthers, disabled, onPick }: ColorP
             <span className="sr-only">{ptBR.memberColors[color]}</span>
             <span
               aria-hidden="true"
-              className={`${MEMBER_COLOR_CLASSES[color]} border-theme block size-11 rounded-full peer-checked:ring-4 peer-checked:ring-offset-2 peer-checked:ring-current peer-focus-visible:outline-2 peer-focus-visible:outline-offset-4 peer-disabled:opacity-30`}
+              className={`${MEMBER_COLOR_CLASSES[color]} border-theme block size-11 rounded-pill peer-checked:ring-4 peer-checked:ring-offset-2 peer-checked:ring-current peer-focus-visible:outline-2 peer-focus-visible:outline-offset-4 peer-disabled:opacity-30`}
             />
           </label>
         ))}

@@ -7,7 +7,7 @@ import { TagsReport } from './TagsReport';
 
 /** The classes of one tab of the reports, by whether its report is the one open. */
 function tabClass({ isActive }: { isActive: boolean }): string {
-  return `flex min-h-11 flex-1 items-center justify-center rounded-full px-2 text-center text-sm font-bold ${
+  return `flex min-h-11 flex-1 items-center justify-center rounded-pill px-2 text-center text-sm font-bold ${
     isActive ? 'bg-accent text-on-accent' : 'bg-icon-bg text-accent'
   }`;
 }

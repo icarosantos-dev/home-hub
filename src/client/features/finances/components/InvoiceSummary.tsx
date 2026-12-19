@@ -28,7 +28,7 @@ export function InvoiceSummary({ title, invoice, status, onPay }: InvoiceSummary
         <h3 className="font-heading text-lg font-semibold">{title}</h3>
         <span
           data-testid="invoice-status"
-          className="bg-icon-bg text-accent rounded-full px-3 py-1 text-sm font-bold"
+          className="bg-icon-bg text-accent rounded-pill px-3 py-1 text-sm font-bold"
         >
           {copy.statuses[status]}
         </span>

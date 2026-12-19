@@ -20,7 +20,7 @@ export function FrequentItems({ items, onAdd }: FrequentItemsProps) {
               type="button"
               aria-label={copy.frequentAdd(template.name)}
               onClick={() => onAdd(template)}
-              className="bg-icon-bg text-accent min-h-11 rounded-full px-4 font-bold"
+              className="bg-icon-bg text-accent min-h-11 rounded-pill px-4 font-bold"
             >
               {template.name}
             </button>

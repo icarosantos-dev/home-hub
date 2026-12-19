@@ -46,7 +46,7 @@ function TabLink({ tab, attention }: TabLinkProps) {
             <span
               aria-hidden="true"
               data-tab-indicator
-              className="bg-tab-indicator absolute inset-x-6 top-0 h-0.5 rounded-full"
+              className="bg-tab-indicator absolute inset-x-6 top-0 h-0.5 rounded-pill"
             />
           )}
           <Icon name={tab.icon} className="size-6" />
@@ -103,7 +103,7 @@ export function AppShell() {
         <NavLink
           to="/configuracoes"
           aria-label={ptBR.nav.settings}
-          className="bg-icon-bg text-accent font-heading flex size-11 items-center justify-center rounded-full text-lg font-semibold"
+          className="bg-icon-bg text-accent font-heading flex size-11 items-center justify-center rounded-pill text-lg font-semibold"
         >
           {member?.displayName.slice(0, 1).toUpperCase()}
         </NavLink>

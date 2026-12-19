@@ -105,7 +105,7 @@ Escolhidas pelo dono em 2026-12-17, na revisão das ideias futuras. Uma por vez,
    2. [x] Subtelas de Finanças (contas a pagar, recorrentes, relatórios, faturas, categorias, etiquetas) e formulários
    3. [x] Início
    4. [x] Compras e Afazeres
-   5. [x] Configurações e telas restantes
+   5. [x] Configurações e telas restantes. Teste no celular pendente (barra de gestos do Android; arrastar para excluir em Compras)
 
 Esperam alguém sentir falta: envio com o app fechado, mercado por seção, modo claro/escuro em cada tema. Importar extrato (OFX/CSV) se decide junto com a FIN-22. Não entram por ora: metas de economia, anexar comprovante, prévia do tema.
 

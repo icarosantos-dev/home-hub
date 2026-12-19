@@ -42,7 +42,7 @@ export function ChoreRow({ chore, today, onDone, onEdit }: ChoreRowProps) {
         className="text-accent flex size-16 shrink-0 items-center justify-center"
         onClick={onDone}
       >
-        <span className="border-accent flex size-9 items-center justify-center rounded-full border-2">
+        <span className="border-accent flex size-9 items-center justify-center rounded-pill border-2">
           <Icon name="check" className="size-5 opacity-30" />
         </span>
       </button>

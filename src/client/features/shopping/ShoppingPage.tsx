@@ -25,7 +25,7 @@ export function ShoppingPage() {
   const items = useAllItems();
   const [editing, setEditing] = useState<Editing>(null);
   const undo = useUndo();
-  const buttonClass = 'text-accent flex size-12 items-center justify-center rounded-full';
+  const buttonClass = 'text-accent flex size-12 items-center justify-center rounded-pill';
 
   /** Creates the list typed in the form. */
   async function create(name: string) {
@@ -119,7 +119,7 @@ export function ShoppingPage() {
               aria-label={list.name}
               className="flex min-h-16 flex-1 items-center gap-3 px-4"
             >
-              <span className="bg-icon-bg text-accent flex size-10 shrink-0 items-center justify-center rounded-full">
+              <span className="bg-icon-bg text-accent flex size-10 shrink-0 items-center justify-center rounded-pill">
                 <Icon name="shopping" className="size-5" />
               </span>
               <span className="flex min-w-0 flex-col">

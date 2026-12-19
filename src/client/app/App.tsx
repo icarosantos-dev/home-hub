@@ -73,7 +73,7 @@ function Screens({ appName, defaultThemeId }: AppProps) {
           <button
             type="button"
             onClick={() => void reload()}
-            className="bg-accent text-on-accent min-h-12 rounded-full px-6 font-bold"
+            className="bg-accent text-on-accent min-h-12 rounded-pill px-6 font-bold"
           >
             {ptBR.connection.retry}
           </button>

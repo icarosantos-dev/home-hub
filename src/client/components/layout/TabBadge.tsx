@@ -24,7 +24,7 @@ export function TabBadge({ attention }: { attention: TabAttention }) {
     <span aria-hidden="true">
       <span
         data-testid={`${attention.name}-badge`}
-        className="bg-attention text-surface absolute top-1 left-1/2 ml-1 flex h-5 min-w-5 items-center justify-center rounded-full px-1 text-[11px] leading-none tabular-nums"
+        className="bg-attention text-surface absolute top-1 left-1/2 ml-1 flex h-5 min-w-5 items-center justify-center rounded-pill px-1 text-[11px] leading-none tabular-nums"
       >
         {count > LARGEST_SHOWN ? `${LARGEST_SHOWN}+` : count}
       </span>

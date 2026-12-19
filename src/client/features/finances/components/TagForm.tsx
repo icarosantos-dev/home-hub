@@ -50,7 +50,7 @@ function ColorChoices({
             <span className="sr-only">{ptBR.memberColors[color]}</span>
             <span
               aria-hidden="true"
-              className={`${MEMBER_COLOR_CLASSES[color]} block size-11 rounded-full peer-checked:ring-4 peer-checked:ring-current peer-checked:ring-offset-2 peer-focus-visible:outline-2 peer-focus-visible:outline-offset-4`}
+              className={`${MEMBER_COLOR_CLASSES[color]} block size-11 rounded-pill peer-checked:ring-4 peer-checked:ring-current peer-checked:ring-offset-2 peer-focus-visible:outline-2 peer-focus-visible:outline-offset-4`}
             />
           </label>
         ))}
