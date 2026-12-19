@@ -2,6 +2,7 @@
 
 ## Instalação
 - `manifest.webmanifest`: nome, cores e descrição vindos de `.env.*` (ver `15-configuracao-local.md`), `display: standalone`, `start_url: /`, ícones 192/512 + maskable, `theme_color` neutro.
+- **Ícone do app:** o logo do gato (decisão do dono em 2026-12-19, que aceitou que ele e o verde-azulado ficam públicos no repositório). A fonte é `assets/app-icon-source.jpeg`; `pnpm exec tsx scripts/generate-icons.ts` gera os PNGs e o favicon em `public/`. O maskable usa a imagem inteira para o rosto ficar na zona segura. Antes dele havia um ícone neutro (casinha cinza).
 - Android/Chrome: prompt de instalação próprio (`beforeinstallprompt`) com botão "Instalar app" em Configurações. Ícones maskable obrigatórios.
 - iOS fica fora do escopo de testes (os membros usam Android); só o mínimo (`apple-touch-icon`).
 

@@ -1,42 +1,70 @@
 import { mkdirSync, writeFileSync } from 'node:fs';
-import sharp from 'sharp';
+import sharp, { type Sharp } from 'sharp';
 
-/** Neutral slate: the icons are public files, so they carry no brand or personal color (docs/06). */
-const BACKGROUND = '#334155';
-const GLYPH = '#ffffff';
-const SAFE_ZONE_SCALE = 0.62;
-const FULL_SCALE = 0.78;
+const SOURCE = 'assets/app-icon-source.jpeg';
+/** The cat's face sits at the center of the 1600 px source; crops are centered on it. */
+const FACE_CENTER = { x: 800, y: 770 };
+const SOURCE_SIZE = 1600;
+/** Crop sides in source pixels: whiskers included for app icons, the face only for the tiny favicon. */
+const ICON_CROP = 1300;
+const FAVICON_CROP = 1000;
+const CORNER_RADIUS_RATIO = 0.22;
+const FAVICON_SIZE = 64;
 
-/** A simple house drawn on a 100x100 grid, scaled around the center. */
-function houseSvg(size: number, scale: number, rounded: boolean): string {
-  const radius = rounded ? size * 0.22 : 0;
-  const offset = (size - size * scale) / 2;
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 ${size} ${size}">
-  <rect width="${size}" height="${size}" rx="${radius}" fill="${BACKGROUND}"/>
-  <g transform="translate(${offset} ${offset}) scale(${(size * scale) / 100})" fill="none" stroke="${GLYPH}" stroke-width="7" stroke-linecap="round" stroke-linejoin="round">
-    <path d="M12 46 50 14 88 46"/>
-    <path d="M22 40V84H78V40"/>
-    <path d="M42 84V60H58V84"/>
-  </g>
-</svg>`;
+/** Cuts a square around the cat's face, or takes the whole picture when `side` is the full source. */
+function cropSquare(side: number, size: number): Sharp {
+  const left = side === SOURCE_SIZE ? 0 : FACE_CENTER.x - side / 2;
+  const top = side === SOURCE_SIZE ? 0 : FACE_CENTER.y - side / 2;
+  return sharp(SOURCE).extract({ left, top, width: side, height: side }).resize(size, size);
 }
 
-/** Writes one PNG rendered from the house drawing. */
-async function writePng(path: string, size: number, scale: number, rounded: boolean) {
-  await sharp(Buffer.from(houseSvg(size, scale, rounded)))
+/** Rounds the corners of a square PNG, for icons that are shown as-is. */
+async function roundCorners(image: Buffer, size: number): Promise<Buffer> {
+  const radius = size * CORNER_RADIUS_RATIO;
+  const mask = Buffer.from(
+    `<svg width="${size}" height="${size}"><rect width="${size}" height="${size}" rx="${radius}"/></svg>`,
+  );
+  return sharp(image)
+    .composite([{ input: mask, blend: 'dest-in' }])
     .png()
-    .toFile(path);
+    .toBuffer();
 }
 
-/** CLI entry: `pnpm exec tsx scripts/generate-icons.ts` regenerates every icon in public/. */
+/** Writes a PNG icon cropped around the face; `rounded` adds the corner radius. */
+async function writeIcon(
+  path: string,
+  size: number,
+  side: number,
+  rounded: boolean,
+): Promise<void> {
+  const png = await cropSquare(side, size).png().toBuffer();
+  writeFileSync(path, rounded ? await roundCorners(png, size) : png);
+}
+
+/** Builds an SVG favicon that embeds a small PNG of the face (the SVG format cannot draw the photo itself). */
+async function writeFavicon(path: string): Promise<void> {
+  const png = await roundCorners(
+    await cropSquare(FAVICON_CROP, FAVICON_SIZE * 2)
+      .png()
+      .toBuffer(),
+    FAVICON_SIZE * 2,
+  );
+  const href = `data:image/png;base64,${png.toString('base64')}`;
+  writeFileSync(
+    path,
+    `<svg xmlns="http://www.w3.org/2000/svg" width="${FAVICON_SIZE}" height="${FAVICON_SIZE}" viewBox="0 0 ${FAVICON_SIZE} ${FAVICON_SIZE}"><image width="${FAVICON_SIZE}" height="${FAVICON_SIZE}" href="${href}"/></svg>\n`,
+  );
+}
+
+/** CLI entry: `pnpm exec tsx scripts/generate-icons.ts` regenerates every icon in public/ from the logo source. */
 async function main(): Promise<void> {
   mkdirSync('public/icons', { recursive: true });
-  await writePng('public/icons/icon-192.png', 192, FULL_SCALE, true);
-  await writePng('public/icons/icon-512.png', 512, FULL_SCALE, true);
-  // Maskable icons are cropped by the system, so the drawing stays inside the central safe zone.
-  await writePng('public/icons/maskable-512.png', 512, SAFE_ZONE_SCALE, false);
-  await writePng('public/apple-touch-icon.png', 180, FULL_SCALE, false);
-  writeFileSync('public/favicon.svg', houseSvg(64, FULL_SCALE, true));
+  await writeIcon('public/icons/icon-192.png', 192, ICON_CROP, true);
+  await writeIcon('public/icons/icon-512.png', 512, ICON_CROP, true);
+  // Maskable icons are cropped by the system, so the whole picture is used: the face stays inside the central safe zone.
+  await writeIcon('public/icons/maskable-512.png', 512, SOURCE_SIZE, false);
+  await writeIcon('public/apple-touch-icon.png', 180, ICON_CROP, false);
+  await writeFavicon('public/favicon.svg');
 }
 
 await main();

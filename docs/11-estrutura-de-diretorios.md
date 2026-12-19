@@ -9,6 +9,7 @@ home-hub/
 │   └── temp/                    # referências temporárias, fora do git (só o README é versionado)
 ├── .github/
 │   └── workflows/               # CI e deploy (fase 1a)
+├── assets/                      # app-icon-source.jpeg: logo de origem dos ícones (pnpm exec tsx scripts/generate-icons.ts)
 ├── public/                      # ícones, manifest, favicon; _headers (CSP e cabeçalhos) gerado no build
 │   └── icons/
 ├── migrations/                  # SQL do D1, numerado, gerado pelo drizzle-kit
