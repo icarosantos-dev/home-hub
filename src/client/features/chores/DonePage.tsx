@@ -1,3 +1,4 @@
+import { CardList } from '../../components/ui/CardList';
 import { useState } from 'react';
 import { Link } from 'react-router';
 import type { DoneEntry } from '../../../shared/chores';
@@ -45,10 +46,7 @@ function DoneScreen({ me }: { me: MeResponse }) {
       <h2 className="font-heading text-2xl font-semibold">{copy.title}</h2>
       {history?.length === 0 && downloaded && <p className="text-muted">{copy.empty}</p>}
       {history !== undefined && history.length > 0 && (
-        <ul
-          aria-label={copy.list}
-          className="bg-surface shadow-card rounded-card flex flex-col overflow-hidden"
-        >
+        <CardList label={copy.list}>
           {history.slice(0, shown).map((entry) => (
             <DoneRow
               key={entry.id}
@@ -57,7 +55,7 @@ function DoneScreen({ me }: { me: MeResponse }) {
               timeZone={me.household.timezone}
             />
           ))}
-        </ul>
+        </CardList>
       )}
       {history !== undefined && history.length > shown && (
         <button

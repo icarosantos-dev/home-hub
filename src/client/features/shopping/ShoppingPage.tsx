@@ -1,3 +1,4 @@
+import { CardList } from '../../components/ui/CardList';
 import { useState } from 'react';
 import { Link } from 'react-router';
 import { pendingCount, type ShoppingList } from '../../../shared/shopping';
@@ -107,10 +108,7 @@ export function ShoppingPage() {
           </div>
         </div>
       )}
-      <ul
-        aria-label={copy.lists}
-        className="bg-surface shadow-card rounded-card flex flex-col overflow-hidden"
-      >
+      <CardList label={copy.lists}>
         {(lists ?? []).map((list) => (
           <li
             key={list.id}
@@ -153,7 +151,7 @@ export function ShoppingPage() {
             )}
           </li>
         ))}
-      </ul>
+      </CardList>
       <UndoToast offer={undo.offer} onUndo={() => undo.offer?.undo?.()} />
       <Fab label={copy.newList} onClick={() => setEditing({ kind: 'new' })} />
     </main>
