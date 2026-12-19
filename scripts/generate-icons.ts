@@ -56,8 +56,12 @@ async function writeFavicon(path: string): Promise<void> {
   );
 }
 
-/** CLI entry: `pnpm exec tsx scripts/generate-icons.ts` regenerates every icon in public/ from the logo source. */
+/** CLI entry: `pnpm icons` regenerates every icon in public/ from the logo source. */
 async function main(): Promise<void> {
+  const { width, height } = await sharp(SOURCE).metadata();
+  if (width !== SOURCE_SIZE || height !== SOURCE_SIZE) {
+    throw new Error(`${SOURCE} must be ${SOURCE_SIZE}x${SOURCE_SIZE} px, found ${width}x${height}`);
+  }
   mkdirSync('public/icons', { recursive: true });
   await writeIcon('public/icons/icon-192.png', 192, ICON_CROP, true);
   await writeIcon('public/icons/icon-512.png', 512, ICON_CROP, true);

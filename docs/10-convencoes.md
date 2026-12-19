@@ -86,6 +86,8 @@ Dados sensíveis ou pessoais **nunca vazam, de jeito nenhum**. O repositório é
 
 **O que conta como sensível:** nomes reais, e-mails, telefone, cidade/endereço, o domínio e o subdomínio do app, o nome e as cores reais do app, valores e lançamentos reais, nomes de bancos/cartões reais, senhas (inclusive temporárias), tokens, cookies, ids de sessão, arquivos de backup exportados.
 
+**Exceção decidida pelo dono (2026-12-19):** o logo do app (o gato, `assets/app-icon-source.jpeg`) e os ícones gerados a partir dele, com o verde-azulado do fundo, ficam públicos no repositório. Vale só para o logo e os ícones; nome, domínio e demais cores continuam sob a regra.
+
 **Onde pode ficar:** só em `.env.dev`/`.env.prod` locais (fora do git), nos **Secrets** do GitHub (mascarados no log; nunca em Variables, que aparecem no log), no painel da Cloudflare, no D1 de produção e nos aparelhos dos membros.
 
 **Onde nunca pode aparecer:**

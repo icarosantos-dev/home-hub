@@ -13,6 +13,22 @@ function pngSize(path: string): { width: number; height: number } {
   return { width: bytes.readUInt32BE(WIDTH_OFFSET), height: bytes.readUInt32BE(HEIGHT_OFFSET) };
 }
 
+/** Average red, green and blue of a region (cropped first: sharp's stats() ignores extract). */
+async function meanColor(
+  path: string,
+  region: { left: number; top: number; width: number; height: number },
+): Promise<[number, number, number]> {
+  const cropped = await sharp(path).extract(region).removeAlpha().png().toBuffer();
+  const { channels } = await sharp(cropped).stats();
+  return [channels[0]!.mean, channels[1]!.mean, channels[2]!.mean];
+}
+
+const ICON_PATHS = [
+  'public/icons/icon-512.png',
+  'public/icons/maskable-512.png',
+  'public/apple-touch-icon.png',
+];
+
 describe('PWA icons', () => {
   it('PWA: 192, 512 and maskable 512 icons exist as square PNGs of the right size', () => {
     expect(pngSize('public/icons/icon-192.png')).toEqual({ width: 192, height: 192 });
@@ -27,27 +43,42 @@ describe('PWA icons', () => {
 
   it('PWA: icons are rendered from the committed logo source (teal background, not the old slate house)', async () => {
     expect(existsSync('assets/app-icon-source.jpeg')).toBe(true);
-    for (const path of [
-      'public/icons/icon-512.png',
-      'public/icons/maskable-512.png',
-      'public/apple-touch-icon.png',
-    ]) {
+    for (const path of ICON_PATHS) {
       const { width, height } = pngSize(path);
       // Left edge, vertically centered: always background, and clear of the rounded corners.
-      const probe = {
-        left: Math.round(width * 0.06),
-        top: Math.round(height / 2),
-        width: 1,
-        height: 1,
-      };
-      const { channels } = await sharp(path).extract(probe).removeAlpha().stats();
-      const [red, green, blue] = channels.map((channel) => channel.mean);
-      expect(green).toBeGreaterThan(red! + 40);
-      expect(blue).toBeGreaterThan(red! + 40);
+      const [red, green, blue] = await meanColor(path, {
+        left: Math.round(width * 0.04),
+        top: Math.round(height * 0.4),
+        width: Math.round(width * 0.1),
+        height: Math.round(height * 0.2),
+      });
+      expect(green).toBeGreaterThan(red + 40);
+      expect(blue).toBeGreaterThan(red + 40);
     }
   });
 
-  it('PWA: favicon embeds the logo instead of drawing the old house', () => {
-    expect(readFileSync('public/favicon.svg', 'utf8')).toContain('data:image/png;base64,');
+  it('PWA: favicon embeds a decodable PNG of the logo instead of drawing the old house', async () => {
+    const svg = readFileSync('public/favicon.svg', 'utf8');
+    const payload = /data:image\/png;base64,([A-Za-z0-9+/=]+)/.exec(svg)?.[1];
+    expect(payload).toBeDefined();
+    const { format, width } = await sharp(Buffer.from(payload!, 'base64')).metadata();
+    expect(format).toBe('png');
+    expect(width).toBeGreaterThanOrEqual(64);
+  });
+
+  it('PWA: the face sits at the center of every icon (brighter and redder there than on the teal edge)', async () => {
+    for (const path of ICON_PATHS) {
+      const { width, height } = pngSize(path);
+      const box = (left: number) => ({
+        left: Math.round(width * left),
+        top: Math.round(height * 0.55),
+        width: Math.round(width * 0.1),
+        height: Math.round(height * 0.2),
+      });
+      // Cheek and nose area at the center (white fur and pink) versus plain background.
+      const [centerRed] = await meanColor(path, box(0.45));
+      const [edgeRed] = await meanColor(path, box(0.04));
+      expect(centerRed).toBeGreaterThan(edgeRed + 80);
+    }
   });
 });
