@@ -26,7 +26,7 @@ interface MonthSummaryCardProps {
   timeZone: string;
 }
 
-/** A thin bar split between income (green) and expenses (red); decorative, since both values are written below it. */
+/** A thin bar split between income (green) and expenses (red), neutral when nothing moved; decorative, since both values are written below it. */
 function IncomeExpenseBar({
   incomeCents,
   expenseCents,
@@ -34,16 +34,19 @@ function IncomeExpenseBar({
   incomeCents: number;
   expenseCents: number;
 }) {
+  const moved = incomeCents + expenseCents > 0;
   return (
     <div
       aria-hidden="true"
       data-testid="income-expense-bar"
-      className="bg-attention flex h-2 overflow-hidden rounded-full"
+      className={`flex h-2 overflow-hidden rounded-full ${moved ? 'bg-attention' : 'bg-icon-bg'}`}
     >
-      <div
-        className="bg-success h-full"
-        style={{ width: `${incomeShare(incomeCents, expenseCents)}%` }}
-      />
+      {moved && (
+        <div
+          className="bg-success h-full"
+          style={{ width: `${incomeShare(incomeCents, expenseCents)}%` }}
+        />
+      )}
     </div>
   );
 }

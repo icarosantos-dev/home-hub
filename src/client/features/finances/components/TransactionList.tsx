@@ -94,7 +94,11 @@ function TransactionRow({
             )}
           </span>
         ) : (
-          <span className={`shrink-0 font-bold tabular-nums ${amountColor(transaction)}`}>
+          <span
+            className={['shrink-0 font-bold tabular-nums', amountColor(transaction)]
+              .join(' ')
+              .trim()}
+          >
             {signedAmount(transaction)}
           </span>
         )}

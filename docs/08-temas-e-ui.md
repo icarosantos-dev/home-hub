@@ -61,7 +61,7 @@ Dois temas completos na fase 1b (um para cada membro). **Layout idêntico**: o t
 | Superfície (cartões, barra) | `#fff` | `oklch(0.2 0.012 265)` |
 | Texto / texto secundário | `oklch(0.32 0.09 350)` / `oklch(0.45 0.08 350)` | `oklch(0.95 0.003 260)` / `oklch(0.74 0.004 260)` |
 | Destaque (links, aba ativa, ícones) | rosa `oklch(0.52 0.19 355)` | índigo `oklch(0.74 0.13 275)` |
-| Fundo dos ícones | `oklch(0.94 0.04 350)` | `oklch(0.29 0.004 260)` |
+| Fundo dos ícones | `oklch(0.94 0.04 350)` | `oklch(0.27 0.014 265)` |
 | Cartão "Saldo do mês" | degradê rosa → magenta, texto branco | degradê grafite azulado com borda fina, texto branco, brilho no número |
 | Botão "+" | rosa com texto branco | degradê verde-azulado → roxo com ícone escuro |
 | Atenção (atrasado, despesa) | `oklch(0.48 0.18 25)` | `oklch(0.74 0.16 25)` |
