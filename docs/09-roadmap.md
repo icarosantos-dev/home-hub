@@ -100,12 +100,12 @@ Escolhidas pelo dono em 2026-12-17, na revisão das ideias futuras. Uma por vez,
 1. [x] **Gerenciar etiquetas** (renomear, mudar a cor, arquivar) (FIN-07): tela em `/configuracoes/etiquetas`, sem migration; renomear move lançamentos e recorrentes para a etiqueta do novo nome. Teste no celular pendente
 2. [ ] **Orçamento por categoria**
 3. [ ] **Notificações no celular** (contas vencendo e afazeres do dia)
-4. [ ] **Polimento visual** (pedido do dono em 2026-12-19, fora da ordem acima; não bloqueia a conferência da fase 6): o app inteiro passa a seguir o layout de um modelo escuro de Finanças, nos dois temas. Só a aparência muda: telas, fluxos, textos e regras ficam como estão. Um PR em rascunho por etapa, cada um com `/code-review`, CI verde, conferência em 360 px nos dois temas e capturas com dados fictícios aprovadas pelo dono:
+4. [x] **Polimento visual** (pedido do dono em 2026-12-19, fora da ordem acima; não bloqueia a conferência da fase 6): o app inteiro passa a seguir o layout de um modelo escuro de Finanças, nos dois temas. Só a aparência muda: telas, fluxos, textos e regras ficam como estão. Um PR em rascunho por etapa, cada um com `/code-review`, CI verde, conferência em 360 px nos dois temas e capturas com dados fictícios aprovadas pelo dono:
    1. [x] Base (tokens, cabeçalho, barra inferior, botão "+", cartões) e a tela principal de Finanças
    2. [x] Subtelas de Finanças (contas a pagar, recorrentes, relatórios, faturas, categorias, etiquetas) e formulários
    3. [x] Início
    4. [x] Compras e Afazeres
-   5. [ ] Configurações e telas restantes
+   5. [x] Configurações e telas restantes
 
 Esperam alguém sentir falta: envio com o app fechado, mercado por seção, modo claro/escuro em cada tema. Importar extrato (OFX/CSV) se decide junto com a FIN-22. Não entram por ora: metas de economia, anexar comprovante, prévia do tema.
 
