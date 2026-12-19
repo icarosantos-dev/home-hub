@@ -25,7 +25,7 @@ export function DuplicateNotice({
     match.kind === 'sum' && item.quantity !== null && addedQuantity !== null
       ? formatAmount(sumQuantity(item.quantity, addedQuantity), item.unit)
       : null;
-  const buttonClass = 'min-h-12 rounded-full px-5 font-bold';
+  const buttonClass = 'min-h-12 rounded-control px-5 font-bold';
   return (
     <div className="fixed inset-0 z-30 flex items-end justify-center bg-black/40">
       <div
