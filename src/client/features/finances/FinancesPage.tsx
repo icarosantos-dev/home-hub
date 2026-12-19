@@ -56,21 +56,21 @@ function FinancesScreen({ me }: { me: MeResponse }) {
         me={me}
         view={view}
       />
-      <Link to="/financas/relatorios" className="text-accent flex min-h-12 items-center font-bold">
+      <Link to="/financas/relatorios" className="text-link flex min-h-12 items-center font-bold">
         {ptBR.reports.title}
       </Link>
-      <Link to="/financas/recorrentes" className="text-accent flex min-h-12 items-center font-bold">
+      <Link to="/financas/recorrentes" className="text-link flex min-h-12 items-center font-bold">
         {ptBR.recurring.title}
       </Link>
       <Link
         to="/configuracoes/categorias"
-        className="text-accent flex min-h-12 items-center font-bold"
+        className="text-link flex min-h-12 items-center font-bold"
       >
         {ptBR.categories.title}
       </Link>
       <Link
         to="/configuracoes/etiquetas"
-        className="text-accent flex min-h-12 items-center font-bold"
+        className="text-link flex min-h-12 items-center font-bold"
       >
         {ptBR.tags.title}
       </Link>

@@ -1,5 +1,6 @@
 import {
   Check,
+  CircleCheck,
   ChevronLeft,
   Pencil,
   RefreshCw,
@@ -48,6 +49,7 @@ export const icons: Record<IconName, LucideIcon> = {
   edit: Pencil,
   refresh: RefreshCw,
   back: ChevronLeft,
+  bills: CircleCheck,
 };
 
 /** This theme's drawing of each category icon. */

@@ -35,14 +35,25 @@ function TabLink({ tab, attention }: TabLinkProps) {
       end={tab.to === '/'}
       aria-describedby={attention === undefined ? undefined : badgeDescriptionId(attention)}
       className={({ isActive }) =>
-        `relative flex min-h-14 min-w-16 flex-col items-center justify-center gap-0.5 rounded-full px-3 text-xs font-bold ${
-          isActive ? 'bg-icon-bg text-accent' : 'text-muted'
+        `relative flex min-h-14 flex-1 flex-col items-center justify-center gap-0.5 text-xs font-bold ${
+          isActive ? 'text-accent' : 'text-muted'
         }`
       }
     >
-      <Icon name={tab.icon} className="size-6" />
-      {tab.label}
-      {attention !== undefined && <TabBadge attention={attention} />}
+      {({ isActive }) => (
+        <>
+          {isActive && (
+            <span
+              aria-hidden="true"
+              data-tab-indicator
+              className="bg-tab-indicator absolute inset-x-6 top-0 h-0.5 rounded-full"
+            />
+          )}
+          <Icon name={tab.icon} className="size-6" />
+          {tab.label}
+          {attention !== undefined && <TabBadge attention={attention} />}
+        </>
+      )}
     </NavLink>
   );
 }
@@ -66,13 +77,13 @@ function useTabAttention(timeZone: string): Partial<Record<IconName, TabAttentio
   };
 }
 
-/** The floating bottom navigation; Finanças and Afazeres carry how many bills and chores are waiting (FIN-21, AF-06). */
+/** The bottom navigation, flush with the screen edge and clear of the device's safe area; Finanças and Afazeres carry how many bills and chores are waiting (FIN-21, AF-06). */
 function TabBar({ timeZone }: { timeZone: string }) {
   const attention = useTabAttention(timeZone);
   return (
     <nav
       aria-label={ptBR.nav.label}
-      className="bg-surface shadow-card rounded-card fixed inset-x-3 bottom-3 mx-auto flex max-w-md justify-around p-2"
+      className="bg-surface border-line fixed inset-x-0 bottom-0 z-20 mx-auto flex max-w-md border-t pb-[env(safe-area-inset-bottom)]"
     >
       {TABS.map((tab) => (
         <TabLink key={tab.to} tab={tab} attention={attention[tab.icon]} />
@@ -81,18 +92,18 @@ function TabBar({ timeZone }: { timeZone: string }) {
   );
 }
 
-/** Frame of the signed-in app: avatar to Configurações on top, floating bottom navigation (docs/08). */
+/** Frame of the signed-in app: sync badge and avatar to Configurações on top, bottom navigation (docs/08). */
 export function AppShell() {
   const { state } = useAuth();
   const member = state.status === 'authenticated' ? state.me.user : null;
   return (
-    <div className="mx-auto min-h-dvh max-w-md px-4 pb-28">
+    <div className="mx-auto min-h-dvh max-w-md px-4 pb-[calc(5rem+env(safe-area-inset-bottom))]">
       <header className="flex items-center justify-between gap-3 py-4">
         <SyncIndicator />
         <NavLink
           to="/configuracoes"
           aria-label={ptBR.nav.settings}
-          className="bg-icon-bg text-accent font-heading flex size-14 items-center justify-center rounded-full text-xl font-semibold"
+          className="bg-icon-bg text-accent font-heading flex size-11 items-center justify-center rounded-full text-lg font-semibold"
         >
           {member?.displayName.slice(0, 1).toUpperCase()}
         </NavLink>

@@ -9,15 +9,19 @@ export const REQUIRED_TOKENS = [
   '--theme-text-muted',
   '--theme-accent',
   '--theme-on-accent',
+  '--theme-link',
+  '--theme-tab-indicator',
   '--theme-icon-bg',
   '--theme-attention',
   '--theme-success',
   '--theme-border',
   '--theme-balance',
   '--theme-on-balance',
+  '--theme-balance-glow',
   '--theme-fab',
   '--theme-on-fab',
   '--theme-radius-card',
+  '--theme-radius-control',
   '--theme-radius-pill',
   '--theme-border-width',
   '--theme-shadow-card',
@@ -40,6 +44,7 @@ export const REQUIRED_ICONS = [
   'edit',
   'refresh',
   'back',
+  'bills',
 ] as const;
 
 export type IconName = (typeof REQUIRED_ICONS)[number];
@@ -52,6 +57,8 @@ export const TEXT_CONTRAST_PAIRS: readonly (readonly [string, string])[] = [
   ['--theme-text-muted', '--theme-surface'],
   ['--theme-accent', '--theme-surface'],
   ['--theme-accent', '--theme-bg'],
+  ['--theme-link', '--theme-surface'],
+  ['--theme-link', '--theme-bg'],
   ['--theme-on-accent', '--theme-accent'],
   ['--theme-attention', '--theme-surface'],
   ['--theme-success', '--theme-surface'],
@@ -62,6 +69,7 @@ export const TEXT_CONTRAST_PAIRS: readonly (readonly [string, string])[] = [
 /** Icon and shape pairs that must reach 3:1 (WCAG non-text contrast). */
 export const UI_CONTRAST_PAIRS: readonly (readonly [string, string])[] = [
   ['--theme-accent', '--theme-icon-bg'],
+  ['--theme-tab-indicator', '--theme-surface'],
 ];
 
 export interface ThemeMeta {

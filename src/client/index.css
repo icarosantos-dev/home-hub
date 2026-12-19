@@ -11,6 +11,8 @@
   --color-muted: var(--theme-text-muted);
   --color-accent: var(--theme-accent);
   --color-on-accent: var(--theme-on-accent);
+  --color-link: var(--theme-link);
+  --color-tab-indicator: var(--theme-tab-indicator);
   --color-icon-bg: var(--theme-icon-bg);
   --color-attention: var(--theme-attention);
   --color-success: var(--theme-success);
@@ -18,6 +20,7 @@
   --color-on-balance: var(--theme-on-balance);
   --color-on-fab: var(--theme-on-fab);
   --radius-card: var(--theme-radius-card);
+  --radius-control: var(--theme-radius-control);
   --radius-pill: var(--theme-radius-pill);
   --shadow-card: var(--theme-shadow-card);
   --font-heading: var(--theme-font-heading);
@@ -26,6 +29,10 @@
 
 @utility bg-balance {
   background: var(--theme-balance);
+}
+
+@utility text-glow {
+  text-shadow: var(--theme-balance-glow);
 }
 
 @utility bg-fab {

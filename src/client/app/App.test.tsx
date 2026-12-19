@@ -114,6 +114,18 @@ describe('App', () => {
     expect(screen.getByRole('link', { name: 'Início' }).getAttribute('aria-current')).toBe('page');
   });
 
+  it('TEMA-01: only the active tab of the navigation carries the indicator line', async () => {
+    mockApi({ 'GET /api/me': meReply() });
+    renderApp('/financas');
+
+    const nav = await screen.findByRole('navigation', { name: 'Principal' });
+    const withIndicator = Array.from(nav.querySelectorAll('a')).filter(
+      (link) => link.querySelector('[data-tab-indicator]') !== null,
+    );
+
+    expect(withIndicator.map((link) => link.textContent)).toEqual(['Finanças']);
+  });
+
   it('TEMA-01: the member theme from the server is applied to the page', async () => {
     mockApi({ 'GET /api/me': meReply({ themeId: 'tema-b' }) });
     renderApp();

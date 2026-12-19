@@ -30,6 +30,13 @@ export function transactionLabel(
   return transaction.description ?? category?.name ?? ptBR.transactions.kinds[transaction.kind];
 }
 
+/** Red for what leaves the accounts, green for what comes in, plain for everything else. */
+function amountColor(transaction: Transaction): string {
+  if (transaction.kind === 'expense' || transaction.kind === 'card_payment')
+    return 'text-attention';
+  return transaction.kind === 'income' ? 'text-success' : '';
+}
+
 /** The amount with its direction: out of the accounts for an expense, into them for an income. */
 function signedAmount(transaction: Transaction): string {
   const amount = formatCents(transaction.amount_cents);
@@ -59,15 +66,15 @@ function TransactionRow({
   onEdit,
 }: TransactionRowProps) {
   return (
-    <li className="bg-surface shadow-card rounded-card">
+    <li className="border-line border-b last:border-b-0">
       <button
         type="button"
         aria-label={ptBR.transactions.editTransaction(label)}
-        className="flex min-h-16 w-full items-center justify-between gap-3 px-5 py-3 text-left"
+        className="flex min-h-14 w-full items-center justify-between gap-3 px-4 py-2.5 text-left"
         onClick={onEdit}
       >
         <span className="flex min-w-0 flex-col">
-          <span className="font-heading text-lg font-semibold break-words">{label}</span>
+          <span className="font-heading font-semibold break-words">{label}</span>
           <span className="text-muted text-sm">{where}</span>
           {tags.length > 0 && (
             <span className="mt-1 flex flex-wrap gap-1.5">
@@ -87,9 +94,7 @@ function TransactionRow({
             )}
           </span>
         ) : (
-          <span
-            className={`shrink-0 font-bold tabular-nums ${transaction.kind === 'expense' || transaction.kind === 'card_payment' ? 'text-attention' : ''}`}
-          >
+          <span className={`shrink-0 font-bold tabular-nums ${amountColor(transaction)}`}>
             {signedAmount(transaction)}
           </span>
         )}
@@ -136,7 +141,10 @@ export function TransactionList({
     return nameOf(transaction.account_id);
   }
   return (
-    <ul aria-label={label} className="flex flex-col gap-3">
+    <ul
+      aria-label={label}
+      className="bg-surface shadow-card rounded-card flex flex-col overflow-hidden"
+    >
       {transactions.map((transaction) => (
         <TransactionRow
           key={transaction.id}
