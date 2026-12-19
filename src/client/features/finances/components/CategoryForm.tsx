@@ -104,7 +104,7 @@ export function CategoryForm({
               onChoose={() => change({ icon })}
             >
               <span
-                className={`bg-icon-bg text-accent flex size-11 items-center justify-center rounded-full ${CHECKED_RING}`}
+                className={`bg-icon-bg text-accent flex size-11 items-center justify-center rounded-pill ${CHECKED_RING}`}
               >
                 <CategoryIcon name={icon} className="size-5" />
               </span>
@@ -125,7 +125,7 @@ export function CategoryForm({
             >
               <span
                 aria-hidden="true"
-                className={`${MEMBER_COLOR_CLASSES[color]} block size-11 rounded-full ${CHECKED_RING}`}
+                className={`${MEMBER_COLOR_CLASSES[color]} block size-11 rounded-pill ${CHECKED_RING}`}
               />
             </Choice>
           ))}

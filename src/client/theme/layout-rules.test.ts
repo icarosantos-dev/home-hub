@@ -2,12 +2,12 @@ import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
-/** The corner radii a component may use: the theme's two sizes, the top of a sheet, and the full circle of pills and icons (docs/08). */
+/** The corner radii a component may use: the theme's card and control sizes, the top of a sheet, and the pill that makes chips and circles (docs/08). */
 const ALLOWED_RADII = new Set([
   'rounded-card',
   'rounded-t-card',
   'rounded-control',
-  'rounded-full',
+  'rounded-pill',
 ]);
 
 /** Every non-test source file under a folder. */
@@ -15,7 +15,7 @@ function sourceFiles(folder: string): string[] {
   return readdirSync(folder).flatMap((name) => {
     const path = join(folder, name);
     if (statSync(path).isDirectory()) return sourceFiles(path);
-    return /\.tsx$/u.test(path) && !/\.test\./u.test(path) ? [path] : [];
+    return /\.tsx?$/u.test(path) && !/\.test\./u.test(path) ? [path] : [];
   });
 }
 

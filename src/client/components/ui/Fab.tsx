@@ -16,7 +16,7 @@ export function Fab({ label, onClick, icon = 'add' }: FabProps) {
         type="button"
         aria-label={label}
         onClick={onClick}
-        className="bg-fab text-on-fab shadow-card pointer-events-auto flex size-12 items-center justify-center rounded-full"
+        className="bg-fab text-on-fab shadow-card pointer-events-auto flex size-12 items-center justify-center rounded-pill"
       >
         <Icon name={icon} className="size-6" />
       </button>

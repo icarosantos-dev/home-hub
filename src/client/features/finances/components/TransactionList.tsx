@@ -93,7 +93,7 @@ function TransactionRow({
         className="flex min-h-14 w-full items-center justify-between gap-3 px-4 py-2.5 text-left"
         onClick={onEdit}
       >
-        <span className="bg-icon-bg text-accent flex size-9 shrink-0 items-center justify-center rounded-full">
+        <span className="bg-icon-bg text-accent flex size-9 shrink-0 items-center justify-center rounded-pill">
           {'category' in icon ? (
             <CategoryIcon name={icon.category} className="size-4" />
           ) : (

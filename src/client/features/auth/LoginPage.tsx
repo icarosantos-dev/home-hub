@@ -39,7 +39,7 @@ export function LoginPage({ appName }: { appName: string }) {
   return (
     <main className="mx-auto flex min-h-dvh max-w-md flex-col justify-center px-6 py-10">
       <div className="bg-surface shadow-card rounded-card p-8">
-        <div className="bg-icon-bg text-accent mb-4 flex size-14 items-center justify-center rounded-full">
+        <div className="bg-icon-bg text-accent mb-4 flex size-14 items-center justify-center rounded-pill">
           <Icon name="lock" className="size-7" />
         </div>
         <h1 className="font-heading mb-6 text-3xl font-semibold">{appName}</h1>

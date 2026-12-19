@@ -28,9 +28,9 @@ export function SyncIndicator() {
     <div
       role="status"
       aria-label={ptBR.sync.indicatorLabel}
-      className="bg-surface text-muted shadow-card flex min-h-8 items-center gap-2 rounded-full px-3 text-xs font-semibold"
+      className="bg-surface text-muted shadow-card flex min-h-8 items-center gap-2 rounded-pill px-3 text-xs font-semibold"
     >
-      <span aria-hidden="true" className={`size-2 rounded-full ${dotClass(status, pending)}`} />
+      <span aria-hidden="true" className={`size-2 rounded-pill ${dotClass(status, pending)}`} />
       <span>{statusText(status, pending)}</span>
       {status === 'outdated' && (
         <button

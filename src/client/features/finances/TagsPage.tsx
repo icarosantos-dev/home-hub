@@ -21,7 +21,7 @@ function TagRow({ tag, onEdit }: { tag: Tag; onEdit: () => void }) {
       >
         <span
           aria-hidden="true"
-          className={`${MEMBER_COLOR_CLASSES[tag.color]} size-6 shrink-0 rounded-full`}
+          className={`${MEMBER_COLOR_CLASSES[tag.color]} size-6 shrink-0 rounded-pill`}
         />
         <span className="font-heading min-w-0 text-lg font-semibold break-words">{tag.name}</span>
       </button>

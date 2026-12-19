@@ -20,7 +20,7 @@ export function ShortcutCard({ to, icon, title, subtitle, label }: ShortcutCardP
       aria-label={label}
       className="bg-surface shadow-card rounded-card flex min-h-16 items-center gap-3 px-4 py-3"
     >
-      <span className="bg-icon-bg text-accent flex size-10 shrink-0 items-center justify-center rounded-full">
+      <span className="bg-icon-bg text-accent flex size-10 shrink-0 items-center justify-center rounded-pill">
         <Icon name={icon} className="size-5" />
       </span>
       <span className="flex min-w-0 flex-col">

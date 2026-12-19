@@ -39,7 +39,7 @@ function IncomeExpenseBar({
     <div
       aria-hidden="true"
       data-testid="income-expense-bar"
-      className={`flex h-2 overflow-hidden rounded-full ${moved ? 'bg-attention' : 'bg-icon-bg'}`}
+      className={`flex h-2 overflow-hidden rounded-pill ${moved ? 'bg-attention' : 'bg-icon-bg'}`}
     >
       {moved && (
         <div

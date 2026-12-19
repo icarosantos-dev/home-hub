@@ -27,7 +27,7 @@ export function ThemePicker({ currentId, disabled, onPick }: ThemePickerProps) {
               onChange={() => onPick(theme.meta.id)}
               className="peer sr-only"
             />
-            <span className="border-theme bg-bg peer-checked:bg-accent peer-checked:text-on-accent flex min-h-11 items-center rounded-full px-5 font-bold peer-focus-visible:outline-2 peer-focus-visible:outline-offset-4 peer-disabled:opacity-60">
+            <span className="border-theme bg-bg peer-checked:bg-accent peer-checked:text-on-accent flex min-h-11 items-center rounded-pill px-5 font-bold peer-focus-visible:outline-2 peer-focus-visible:outline-offset-4 peer-disabled:opacity-60">
               {theme.meta.name}
             </span>
           </label>

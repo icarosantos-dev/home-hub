@@ -152,7 +152,7 @@ export function ShoppingListPage() {
         <Link
           to="/compras"
           aria-label={copy.back}
-          className="text-accent flex size-12 items-center justify-center rounded-full"
+          className="text-accent flex size-12 items-center justify-center rounded-pill"
         >
           <Icon name="back" className="size-6" />
         </Link>
@@ -161,7 +161,7 @@ export function ShoppingListPage() {
           type="button"
           aria-label={copy.refresh}
           onClick={refresh}
-          className="text-accent flex size-12 items-center justify-center rounded-full"
+          className="text-accent flex size-12 items-center justify-center rounded-pill"
         >
           <Icon name="refresh" className="size-6" />
         </button>

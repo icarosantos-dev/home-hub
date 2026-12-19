@@ -26,7 +26,7 @@ export function ItemRow({ item, onToggle, onEdit, onDelete }: ItemRowProps) {
         aria-label={bought ? copy.unmark(item.name) : copy.markBought(item.name)}
         aria-pressed={bought}
         onClick={onToggle}
-        className={`relative z-10 flex size-12 shrink-0 items-center justify-center rounded-full border-2 ${
+        className={`relative z-10 flex size-12 shrink-0 items-center justify-center rounded-pill border-2 ${
           bought ? 'bg-accent text-on-accent border-accent' : 'border-line text-transparent'
         }`}
       >
