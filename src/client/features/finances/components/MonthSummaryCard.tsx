@@ -1,6 +1,6 @@
 import { useId } from 'react';
 import { formatCents } from '../../../../shared/money';
-import { monthSummary } from '../../../../shared/month-summary';
+import { incomeShare, monthSummary } from '../../../../shared/month-summary';
 import type { Transaction } from '../../../../shared/transactions';
 import { ptBR } from '../../../i18n/pt-BR';
 import { useCurrentMonth } from '../hooks/useCurrentMonth';
@@ -26,6 +26,28 @@ interface MonthSummaryCardProps {
   timeZone: string;
 }
 
+/** A thin bar split between income (green) and expenses (red); decorative, since both values are written below it. */
+function IncomeExpenseBar({
+  incomeCents,
+  expenseCents,
+}: {
+  incomeCents: number;
+  expenseCents: number;
+}) {
+  return (
+    <div
+      aria-hidden="true"
+      data-testid="income-expense-bar"
+      className="bg-attention flex h-2 overflow-hidden rounded-full"
+    >
+      <div
+        className="bg-success h-full"
+        style={{ width: `${incomeShare(incomeCents, expenseCents)}%` }}
+      />
+    </div>
+  );
+}
+
 /**
  * Income, expenses and result of the current month (FIN-10), on Finanças and on Início. The month is read on every
  * render and when the app comes back to the screen, so one left open over the turn of the month shows the new one.
@@ -43,8 +65,9 @@ export function MonthSummaryCard({ transactions, timeZone }: MonthSummaryCardPro
       <h3 id={headingId} className="font-heading text-lg font-semibold">
         {copy.title(month)}
       </h3>
+      <IncomeExpenseBar incomeCents={incomeCents} expenseCents={expenseCents} />
       <dl className="flex flex-col gap-2">
-        <AmountRow label={copy.income} cents={incomeCents} />
+        <AmountRow label={copy.income} cents={incomeCents} valueClass="text-success" />
         <AmountRow label={copy.expense} cents={expenseCents} valueClass="text-attention" />
         <div className="border-line border-t pt-2">
           <AmountRow

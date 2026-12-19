@@ -32,3 +32,13 @@ export function monthSummary(transactions: readonly Transaction[], month: string
   }
   return { incomeCents, expenseCents, resultCents: incomeCents - expenseCents };
 }
+
+const WHOLE_BAR = 100;
+const HALF_BAR = 50;
+
+/** How much of a bar split between income and expenses belongs to income, from 0 to 100; half when nothing moved. */
+export function incomeShare(incomeCents: number, expenseCents: number): number {
+  const moved = incomeCents + expenseCents;
+  if (moved === 0) return HALF_BAR;
+  return (incomeCents / moved) * WHOLE_BAR;
+}

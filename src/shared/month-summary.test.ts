@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { monthSummary } from './month-summary';
+import { incomeShare, monthSummary } from './month-summary';
 import type { Transaction } from './transactions';
 
 /** An expense of R$ 10,00 on the 10th of March, with whatever a case changes. */
@@ -90,5 +90,20 @@ describe('FIN-10: summary of the month', () => {
   it('counts what was spent from an account or card that was put away since', () => {
     const rows = [tx({ account_id: 'archived' }), tx({ card_id: 'archived-card' })];
     expect(monthSummary(rows, '2026-03').expenseCents).toBe(2_000);
+  });
+});
+
+describe('FIN-10: the bar that splits the month between income and expenses', () => {
+  it('gives income the share it has of everything that moved', () => {
+    expect(incomeShare(3_000, 1_000)).toBe(75);
+  });
+
+  it('is an even split when nothing moved, so the bar is never empty', () => {
+    expect(incomeShare(0, 0)).toBe(50);
+  });
+
+  it('is all income or all expense when only one of them happened', () => {
+    expect(incomeShare(1_000, 0)).toBe(100);
+    expect(incomeShare(0, 1_000)).toBe(0);
   });
 });

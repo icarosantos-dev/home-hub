@@ -39,7 +39,7 @@ function useForecast(timeZone: string): MonthForecast | null {
 function Line({ label, value }: { label: string; value: string }) {
   return (
     <div className="flex items-baseline justify-between gap-3">
-      <dt className="text-muted font-semibold">{label}</dt>
+      <dt className="font-semibold">{label}</dt>
       <dd className="shrink-0 font-bold tabular-nums">{value}</dd>
     </div>
   );
@@ -60,7 +60,7 @@ export function ForecastCard({ timeZone }: { timeZone: string }) {
   return (
     <section
       aria-labelledby={headingId}
-      className="bg-surface shadow-card rounded-card flex flex-col gap-3 p-5"
+      className="bg-balance text-on-balance shadow-card rounded-card flex flex-col gap-3 p-5"
     >
       <h3 id={headingId} className="font-heading text-lg font-semibold">
         {copy.title}
@@ -70,11 +70,9 @@ export function ForecastCard({ timeZone }: { timeZone: string }) {
         {changes.map((change) => (
           <Line key={change.label} label={change.label} value={signed(change.cents)} />
         ))}
-        <div className="border-line flex items-baseline justify-between gap-3 border-t pt-2">
-          <dt className="text-muted font-semibold">{copy.total}</dt>
-          <dd
-            className={`text-lg font-bold tabular-nums ${forecast.totalCents < 0 ? 'text-attention' : ''}`}
-          >
+        <div className="flex items-baseline justify-between gap-3 border-t border-current/20 pt-2">
+          <dt className="font-semibold">{copy.total}</dt>
+          <dd className="text-glow font-heading text-2xl font-semibold tabular-nums">
             {formatCents(forecast.totalCents)}
           </dd>
         </div>
