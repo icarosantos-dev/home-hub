@@ -1,4 +1,7 @@
 import {
+  CreditCard,
+  ArrowRightLeft,
+  SlidersVertical,
   Check,
   ArrowLeft,
   PencilLine,
@@ -48,6 +51,9 @@ export const icons: Record<IconName, LucideIcon> = {
   edit: PencilLine,
   refresh: RotateCw,
   back: ArrowLeft,
+  transfer: ArrowRightLeft,
+  adjustment: SlidersVertical,
+  invoice: CreditCard,
   bills: FileText,
 };
 

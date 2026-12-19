@@ -191,6 +191,15 @@ describe('cards screen', () => {
     expect(await db.credit_cards.count()).toBe(0);
   });
 
+  it('FIN-11: the way to create a card sits beside the section heading, once there is an account', async () => {
+    await seedHousehold();
+    renderFinances();
+
+    const button = await screen.findByRole('button', { name: copy.newCard });
+    const heading = screen.getByRole('heading', { name: copy.title });
+    expect(heading.parentElement?.contains(button)).toBe(true);
+  });
+
   it('FIN-11: asks for an account first when there is none', async () => {
     renderFinances();
 

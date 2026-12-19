@@ -147,6 +147,30 @@ describe('FIN-09: the statement of the month', () => {
     expect(icon?.getAttribute('aria-hidden')).toBe('true');
   });
 
+  it('draws a transfer, an adjustment and an invoice payment with their own icons, not the one of "Outros"', async () => {
+    await seedTransaction('Compra sem categoria', { category_id: null });
+    await seedTransaction('Mover dinheiro', {
+      kind: 'transfer',
+      category_id: null,
+      to_account_id: 'savings',
+    });
+    await seedTransaction('Pagar o cartão', { kind: 'card_payment', category_id: null });
+    renderFinances();
+
+    await shown('Compra sem categoria', 'Mover dinheiro', 'Pagar o cartão');
+    const iconOf = (label: string) =>
+      screen
+        .getByRole('button', { name: ptBR.transactions.editTransaction(label) })
+        .querySelector('svg')
+        ?.getAttribute('class');
+    const icons = new Set([
+      iconOf('Compra sem categoria'),
+      iconOf('Mover dinheiro'),
+      iconOf('Pagar o cartão'),
+    ]);
+    expect(icons.size).toBe(3);
+  });
+
   it('groups the rows under their day, the latest day first', async () => {
     await seedTransaction('Primeiro dia', { date: `${THIS_MONTH}-01` });
     await seedTransaction('Segundo dia', { date: `${THIS_MONTH}-02` });

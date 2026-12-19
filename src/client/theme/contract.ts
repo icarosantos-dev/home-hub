@@ -45,6 +45,9 @@ export const REQUIRED_ICONS = [
   'refresh',
   'back',
   'bills',
+  'transfer',
+  'adjustment',
+  'invoice',
 ] as const;
 
 export type IconName = (typeof REQUIRED_ICONS)[number];
