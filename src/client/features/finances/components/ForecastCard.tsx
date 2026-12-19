@@ -35,6 +35,11 @@ function useForecast(timeZone: string): MonthForecast | null {
   return monthForecast({ accounts, transactions, rules, today, timeZone });
 }
 
+/** The total on the highlight card: glowing when positive; when negative, on a light chip in the attention color, readable on any gradient. */
+function totalClass(totalCents: number): string {
+  return totalCents < 0 ? 'bg-surface text-attention rounded-control px-3 py-0.5' : 'text-glow';
+}
+
 /** One part of the forecast: what it is on the left, how much on the right. */
 function Line({ label, value }: { label: string; value: string }) {
   return (
@@ -72,7 +77,9 @@ export function ForecastCard({ timeZone }: { timeZone: string }) {
         ))}
         <div className="flex items-baseline justify-between gap-3 border-t border-current/20 pt-2">
           <dt className="font-semibold">{copy.total}</dt>
-          <dd className="text-glow font-heading text-2xl font-semibold tabular-nums">
+          <dd
+            className={`font-heading text-2xl font-semibold tabular-nums ${totalClass(forecast.totalCents)}`}
+          >
             {formatCents(forecast.totalCents)}
           </dd>
         </div>

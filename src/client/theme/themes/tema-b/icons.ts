@@ -1,6 +1,5 @@
 import {
   Check,
-  CircleCheckBig,
   ArrowLeft,
   PencilLine,
   RotateCw,
@@ -49,7 +48,7 @@ export const icons: Record<IconName, LucideIcon> = {
   edit: PencilLine,
   refresh: RotateCw,
   back: ArrowLeft,
-  bills: CircleCheckBig,
+  bills: FileText,
 };
 
 /** This theme's drawing of each category icon. */

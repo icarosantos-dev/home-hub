@@ -24,6 +24,14 @@ function tx(kind: 'income' | 'expense', amountCents: number): Transaction {
 }
 
 describe('FIN-10: the month summary bar', () => {
+  it('is a plain neutral bar, with no green or red part, when nothing moved in the month', () => {
+    render(<MonthSummaryCard transactions={[]} timeZone="America/Sao_Paulo" />);
+
+    const bar = screen.getByTestId('income-expense-bar');
+    expect(bar.className).toContain('bg-icon-bg');
+    expect(bar.firstElementChild).toBeNull();
+  });
+
   it('splits the bar between income and expenses in proportion, and keeps the values written', () => {
     render(
       <MonthSummaryCard

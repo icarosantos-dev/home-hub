@@ -128,6 +128,19 @@ describe.each([
     });
   });
 
+  it('marks a negative total with the attention color on a chip that stands out from the card', async () => {
+    await seedPlanned('rent', '2026-03-20', { amount_cents: 150_000 });
+    renderAt(path);
+
+    await waitFor(() => {
+      const card = screen.getByRole('region', { name: copy.title });
+      const total = within(card).getAllByRole('definition').at(-1);
+      expect(plain(total!)).toBe('-R$ 500,00');
+      expect(total!.className).toContain('text-attention');
+      expect(total!.className).toContain('bg-surface');
+    });
+  });
+
   it('leaves out the lines that are zero', async () => {
     renderAt(path);
 
