@@ -39,7 +39,7 @@ export function InstallmentCountField({ count, amount, onChange }: InstallmentCo
       <label className="flex flex-col gap-1 text-sm font-semibold">
         {copy.field}
         <select
-          className="bg-bg border-line min-h-12 w-full rounded-2xl border px-4"
+          className="bg-bg border-line min-h-12 w-full rounded-control border px-4"
           value={count}
           onChange={(event) => onChange(Number(event.target.value))}
         >

@@ -32,7 +32,7 @@ interface RuleFormProps {
   };
 }
 
-const FIELD_CLASS = 'bg-bg border-line min-h-12 w-full rounded-2xl border px-4';
+const FIELD_CLASS = 'bg-bg border-line min-h-12 w-full rounded-control border px-4';
 const LABEL_CLASS = 'flex flex-col gap-1 text-sm font-semibold';
 const KINDS = ['expense', 'income'] as const;
 const MONTHS_IN_A_YEAR = 12;
@@ -96,7 +96,7 @@ function KindButtons({
           key={kind}
           type="button"
           aria-pressed={kind === current}
-          className={`min-h-11 flex-1 rounded-full px-2 text-sm font-bold ${
+          className={`min-h-11 flex-1 rounded-control px-2 text-sm font-bold ${
             kind === current ? 'bg-accent text-on-accent' : 'bg-icon-bg text-accent'
           }`}
           onClick={() => onPick(kind)}
@@ -317,7 +317,7 @@ export function RuleForm(props: RuleFormProps) {
       <div className="flex flex-wrap items-center gap-3">
         <button
           type="submit"
-          className="bg-accent text-on-accent min-h-12 rounded-full px-6 font-bold"
+          className="bg-accent text-on-accent min-h-12 rounded-control px-6 font-bold"
         >
           {copy.save}
         </button>

@@ -104,7 +104,7 @@ export function EvolutionReport({ timeZone }: { timeZone: string }) {
       <label className="flex flex-col gap-1 text-sm font-semibold">
         {copy.category}
         <select
-          className="bg-surface border-line min-h-12 w-full rounded-2xl border px-4"
+          className="bg-surface border-line min-h-12 w-full rounded-control border px-4"
           value={categoryId}
           onChange={(event) => setCategoryId(event.target.value)}
         >

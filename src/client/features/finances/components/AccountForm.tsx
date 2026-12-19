@@ -22,7 +22,7 @@ interface AccountFormProps {
   onArchive?: (draft: AccountDraft) => void;
 }
 
-const FIELD_CLASS = 'bg-bg border-line min-h-12 w-full rounded-2xl border px-4';
+const FIELD_CLASS = 'bg-bg border-line min-h-12 w-full rounded-control border px-4';
 const LABEL_CLASS = 'flex flex-col gap-1 text-sm font-semibold';
 
 /** Bottom sheet to create or edit an account: name, type, opening balance and its date (FIN-01). */
@@ -125,7 +125,7 @@ export function AccountForm({
       <div className="flex flex-wrap items-center gap-3">
         <button
           type="submit"
-          className="bg-accent text-on-accent min-h-12 rounded-full px-6 font-bold"
+          className="bg-accent text-on-accent min-h-12 rounded-control px-6 font-bold"
         >
           {submitLabel}
         </button>

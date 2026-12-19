@@ -19,9 +19,9 @@ interface TagsFieldProps {
   onChange: (change: { names?: string[]; typed?: string }) => void;
 }
 
-const FIELD_CLASS = 'bg-bg border-line min-h-12 w-full rounded-2xl border px-4';
+const FIELD_CLASS = 'bg-bg border-line min-h-12 w-full rounded-control border px-4';
 const CHIP_BUTTON_CLASS =
-  'bg-icon-bg text-accent flex min-h-11 max-w-full items-center gap-2 rounded-full px-3 text-sm font-bold';
+  'bg-icon-bg text-accent flex min-h-11 max-w-full items-center gap-2 rounded-control px-3 text-sm font-bold';
 const REFUSAL_TEXT: Record<TagRefusal, string> = {
   too_long: ptBR.transactions.tags.tooLong,
   too_many: ptBR.transactions.tags.tooMany,

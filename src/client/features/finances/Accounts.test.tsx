@@ -64,6 +64,15 @@ describe('accounts screen', () => {
   });
   afterEach(() => vi.unstubAllGlobals());
 
+  it('FIN-01: the section heading has the way to create an account right beside it', async () => {
+    renderFinances();
+
+    const heading = await screen.findByRole('heading', { name: copy.accounts });
+    expect(
+      within(heading.parentElement!).getByRole('button', { name: copy.newAccount }),
+    ).toBeTruthy();
+  });
+
   it('FIN-01: invites to create the first account', async () => {
     renderFinances();
 

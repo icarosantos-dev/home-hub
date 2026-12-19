@@ -44,7 +44,7 @@ export function InvoiceSummary({ title, invoice, status, onPay }: InvoiceSummary
       {onPay !== undefined && (
         <button
           type="button"
-          className="bg-accent text-on-accent min-h-12 rounded-full px-6 font-bold"
+          className="bg-accent text-on-accent min-h-12 rounded-control px-6 font-bold"
           onClick={onPay}
         >
           {ptBR.cards.payInvoice}

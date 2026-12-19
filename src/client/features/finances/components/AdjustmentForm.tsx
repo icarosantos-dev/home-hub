@@ -22,7 +22,7 @@ interface AdjustmentFormProps {
   onCancel: () => void;
 }
 
-const FIELD_CLASS = 'bg-bg border-line min-h-12 w-full rounded-2xl border px-4';
+const FIELD_CLASS = 'bg-bg border-line min-h-12 w-full rounded-control border px-4';
 const LABEL_CLASS = 'flex flex-col gap-1 text-sm font-semibold';
 
 /** Bottom sheet to tell the app what the bank shows for an account, with the difference as it is typed (FIN-08). */
@@ -121,7 +121,7 @@ export function AdjustmentForm({
       <div className="flex flex-wrap items-center gap-3">
         <button
           type="submit"
-          className="bg-accent text-on-accent min-h-12 rounded-full px-6 font-bold"
+          className="bg-accent text-on-accent min-h-12 rounded-control px-6 font-bold"
         >
           {copy.save}
         </button>

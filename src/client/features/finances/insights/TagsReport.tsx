@@ -34,7 +34,7 @@ function MonthField({
       {label}
       <input
         type="month"
-        className="bg-surface border-line min-h-12 w-full min-w-0 rounded-2xl border px-3"
+        className="bg-surface border-line min-h-12 w-full min-w-0 rounded-control border px-3"
         defaultValue={value}
         onChange={(event) => {
           if (MONTH_PATTERN.test(event.target.value)) onChange(event.target.value);
