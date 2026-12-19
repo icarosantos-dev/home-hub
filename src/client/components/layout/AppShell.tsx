@@ -83,7 +83,7 @@ function TabBar({ timeZone }: { timeZone: string }) {
   return (
     <nav
       aria-label={ptBR.nav.label}
-      className="bg-surface border-line fixed inset-x-0 bottom-0 z-20 mx-auto flex max-w-md border-t pb-[env(safe-area-inset-bottom)]"
+      className="bg-surface border-line fixed inset-x-0 bottom-0 z-10 mx-auto flex max-w-md border-t pb-[env(safe-area-inset-bottom)]"
     >
       {TABS.map((tab) => (
         <TabLink key={tab.to} tab={tab} attention={attention[tab.icon]} />
