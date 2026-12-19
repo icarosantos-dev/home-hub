@@ -101,8 +101,8 @@ Escolhidas pelo dono em 2026-12-17, na revisão das ideias futuras. Uma por vez,
 2. [ ] **Orçamento por categoria**
 3. [ ] **Notificações no celular** (contas vencendo e afazeres do dia)
 4. [ ] **Polimento visual** (pedido do dono em 2026-12-19, fora da ordem acima; não bloqueia a conferência da fase 6): o app inteiro passa a seguir o layout de um modelo escuro de Finanças, nos dois temas. Só a aparência muda: telas, fluxos, textos e regras ficam como estão. Um PR em rascunho por etapa, cada um com `/code-review`, CI verde, conferência em 360 px nos dois temas e capturas com dados fictícios aprovadas pelo dono:
-   1. [ ] Base (tokens, cabeçalho, barra inferior, botão "+", cartões) e a tela principal de Finanças
-   2. [ ] Subtelas de Finanças (contas a pagar, recorrentes, relatórios, faturas, categorias, etiquetas) e formulários
+   1. [x] Base (tokens, cabeçalho, barra inferior, botão "+", cartões) e a tela principal de Finanças
+   2. [x] Subtelas de Finanças (contas a pagar, recorrentes, relatórios, faturas, categorias, etiquetas) e formulários
    3. [ ] Início
    4. [ ] Compras e Afazeres
    5. [ ] Configurações e telas restantes
