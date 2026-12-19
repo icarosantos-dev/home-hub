@@ -17,7 +17,7 @@ export function UpdatePrompt({ updateAvailable, onUpdate }: UpdatePromptProps) {
       <button
         type="button"
         onClick={onUpdate}
-        className="bg-accent text-on-accent min-h-11 rounded-full px-5 text-sm font-bold"
+        className="bg-accent text-on-accent min-h-11 rounded-control px-5 text-sm font-bold"
       >
         {ptBR.pwa.update}
       </button>

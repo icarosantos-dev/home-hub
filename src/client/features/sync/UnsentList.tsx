@@ -35,7 +35,7 @@ function UnsentRow({ entry }: { entry: UnsentEntry }) {
   const [confirming, setConfirming] = useState(false);
   const copy = ptBR.sync.unsent;
   const name = nameOf(entry);
-  const buttonClass = 'bg-icon-bg text-accent min-h-11 rounded-full px-4 text-sm font-bold';
+  const buttonClass = 'bg-icon-bg text-accent min-h-11 rounded-control px-4 text-sm font-bold';
   return (
     <li className="flex flex-col gap-2">
       <p className="text-sm">

@@ -30,13 +30,13 @@ export function NameField({ savedName, saving, onSave }: NameFieldProps) {
           maxLength={MAX_DISPLAY_NAME_LENGTH}
           value={name}
           onChange={(event) => setName(event.target.value)}
-          className="border-theme bg-bg min-h-11 rounded-2xl px-4 text-base font-normal"
+          className="border-theme bg-bg min-h-11 rounded-control px-4 text-base font-normal"
         />
       </label>
       <button
         type="submit"
         disabled={!changed || saving}
-        className="bg-accent text-on-accent min-h-12 rounded-full px-6 font-bold disabled:opacity-60"
+        className="bg-accent text-on-accent min-h-12 rounded-control px-6 font-bold disabled:opacity-60"
       >
         {ptBR.settings.saveName}
       </button>
