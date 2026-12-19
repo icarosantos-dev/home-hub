@@ -32,7 +32,7 @@ Regras para o código:
 - `contract.ts` é a fonte da verdade: um tema só compila se fornecer todos os tokens e ícones. Teste automatizado percorre todos os temas.
 - Ícones de categoria também são nomes semânticos (as chaves de `CATEGORY_ICONS` em `src/shared/categories.ts`), então mudam com o tema.
 - Ícones da lista de compras (2b): `check` (marcar), `delete` (excluir), `edit` (editar), `refresh` (atualizar), `back` (voltar), além do `add` do botão "+".
-- **Gestos têm alternativa por botão:** arrastar o item para o lado exclui, mas o botão "Excluir item" da tela de edição faz o mesmo; puxar a lista para baixo atualiza, mas o botão "Atualizar a lista" no topo também. O botão "+" (`src/client/components/ui/Fab.tsx`, 62 px) é contextual: cada tela diz o que ele faz (nova lista, adicionar item).
+- **Gestos têm alternativa por botão:** arrastar o item para o lado exclui, mas o botão "Excluir item" da tela de edição faz o mesmo; puxar a lista para baixo atualiza, mas o botão "Atualizar a lista" no topo também. O botão "+" (`src/client/components/ui/Fab.tsx`, 48 px) é contextual: cada tela diz o que ele faz (nova lista, adicionar item).
 - Bibliotecas de ícones livres e tree-shakable (ex.: Lucide, Phosphor, Tabler). Cada tema importa só os ícones do seu mapa.
 - Os dois temas vão juntos no app (são pequenos; sem carregamento sob demanda). Fontes ficam no cache do service worker (funciona offline).
 - Nomes de temas são genéricos (`tema-a`, `oceano`...), **nunca nomes de pessoas** (repositório público).
@@ -51,20 +51,20 @@ Regras para o código:
 ### Temas iniciais (D-03, decidido em 2026-12-05)
 Dois temas completos na fase 1b (um para cada membro). **Layout idêntico**: o tema A é a base, e o B troca só tokens e detalhes decorativos. Referência visual (tela Início): mockups em `docs/temp/temas/` (fora do git) e no canvas de design do projeto.
 
-**Layout comum (não muda entre temas):** cartões com cantos de 28 px e sombra; saudação com avatar redondo de 56 px no topo; cartão de destaque "Saldo do mês" com entradas e saídas em "bolhas"; blocos "Contas a vencer" e um par de cartões Compras/Afazeres; barra inferior flutuante (margem 12 px, cantos 28 px, aba ativa com pílula); botão "+" redondo de 62 px acima da barra.
+**Layout comum (não muda entre temas; redefinido em 2026-12-19 a partir de um modelo escuro de Finanças, ver "Polimento visual" em `09-roadmap.md`):** cartões com cantos de 18 px, borda fina e sombra; controles dentro dos cartões (botões, campos) com cantos de 12 px; cabeçalho com o selo de sync à esquerda (bolinha de estado + texto) e o avatar redondo de 44 px à direita, que abre Configurações; títulos de seção com a ação à direita ("+ Nova conta"); cartão de destaque do saldo com brilho no número (`--theme-balance-glow`, só onde o tema define); resumo do mês com uma barra que divide receitas e despesas; extrato denso, com ícone na categoria; barra inferior colada na base (largura toda, até 448 px), com um traço no topo da aba ativa e respeito à área segura do aparelho; botão "+" redondo de 48 px (área de toque ≥ 44 px) em degradê, acima da barra. A estrutura das telas, a ordem dos blocos e os textos não mudam.
 
 | Token / detalhe | `tema-a` "Rosa" (modo claro) | `tema-b` "Grafite" (modo escuro) |
 |---|---|---|
-| Clima | feminino, conto de fadas de animação, gatinhos | sóbrio e elegante, cinza e preto |
+| Clima | feminino, conto de fadas de animação, gatinhos | escuro e moderno: quase preto com superfícies azuladas, verde e vermelho nos valores |
 | Fonte títulos / texto | Fredoka 600 / Nunito 600–800 | Sora 600 / Manrope 500–800 |
 | Fundo | `oklch(0.97 0.025 350)` + bolhas rosadas suaves | `oklch(0.15 0.003 260)` + bolhas grafite suaves |
-| Superfície (cartões, barra) | `#fff` | `oklch(0.22 0.004 260)` |
+| Superfície (cartões, barra) | `#fff` | `oklch(0.2 0.012 265)` |
 | Texto / texto secundário | `oklch(0.32 0.09 350)` / `oklch(0.45 0.08 350)` | `oklch(0.95 0.003 260)` / `oklch(0.74 0.004 260)` |
-| Destaque (links, aba ativa, ícones) | rosa `oklch(0.52 0.19 355)` | prata `oklch(0.90 0.004 260)` |
+| Destaque (links, aba ativa, ícones) | rosa `oklch(0.52 0.19 355)` | índigo `oklch(0.74 0.13 275)` |
 | Fundo dos ícones | `oklch(0.94 0.04 350)` | `oklch(0.29 0.004 260)` |
-| Cartão "Saldo do mês" | degradê rosa → magenta, texto branco | degradê grafite, texto branco |
-| Botão "+" | rosa com texto branco | degradê prata com ícone escuro |
-| Atenção (atrasado) | `oklch(0.48 0.18 25)` | `oklch(0.78 0.11 30)` |
+| Cartão "Saldo do mês" | degradê rosa → magenta, texto branco | degradê grafite azulado com borda fina, texto branco, brilho no número |
+| Botão "+" | rosa com texto branco | degradê verde-azulado → roxo com ícone escuro |
+| Atenção (atrasado, despesa) | `oklch(0.48 0.18 25)` | `oklch(0.74 0.16 25)` |
 | Ícones | traço arredondado 2,4 | traço 1,8 |
 | Avatar | rosto de gatinho (ilustração original) | inicial com anel cinza |
 | Detalhe decorativo | orelhas de gato no cartão do saldo, patinha no rótulo, brilhos e patinhas no fundo | brilho metálico no cartão do saldo, losangos pequenos |
