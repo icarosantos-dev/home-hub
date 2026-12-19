@@ -96,7 +96,7 @@ export function TagForm({ tag, others, onSubmit, onArchive, onCancel }: TagFormP
       <label className="flex flex-col gap-1 text-sm font-semibold">
         {copy.name}
         <input
-          className="bg-bg border-line min-h-12 w-full rounded-2xl border px-4"
+          className="bg-bg border-line min-h-12 w-full rounded-control border px-4"
           value={typed}
           maxLength={MAX_TAG_NAME_LENGTH}
           autoComplete="off"
@@ -116,7 +116,7 @@ export function TagForm({ tag, others, onSubmit, onArchive, onCancel }: TagFormP
       <div className="flex flex-wrap items-center gap-3">
         <button
           type="submit"
-          className="bg-accent text-on-accent min-h-12 rounded-full px-6 font-bold"
+          className="bg-accent text-on-accent min-h-12 rounded-control px-6 font-bold"
         >
           {joining === null ? copy.save : copy.join}
         </button>

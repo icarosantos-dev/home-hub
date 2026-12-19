@@ -1,11 +1,12 @@
 import type { Account } from '../../../../shared/accounts';
 import type { Card } from '../../../../shared/cards';
-import type { Category } from '../../../../shared/categories';
+import type { Category, CategoryIconName } from '../../../../shared/categories';
 import { parseTagIds, visibleTags, type Tag } from '../../../../shared/tags';
 import { formatCents } from '../../../../shared/money';
 import { formatInvoiceMonth } from '../../../../shared/invoice';
 import { ADJUSTMENT_KIND, type Transaction } from '../../../../shared/transactions';
 import { ptBR } from '../../../i18n/pt-BR';
+import { CategoryIcon } from '../../../theme/CategoryIcon';
 import { TagChip } from './TagChip';
 
 interface TransactionListProps {
@@ -47,6 +48,8 @@ function signedAmount(transaction: Transaction): string {
 interface TransactionRowProps {
   transaction: Transaction;
   label: string;
+  /** The drawing of the category, at the start of the row. */
+  icon: CategoryIconName;
   /** The account, or "origin → destination" for a transfer. */
   where: string;
   /** How far the adjustment moved the balance; null for anything else. */
@@ -60,6 +63,7 @@ interface TransactionRowProps {
 function TransactionRow({
   transaction,
   label,
+  icon,
   where,
   differenceCents,
   tags,
@@ -73,7 +77,10 @@ function TransactionRow({
         className="flex min-h-14 w-full items-center justify-between gap-3 px-4 py-2.5 text-left"
         onClick={onEdit}
       >
-        <span className="flex min-w-0 flex-col">
+        <span className="bg-icon-bg text-accent flex size-9 shrink-0 items-center justify-center rounded-full">
+          <CategoryIcon name={icon} className="size-4" />
+        </span>
+        <span className="flex min-w-0 flex-1 flex-col">
           <span className="font-heading font-semibold break-words">{label}</span>
           <span className="text-muted text-sm">{where}</span>
           {tags.length > 0 && (
@@ -154,6 +161,7 @@ export function TransactionList({
           key={transaction.id}
           transaction={transaction}
           label={transactionLabel(transaction, categories)}
+          icon={categories.find((each) => each.id === transaction.category_id)?.icon ?? 'other'}
           where={whereOf(transaction)}
           differenceCents={transaction.kind === ADJUSTMENT_KIND ? differenceOf(transaction) : null}
           tags={visibleTags(parseTagIds(transaction.tag_ids ?? '[]'), tags)}

@@ -10,7 +10,7 @@ import { STORED_TRANSACTION_KINDS } from '../../../../shared/transactions';
 import type { MemberView } from '../../../../shared/types/me';
 import { ptBR } from '../../../i18n/pt-BR';
 
-const FIELD_CLASS = 'bg-surface border-line min-h-12 w-full rounded-2xl border px-4';
+const FIELD_CLASS = 'bg-surface border-line min-h-12 w-full rounded-control border px-4';
 const LABEL_CLASS = 'flex flex-col gap-1 text-sm font-semibold';
 const ARROW_CLASS = 'flex size-12 items-center justify-center text-2xl font-bold text-accent';
 

@@ -20,7 +20,7 @@ interface CardFormProps {
   onArchive?: (draft: CardDraft) => void;
 }
 
-const FIELD_CLASS = 'bg-bg border-line min-h-12 w-full rounded-2xl border px-4';
+const FIELD_CLASS = 'bg-bg border-line min-h-12 w-full rounded-control border px-4';
 const LABEL_CLASS = 'flex flex-col gap-1 text-sm font-semibold';
 
 /** Bottom sheet to create or edit a card: name, closing and due days, payment account and an optional limit (FIN-11). */
@@ -127,7 +127,7 @@ export function CardForm({
       <div className="flex flex-wrap items-center gap-3">
         <button
           type="submit"
-          className="bg-accent text-on-accent min-h-12 rounded-full px-6 font-bold"
+          className="bg-accent text-on-accent min-h-12 rounded-control px-6 font-bold"
         >
           {submitLabel}
         </button>

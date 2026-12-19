@@ -40,7 +40,7 @@ function KindTabs({
           key={kind}
           type="button"
           aria-pressed={kind === current}
-          className={`min-h-11 flex-1 rounded-full px-4 font-bold ${
+          className={`min-h-11 flex-1 rounded-control px-4 font-bold ${
             kind === current ? 'bg-accent text-on-accent' : 'bg-icon-bg text-accent'
           }`}
           onClick={() => onPick(kind)}

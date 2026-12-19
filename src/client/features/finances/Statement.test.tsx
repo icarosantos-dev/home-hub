@@ -135,6 +135,18 @@ describe('FIN-09: the statement of the month', () => {
     expect(screen.getByText(copy.monthLabel(THIS_MONTH))).toBeTruthy();
   });
 
+  it('draws the icon of the category at the start of each row, hidden from screen readers', async () => {
+    await seedTransaction('Compra de teste');
+    renderFinances();
+
+    await shown('Compra de teste');
+    const row = screen.getByRole('button', {
+      name: ptBR.transactions.editTransaction('Compra de teste'),
+    });
+    const icon = row.querySelector('svg');
+    expect(icon?.getAttribute('aria-hidden')).toBe('true');
+  });
+
   it('groups the rows under their day, the latest day first', async () => {
     await seedTransaction('Primeiro dia', { date: `${THIS_MONTH}-01` });
     await seedTransaction('Segundo dia', { date: `${THIS_MONTH}-02` });

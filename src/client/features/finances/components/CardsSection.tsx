@@ -15,6 +15,7 @@ import { formatCents, formatCentsForInput } from '../../../../shared/money';
 import type { Transaction } from '../../../../shared/transactions';
 import type { MeResponse } from '../../../../shared/types/me';
 import { ArchivedList } from '../../../components/ui/ArchivedList';
+import { SectionHeader } from '../../../components/ui/SectionHeader';
 import { ptBR } from '../../../i18n/pt-BR';
 import { archiveCard, createCard, editCard, unarchiveCard } from '../cards-data';
 import { createTransaction, type TransactionDraft } from '../transactions-data';
@@ -163,7 +164,15 @@ export function CardsSection({ cards, accounts, transactions, me, onCreated }: C
 
   return (
     <section className="flex flex-col gap-4">
-      <h3 className="font-heading text-xl font-semibold">{copy.title}</h3>
+      {hasAccount ? (
+        <SectionHeader
+          title={copy.title}
+          actionLabel={copy.newCard}
+          onAction={() => setEditing({ kind: 'new' })}
+        />
+      ) : (
+        <h3 className="font-heading text-xl font-semibold">{copy.title}</h3>
+      )}
       {!hasAccount && <p className="text-muted">{copy.needAccount}</p>}
       {hasAccount && cards?.length === 0 && <p className="text-muted">{copy.empty}</p>}
       {inUse.length > 0 && (
@@ -181,15 +190,6 @@ export function CardsSection({ cards, accounts, transactions, me, onCreated }: C
             );
           })}
         </ul>
-      )}
-      {hasAccount && (
-        <button
-          type="button"
-          className="bg-icon-bg text-accent min-h-12 rounded-full px-6 font-bold"
-          onClick={() => setEditing({ kind: 'new' })}
-        >
-          {copy.newCard}
-        </button>
       )}
       <ArchivedList
         heading={copy.archived}

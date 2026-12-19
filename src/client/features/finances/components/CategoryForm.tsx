@@ -84,7 +84,7 @@ export function CategoryForm({
       <label className="flex flex-col gap-1 text-sm font-semibold">
         {copy.name}
         <input
-          className="bg-bg border-line min-h-12 w-full rounded-2xl border px-4"
+          className="bg-bg border-line min-h-12 w-full rounded-control border px-4"
           value={draft.name}
           maxLength={MAX_ITEM_NAME_LENGTH}
           autoFocus
@@ -139,7 +139,7 @@ export function CategoryForm({
       <div className="flex flex-wrap items-center gap-3">
         <button
           type="submit"
-          className="bg-accent text-on-accent min-h-12 rounded-full px-6 font-bold"
+          className="bg-accent text-on-accent min-h-12 rounded-control px-6 font-bold"
         >
           {submitLabel}
         </button>

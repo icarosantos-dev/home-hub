@@ -10,6 +10,7 @@ import { formatCents, formatCentsForInput } from '../../../../shared/money';
 import { ADJUSTMENT_KIND, type Transaction } from '../../../../shared/transactions';
 import type { MeResponse } from '../../../../shared/types/me';
 import { ArchivedList } from '../../../components/ui/ArchivedList';
+import { SectionHeader } from '../../../components/ui/SectionHeader';
 import { ptBR } from '../../../i18n/pt-BR';
 import { archiveAccount, createAccount, editAccount, unarchiveAccount } from '../accounts-data';
 import { createTransaction, type TransactionDraft } from '../transactions-data';
@@ -96,6 +97,11 @@ export function AccountsSection({ accounts, transactions, me, onCreated }: Accou
 
   return (
     <section className="flex flex-col gap-4">
+      <SectionHeader
+        title={copy.accounts}
+        actionLabel={copy.newAccount}
+        onAction={() => setEditing({ kind: 'new' })}
+      />
       {accounts?.length === 0 && <p className="text-muted">{copy.empty}</p>}
       {active.length > 0 && (
         <>
@@ -113,13 +119,6 @@ export function AccountsSection({ accounts, transactions, me, onCreated }: Accou
           />
         </>
       )}
-      <button
-        type="button"
-        className="bg-icon-bg text-accent min-h-12 rounded-full px-6 font-bold"
-        onClick={() => setEditing({ kind: 'new' })}
-      >
-        {copy.newAccount}
-      </button>
       <ArchivedList
         heading={copy.archived}
         items={archivedAccounts(accounts ?? [])}
